@@ -1,0 +1,77 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주간 ETF 선별식 비교 — 목업 V1</title>
+<style>
+:root { --bg:#f7f7f4; --fg:#1d232b; --sub:#5b6470; --line:#d9dcd4; --card:#ffffff; --acc:#2f6f5e; --new:#b5532b; --hl:#fff4e5; }
+@media (prefers-color-scheme: dark) { :root { --bg:#15191e; --fg:#e8eaed; --sub:#9aa3ad; --line:#2d343c; --card:#1c2228; --acc:#7cc2ad; --new:#f0a37a; --hl:#33281a; } }
+body { background:var(--bg); color:var(--fg); font:15px/1.55 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; margin:0; padding:16px; }
+main { max-width:980px; margin:0 auto; display:grid; gap:14px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:17px; margin:0 0 4px; } h3 { font-size:14px; margin:8px 0 6px; color:var(--sub); }
+.sub { color:var(--sub); font-size:13px; margin:4px 0; }
+.concl { font-weight:600; margin:6px 0 8px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media (max-width:640px) { .two { grid-template-columns:1fr; } }
+.picks { margin:0; padding-left:20px; display:grid; gap:8px; }
+.nm { word-break:keep-all; } .why { color:var(--sub); font-size:13px; }
+.code { color:var(--sub); font-size:12px; font-variant-numeric:tabular-nums; }
+.tag { font-size:11px; padding:1px 6px; border-radius:8px; border:1px solid var(--line); white-space:nowrap; }
+.tag.new { color:var(--new); border-color:var(--new); } .tag.gone { color:var(--sub); } .tag.same { color:var(--acc); border-color:var(--acc); }
+.tw { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-size:13px; font-variant-numeric:tabular-nums; }
+th, td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:right; white-space:nowrap; } th.l, td.l { text-align:left; white-space:normal; }
+tr.hl td { background:var(--hl); }
+.warn { border-left:3px solid var(--new); padding-left:10px; }
+details { margin-top:8px; } summary { cursor:pointer; color:var(--acc); }
+.banner { font-size:13px; color:var(--sub); }
+</style></head><body><main>
+<p class="banner">목업 V1(PLAN 확인용) — 실제 자료로 계산한 예시 · 설정은 가안 · 다음 주 결과는 계산하지 않았습니다<br>보일 내용의 예시입니다 — 화면 배치는 PLAN Q10(형수님 의견: 새 화면 대신 지금 연구 화면(POC7-04)에 붙이기 · 권고)</p>
+<section class="card">
+  <h1>주간 ETF 선별식 비교</h1>
+  <p class="sub">기준 주 11/20 마감 · 1개월 11/20 기준 · 「주간 ETF 점검」 조건(인버스 · 레버리지 · 합성 · 선물 제외) · 전체 970개</p>
+  <p class="sub">실험식 가안 = 월간 상승폭 점수 × 0.5 + 최근 2주 순위 개선 점수 × 0.5 · 범위마다 3개 선정</p>
+</section>
+<section class="card warn">
+  <h2>지난 기간 비교 결과</h2>
+  <p class="concl">아직 없습니다 — 공식 비교 전(설정 잠금 → 실행 → 검산 뒤 이 자리에 나옵니다)</p>
+  <p class="sub">보일 내용: 범위마다 다음 주 수익률(같은 기간 KODEX 200 대비)의 주별 차이 평균 · 95% 구간 · 기간별 방향 · 선택이 달라진 주 수 · 표본 수</p>
+</section>
+
+<section class="card">
+  <h2>많이 오른 범위 — 1개월 수익률 상위 30</h2>
+  <p class="sub">「주간 ETF 점검」 상위 30과 같은 목록</p>
+  <p class="concl">기존식과 실험식이 3개 중 2개를 다르게 골랐습니다</p>
+  <div class="two">
+    <div><h3>기존식 · 1개월 수익률 순</h3><ol class="picks"><li><div class="nm"><b>ACE 인도컨슈머파워액티브</b> <span class="code">487910</span> <span class="tag same">둘 다</span></div><div class="why">1개월 +17.56% · 전체 1위</div><div class="why">순위 11/6 28위 → 11/20 1위</div></li><li><div class="nm"><b>TIGER 인도빌리언컨슈머</b> <span class="code">479730</span> <span class="tag gone">기존식에만</span></div><div class="why">1개월 +16.03% · 전체 2위</div><div class="why">순위 11/6 10위 → 11/20 2위</div></li><li><div class="nm"><b>TIGER 인도니프티50</b> <span class="code">453870</span> <span class="tag gone">기존식에만</span></div><div class="why">1개월 +15.33% · 전체 3위</div><div class="why">순위 11/6 7위 → 11/20 3위</div></li></ol></div>
+    <div><h3>실험식 · 월간 × 0.5 + 순위 개선 × 0.5</h3><ol class="picks"><li><div class="nm"><b>HANARO Fn K-POP&amp;미디어</b> <span class="code">395290</span> <span class="tag new">실험식에만</span></div><div class="why">점수 0.81 = 월간 0.83 × 0.5 + 순위 개선 0.79 × 0.5</div><div class="why">순위 11/6 259위 → 11/20 6위</div></li><li><div class="nm"><b>KODEX 경기소비재</b> <span class="code">266390</span> <span class="tag new">실험식에만</span></div><div class="why">점수 0.81 = 월간 0.79 × 0.5 + 순위 개선 0.83 × 0.5</div><div class="why">순위 11/6 278위 → 11/20 7위</div></li><li><div class="nm"><b>ACE 인도컨슈머파워액티브</b> <span class="code">487910</span> <span class="tag same">둘 다</span></div><div class="why">점수 0.79 = 월간 1.00 × 0.5 + 순위 개선 0.59 × 0.5</div><div class="why">순위 11/6 28위 → 11/20 1위</div></li></ol></div>
+  </div>
+  <p class="sub">비교한 ETF 30개 · 상위 30 안에서 비교</p>
+  <details><summary>이 범위 전체 점수 보기(실험식 순 위 12개)</summary>
+    <div class="tw"><table><thead><tr><th>기존 순</th><th>실험 순</th><th class="l">ETF</th><th>1개월</th><th>순위 11/6 → 11/20</th><th>월간 점수</th><th>개선 점수</th><th>합계</th></tr></thead>
+    <tbody><tr class="hl"><td>6</td><td>1</td><td class="l">HANARO Fn K-POP&amp;미디어<div class="code">395290</div></td><td>+11.27%</td><td>259 → 6</td><td>0.83</td><td>0.79</td><td><b>0.81</b></td></tr><tr class="hl"><td>7</td><td>2</td><td class="l">KODEX 경기소비재<div class="code">266390</div></td><td>+10.86%</td><td>278 → 7</td><td>0.79</td><td>0.83</td><td><b>0.81</b></td></tr><tr class=""><td>1</td><td>3</td><td class="l">ACE 인도컨슈머파워액티브<div class="code">487910</div></td><td>+17.56%</td><td>28 → 1</td><td>1.00</td><td>0.59</td><td><b>0.79</b></td></tr><tr class=""><td>11</td><td>4</td><td class="l">TIGER 미디어컨텐츠<div class="code">228810</div></td><td>+8.53%</td><td>287 → 11</td><td>0.66</td><td>0.90</td><td><b>0.78</b></td></tr><tr class=""><td>9</td><td>5</td><td class="l">ACE KPOP포커스<div class="code">475050</div></td><td>+10.21%</td><td>261 → 9</td><td>0.72</td><td>0.76</td><td><b>0.74</b></td></tr><tr class="hl"><td>2</td><td>6</td><td class="l">TIGER 인도빌리언컨슈머<div class="code">479730</div></td><td>+16.03%</td><td>10 → 2</td><td>0.97</td><td>0.48</td><td><b>0.72</b></td></tr><tr class=""><td>16</td><td>7</td><td class="l">TIGER 여행레저<div class="code">228800</div></td><td>+5.81%</td><td>364 → 16</td><td>0.48</td><td>0.97</td><td><b>0.72</b></td></tr><tr class=""><td>8</td><td>8</td><td class="l">KODEX 인도Nifty미드캡100<div class="code">0000H0</div></td><td>+10.29%</td><td>85 → 8</td><td>0.76</td><td>0.66</td><td><b>0.71</b></td></tr><tr class=""><td>10</td><td>9</td><td class="l">에셋플러스 인도일등기업포커스20액티브<div class="code">0002C0</div></td><td>+8.63%</td><td>160 → 10</td><td>0.69</td><td>0.69</td><td><b>0.69</b></td></tr><tr class="hl"><td>3</td><td>10</td><td class="l">TIGER 인도니프티50<div class="code">453870</div></td><td>+15.33%</td><td>7 → 3</td><td>0.93</td><td>0.34</td><td><b>0.64</b></td></tr><tr class=""><td>4</td><td>11</td><td class="l">KODEX 인도Nifty50<div class="code">453810</div></td><td>+15.06%</td><td>9 → 4</td><td>0.90</td><td>0.38</td><td><b>0.64</b></td></tr><tr class=""><td>5</td><td>12</td><td class="l">ACE 인도시장대표BIG5그룹액티브<div class="code">487920</div></td><td>+12.52%</td><td>12 → 5</td><td>0.86</td><td>0.41</td><td><b>0.64</b></td></tr></tbody></table></div>
+    <p class="sub">점수 = 이 범위 안 백분위(0 ~ 1 · 높을수록 좋음) · 순위 개선 = 전체 970개 중 백분위 순위의 2주 변화</p>
+  </details>
+  <details><summary>설정을 바꾸면(예: 순위 개선 가중치 0.25)</summary>
+    <p>실험식 3개: ACE 인도컨슈머파워액티브, TIGER 인도빌리언컨슈머, HANARO Fn K-POP&amp;미디어</p>
+    <p class="sub">설정 · 가중치 · 자료 기준일은 기록에 남습니다. 공식 비교에는 잠근 설정 하나만 씁니다.</p>
+  </details>
+</section>
+
+<section class="card">
+  <h2>소폭 오른 범위 — 1개월 수익률 0 ~ +0.92%</h2>
+  <p class="sub">이번 주 1개월 수익률이 양수인 ETF 185개 중 중앙값(+0.92%) 이하(가안 · PLAN Q3)</p>
+  <p class="concl">기존식과 실험식이 3개 중 1개를 다르게 골랐습니다</p>
+  <div class="two">
+    <div><h3>기존식 · 1개월 수익률 순</h3><ol class="picks"><li><div class="nm"><b>KODEX 일본부동산리츠(H)</b> <span class="code">352540</span> <span class="tag same">둘 다</span></div><div class="why">1개월 +0.92% · 전체 93위</div><div class="why">순위 11/6 255위 → 11/20 93위</div></li><li><div class="nm"><b>TIGER 우량회사채액티브</b> <span class="code">438330</span> <span class="tag same">둘 다</span></div><div class="why">1개월 +0.91% · 전체 94위</div><div class="why">순위 11/6 143위 → 11/20 94위</div></li><li><div class="nm"><b>SOL 미국배당미국채혼합50</b> <span class="code">490490</span> <span class="tag gone">기존식에만</span></div><div class="why">1개월 +0.91% · 전체 95위</div><div class="why">순위 11/6 50위 → 11/20 95위</div></li></ol></div>
+    <div><h3>실험식 · 월간 × 0.5 + 순위 개선 × 0.5</h3><ol class="picks"><li><div class="nm"><b>KODEX 일본부동산리츠(H)</b> <span class="code">352540</span> <span class="tag same">둘 다</span></div><div class="why">점수 1.00 = 월간 1.00 × 0.5 + 순위 개선 1.00 × 0.5</div><div class="why">순위 11/6 255위 → 11/20 93위</div></li><li><div class="nm"><b>TIGER 우량회사채액티브</b> <span class="code">438330</span> <span class="tag same">둘 다</span></div><div class="why">점수 0.84 = 월간 0.99 × 0.5 + 순위 개선 0.69 × 0.5</div><div class="why">순위 11/6 143위 → 11/20 94위</div></li><li><div class="nm"><b>HANARO 27-06 회사채(AA-이상)액티브</b> <span class="code">0091M0</span> <span class="tag new">실험식에만</span></div><div class="why">점수 0.81 = 월간 0.75 × 0.5 + 순위 개선 0.88 × 0.5</div><div class="why">순위 11/6 171위 → 11/20 116위</div></li></ol></div>
+  </div>
+  <p class="sub">비교한 ETF 92개 · 2주 전 순위가 없어 두 식 모두에서 뺀 ETF 1개 · 이번 주는 채권 · 리츠형이 많음(PLAN Q3 질문)</p>
+  <details><summary>이 범위 전체 점수 보기(실험식 순 위 12개)</summary>
+    <div class="tw"><table><thead><tr><th>기존 순</th><th>실험 순</th><th class="l">ETF</th><th>1개월</th><th>순위 11/6 → 11/20</th><th>월간 점수</th><th>개선 점수</th><th>합계</th></tr></thead>
+    <tbody><tr class=""><td>1</td><td>1</td><td class="l">KODEX 일본부동산리츠(H)<div class="code">352540</div></td><td>+0.92%</td><td>255 → 93</td><td>1.00</td><td>1.00</td><td><b>1.00</b></td></tr><tr class=""><td>2</td><td>2</td><td class="l">TIGER 우량회사채액티브<div class="code">438330</div></td><td>+0.91%</td><td>143 → 94</td><td>0.99</td><td>0.69</td><td><b>0.84</b></td></tr><tr class="hl"><td>24</td><td>3</td><td class="l">HANARO 27-06 회사채(AA-이상)액티브<div class="code">0091M0</div></td><td>+0.60%</td><td>171 → 116</td><td>0.75</td><td>0.88</td><td><b>0.81</b></td></tr><tr class=""><td>30</td><td>4</td><td class="l">ACE 8월만기자동연장회사채AA-이상액티브<div class="code">475280</div></td><td>+0.51%</td><td>177 → 122</td><td>0.68</td><td>0.89</td><td><b>0.79</b></td></tr><tr class=""><td>42</td><td>5</td><td class="l">KIWOOM 머니마켓액티브<div class="code">476450</div></td><td>+0.39%</td><td>210 → 135</td><td>0.55</td><td>0.98</td><td><b>0.76</b></td></tr><tr class=""><td>37</td><td>6</td><td class="l">ACE 5월만기자동연장회사채AA-이상액티브<div class="code">475270</div></td><td>+0.42%</td><td>184 → 129</td><td>0.60</td><td>0.90</td><td><b>0.75</b></td></tr><tr class=""><td>47</td><td>7</td><td class="l">PLUS 머니마켓액티브<div class="code">477050</div></td><td>+0.36%</td><td>200 → 140</td><td>0.49</td><td>0.96</td><td><b>0.73</b></td></tr><tr class=""><td>40</td><td>8</td><td class="l">1Q 단기금융채액티브<div class="code">463290</div></td><td>+0.39%</td><td>186 → 133</td><td>0.57</td><td>0.85</td><td><b>0.71</b></td></tr><tr class=""><td>46</td><td>9</td><td class="l">MIDAS 머니마켓액티브<div class="code">0232A0</div></td><td>+0.36%</td><td>194 → 139</td><td>0.51</td><td>0.91</td><td><b>0.71</b></td></tr><tr class=""><td>49</td><td>10</td><td class="l">RISE 머니마켓액티브<div class="code">455890</div></td><td>+0.36%</td><td>199 → 142</td><td>0.47</td><td>0.95</td><td><b>0.71</b></td></tr><tr class=""><td>22</td><td>11</td><td class="l">1Q 현대차그룹채권(A+이상)&amp;국고통안<div class="code">492500</div></td><td>+0.64%</td><td>158 → 114</td><td>0.77</td><td>0.64</td><td><b>0.70</b></td></tr><tr class=""><td>9</td><td>12</td><td class="l">KODEX ESG종합채권(A-이상)액티브<div class="code">439860</div></td><td>+0.84%</td><td>142 → 101</td><td>0.91</td><td>0.48</td><td><b>0.70</b></td></tr></tbody></table></div>
+    <p class="sub">점수 = 이 범위 안 백분위(0 ~ 1 · 높을수록 좋음) · 순위 개선 = 전체 970개 중 백분위 순위의 2주 변화</p>
+  </details>
+  <details><summary>설정을 바꾸면(예: 순위 개선 가중치 0.25)</summary>
+    <p>실험식 3개: KODEX 일본부동산리츠(H), TIGER 우량회사채액티브, KIWOOM 국고채3년</p>
+    <p class="sub">설정 · 가중치 · 자료 기준일은 기록에 남습니다. 공식 비교에는 잠근 설정 하나만 씁니다.</p>
+  </details>
+</section>
+</main></body></html>

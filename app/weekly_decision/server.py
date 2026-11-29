@@ -21,6 +21,7 @@ from typing import Any, Callable, Mapping, Optional
 from urllib.parse import parse_qs, urlsplit
 
 from app.candidate_compare import current as CU
+from app.candidate_scoring import card as SELC
 from app.entry_timing.protocol import CheckRequired, new_id
 from app.weekly_decision import evidence as E
 from app.weekly_decision import history as H
@@ -82,6 +83,8 @@ class App:
         reader: Optional[Callable[[str, Mapping[str, Any]], Mapping[str, Any]]] = None,
         is_trading: Optional[Callable[[str], bool]] = None,
         now: Callable[[], datetime] = CU.now_kst,
+        # POC7-05 이번 주 선별식 비교(문맥 → 이번 주 · 없으면 카드 · 드롭다운 묶음 · ① 줄을 그리지 않음)
+        selection: Optional[Callable[[H.Context], dict[str, Any]]] = None,
     ) -> None:
         self.db, self.decision_db, self.root = Path(db), Path(decision_db), Path(root)
         self.end, self.filters = end, dict(filters)
@@ -93,6 +96,11 @@ class App:
         )
         self.ctx: Optional[H.Context] = None
         self.builds: OrderedDict[str, dict[str, Any]] = OrderedDict()
+        self.selection = selection
+
+    def week(self, ctx: H.Context) -> Optional[dict[str, Any]]:
+        """이번 주 선별식 비교 — 캐시는 제공자가(연구 폴더 상태까지 보고 · candidate_scoring.card.ScreenCache)."""
+        return None if self.selection is None else self.selection(ctx)
 
     def context(self) -> H.Context:
         """지금 시세 DB 지문이 같으면 계산한 자료를 다시 쓰고, 바뀌었으면 새로 계산한다."""
@@ -131,7 +139,9 @@ class App:
             for it in ctx.build.get("items") or []
         ]
 
-    def review(self, ticker: Optional[str]) -> tuple[H.Context, dict[str, Any]]:
+    def review(
+        self, ticker: Optional[str]
+    ) -> tuple[H.Context, dict[str, Any], Optional[dict[str, Any]]]:
         ctx = self.context()
         items = ctx.build.get("items") or []
         if not items:
@@ -151,10 +161,15 @@ class App:
             cutoff=H.cutoff_of(self.end, ctx.end, self.now()),
             reviews_broken=len(listing["broken"]),
         )
-        return ctx, rv
+        week = self.week(ctx)
+        if week is not None:
+            sel = SELC.for_ticker(week, t)
+            if sel is not None:
+                rv["selection"] = sel  # ① 선별식 줄(선별 기준일 값 · 저장 때 함께 고정)
+        return ctx, rv, week  # 카드도 같은 한 번 계산(① 줄과 같은 판 · 검토 D7)
 
     def page(self, ticker: Optional[str]) -> str:
-        ctx, rv = self.review(ticker)
+        ctx, rv, week = self.review(ticker)
         bid = new_id(self.now())
         self.builds[bid] = {
             "schema": SCHEMA_SNAPSHOT,
@@ -173,7 +188,11 @@ class App:
             self.builds.popitem(last=False)
         # 지난 판단 목록 = compose 가 검토 시점 필터를 거친 것(근거와 같은 필터 · 따로 거르지 않음)
         return PL.render_live(
-            rv, build_id=bid, candidates=self.candidates(ctx), reviews=rv["past"]
+            rv,
+            build_id=bid,
+            candidates=self.candidates(ctx),
+            reviews=rv["past"],
+            selection=week,
         )
 
     def list_page(self) -> str:

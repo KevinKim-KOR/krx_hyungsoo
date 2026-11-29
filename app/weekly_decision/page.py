@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Optional
 
+from app.candidate_scoring import screen as SEL
 from app.weekly_decision import history as H
 from app.weekly_decision import observe as OB
 from app.weekly_decision import lines as L
@@ -422,6 +423,9 @@ def one_html(rv: Mapping[str, Any]) -> str:
             f'<li><div class="k">{esc(key)}</div><div class="v">{val}</div></li>'
         )
 
+    sel = SEL.fact_html(rv.get("selection"))  # POC7-05 선별식 줄(선별 기준일 값)
+    if sel:
+        fact(*sel)
     same = k is not None and (k["start"], k["end"]) == (one["start"], one["end"])
     fact("같은 기간 KODEX 200", sign_num(k["value"]) if same else "확인 불가")
     fact("최근 네 주", deco(L.up_text(rv)))

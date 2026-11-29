@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping, Optional
 
+from app.candidate_scoring import screen as SEL
 from app.weekly_decision import lines as L
 from app.weekly_decision.page import ask_html, screen_parts
 from app.weekly_decision.page_base import document, esc, when_kst
@@ -15,7 +16,11 @@ from app.weekly_decision.page_script_static import SCRIPT_STATIC
 from app.weekly_decision.store import AI_BOXES
 
 
-def _picker(rv: Mapping[str, Any], candidates: list[Mapping[str, Any]]) -> str:
+def _picker(
+    rv: Mapping[str, Any],
+    candidates: list[Mapping[str, Any]],
+    selection: Optional[Mapping[str, Any]] = None,
+) -> str:
     top = [c for c in candidates if c["top30"]]
     rest = [c for c in candidates if not c["top30"]]
 
@@ -26,6 +31,7 @@ def _picker(rv: Mapping[str, Any], candidates: list[Mapping[str, Any]]) -> str:
 
     return (
         '<div class="pick"><select id="pick" aria-label="검토할 ETF">'
+        f"{SEL.optgroup_html(selection)}"
         f"<optgroup label=\"1개월 상위 30\">{''.join(opt(c) for c in top)}</optgroup>"
         f"<optgroup label=\"그 밖(1개월 순위순)\">{''.join(opt(c) for c in rest)}</optgroup>"
         '</select><span class="sub">'
@@ -152,14 +158,18 @@ def render_live(
     build_id: Optional[str],
     candidates: list[Mapping[str, Any]],
     reviews: list[Mapping[str, Any]],
+    selection: Optional[Mapping[str, Any]] = None,
 ) -> str:
-    """연구 서버 화면(build_id 있음) 또는 저장 안 되는 한 장(build_id 없음 · CLI page)."""
+    """연구 서버 화면(build_id 있음) 또는 저장 안 되는 한 장(build_id 없음 · CLI page).
+
+    selection = POC7-05 이번 주 선별식 비교(연구 서버만 · 카드 + 드롭다운 맨 앞 묶음)."""
     live = build_id is not None
     parts = screen_parts(rv)
     head = (
         '<section class="card"><h1>관심 ETF 검토</h1>'
         f"<div class=\"sub\">{parts['sub']}</div>"
-        f"{_picker(rv, candidates) if live else ''}{parts['one']}</section>"
+        f"{SEL.card_html(selection) if live else ''}"
+        f"{_picker(rv, candidates, selection) if live else ''}{parts['one']}</section>"
     )
     body = (
         head

@@ -46,6 +46,14 @@ def _sources() -> tuple:
     return (official if state.get("status") == "ok" else None), dictionary
 
 
+def _selection():
+    """POC7-05 이번 주 선별식 비교 제공자(잠근 식 · 없으면 연구 계산 가안 · 연구 폴더 읽기만 · 상태가 바뀌면 다시 계산)."""
+    from app.candidate_scoring import card as SELC
+    from app.candidate_scoring.protocol import Config
+
+    return SELC.ScreenCache(Config())
+
+
 def _app(end: str | None) -> SV.App:
     return SV.App(
         db=MARKET_DB,
@@ -55,6 +63,7 @@ def _app(end: str | None) -> SV.App:
         filters=WEEKLY_FILTERS,
         sources=_sources,
         reader=CU.default_reader(MARKET_DB),
+        selection=_selection(),
     )
 
 
