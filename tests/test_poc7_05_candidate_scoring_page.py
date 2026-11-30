@@ -32,6 +32,9 @@ from tests.test_poc7_05_candidate_scoring_current import SIGNAL, make_market
 NOW = datetime(2026, 11, 27, tzinfo=timezone.utc)
 
 
+RT = " · 확정에 쓴 시장 자료 갱신 11/21 16:00 완료(가격 못 받음 1개)"  # POC7-06 판정 Q5 — 새 형식 기록의 갱신 근거
+
+
 @pytest.fixture(scope="module")
 def env(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("p705p").resolve()
@@ -362,30 +365,32 @@ def test_card_shows_forward_record_states(env, tmp_path):
     FW.record(env["db"], cfg, lambda: early, is_trading=trading)
     body_raw = (cfg.root / "forward" / f"{SIGNAL}.json").read_bytes()
     want = "이 주 전향 기록: 11/22 12:00 확정 · 편입 시가(11/23 09:00) 전 → 전향"
-    assert line(cfg) == want
+    assert line(cfg) == want + RT
     seal = cfg.root / "forward" / f"{SIGNAL}.seal.json"
     raw = seal.read_text()
     seal.write_text(raw.replace('"confirmed_at": "', '"confirmed_at": "x'))
     assert line(cfg).startswith("이 주 전향 기록을 읽지 못함 — 엄격 읽기 실패")
     seal.write_text(raw)
     _reseal(cfg, lambda b: b.update({"lock": "20200101T000000Z_00000000"}))  # 없는 잠금
-    assert line(cfg) == want + " · 기록의 잠금 근거가 지금 잠금과 맞지 않음"
+    assert line(cfg) == want + " · 기록의 잠금 근거가 지금 잠금과 맞지 않음" + RT
     _reseal(
         cfg, lambda b: b.update({"lock": "29991231T000000Z_ffffffff"})
     )  # 지금보다 뒤 잠금
-    assert line(cfg) == want + " · 기록의 잠금 근거가 지금 잠금과 맞지 않음"
+    assert line(cfg) == want + " · 기록의 잠금 근거가 지금 잠금과 맞지 않음" + RT
     lid = next((cfg.root / "locks").iterdir()).name
     _reseal(
         cfg, lambda b: b.update({"lock": lid, "recipe_sha256": "0" * 64})
     )  # 다른 설정
-    assert line(cfg) == want + " · 기록의 잠금 근거가 지금 잠금과 맞지 않음"
+    assert line(cfg) == want + " · 기록의 잠금 근거가 지금 잠금과 맞지 않음" + RT
     seal.write_text(raw)
     (cfg.root / "forward" / f"{SIGNAL}.json").write_bytes(body_raw)
     _reseal(
         cfg,
         lambda b: b["ranges"]["high"].update({"exp": b["ranges"]["high"]["exp"][::-1]}),
     )
-    assert line(cfg).endswith("지금 화면 계산과 후보가 다름(자료가 바뀌었을 수 있음)")
+    assert line(cfg).endswith(
+        "지금 화면 계산과 후보가 다름(자료가 바뀌었을 수 있음)" + RT
+    )
     seal.unlink()
     assert "확정 기록이 없어 전향으로 치지 않음" in line(cfg)
     cfg2 = _forward_cfg(env, "fw_late")
@@ -395,7 +400,7 @@ def test_card_shows_forward_record_states(env, tmp_path):
         lambda: datetime(2026, 11, 23, 9, 30, tzinfo=CUR.KST),
         is_trading=trading,
     )
-    assert line(cfg2).endswith("편입 시가(11/23 09:00) 뒤 → 회고")
+    assert line(cfg2).endswith("편입 시가(11/23 09:00) 뒤 → 회고" + RT)
     t = _text(_app(env, tmp_path, env["draft"]).page(None))
     assert "이 주 전향 기록" not in t  # 잠금 전(가안)은 기록 줄 없음
 
@@ -832,7 +837,7 @@ def test_forward_lock_not_strictly_readable_is_not_lock_evidence(
     want = "이 주 전향 기록: 11/22 12:00 확정 · 편입 시가(11/23 09:00) 전 → 전향"
     assert (
         _forward_line(env, tmp_path, cfg)
-        == want + " · 앞 잠금(같은 식 · 같은 설정)으로 남긴 기록"
+        == want + " · 앞 잠금(같은 식 · 같은 설정)으로 남긴 기록" + RT
     )
     p = cfg.root / "locks" / lid1 / "lock.json"
     o = json.loads(p.read_text())
@@ -844,7 +849,7 @@ def test_forward_lock_not_strictly_readable_is_not_lock_evidence(
     p.write_text(json.dumps(o))
     assert (
         _forward_line(env, tmp_path, cfg)
-        == want + " · 기록의 잠금 근거가 지금 잠금과 맞지 않음"
+        == want + " · 기록의 잠금 근거가 지금 잠금과 맞지 않음" + RT
     )
 
 

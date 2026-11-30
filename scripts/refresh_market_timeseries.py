@@ -48,6 +48,11 @@ from app.market_data_store import (  # noqa: E402
     fetch_price_history,
     list_etf_tickers,
 )
+from app.candidate_input_writes import (  # noqa: E402
+    DAILY_PRICES_SCOPE,
+    WriterBusy,
+    manual_write,
+)
 from app.market_timeseries_ingestion_service import (  # noqa: E402
     BENCHMARK_KODEX200_TICKER,
     IngestionInput,
@@ -566,12 +571,20 @@ def _cmd_kospi(args: _Args) -> int:
 
 def main(argv: Optional[list[str]] = None) -> int:
     args = _parse_args(argv)
-    if args.command == "benchmark":
-        return _cmd_benchmark(args)
-    if args.command == "initial":
-        return _cmd_initial(args)
-    if args.command == "incremental":
-        return _cmd_incremental(args)
+    writes = {
+        "benchmark": _cmd_benchmark,
+        "initial": _cmd_initial,
+        "incremental": _cmd_incremental,
+    }
+    if args.command in writes:
+        # POC7-06 판정 Q3 — 후보 입력(etf_daily_price)을 쓰는 명령: 쓰기 잠금 · 중단 표시
+        # (진행 · 끝 상태 줄은 이 명령의 _mark_running · _mark_finished 그대로)
+        try:
+            with manual_write(args.db_path, DAILY_PRICES_SCOPE, own_state=False):
+                return writes[args.command](args)
+        except WriterBusy as e:
+            print(f"[cli] {e}", file=sys.stderr)
+            return 2
     if args.command == "status":
         return _cmd_status(args)
     if args.command == "vix":

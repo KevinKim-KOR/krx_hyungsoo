@@ -105,7 +105,14 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 from app.candidate_scoring import forward as FW
 
-                out = FW.record(MARKET_DB, cfg)
+                try:
+                    out = FW.record(MARKET_DB, cfg)
+                except (
+                    FW.Already
+                ) as e:  # POC7-06 PLAN §4-3 — 같은 주는 보관된 내용(종료 코드 0)
+                    body = {"status": "ALREADY", "signal": e.signal, **e.view}
+                    print("RESULT " + json.dumps(body, ensure_ascii=False, default=str))
+                    return 0
     except CheckRequired as e:
         print(
             "RESULT "

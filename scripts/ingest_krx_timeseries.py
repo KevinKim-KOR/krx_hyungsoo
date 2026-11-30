@@ -73,6 +73,11 @@ from app.market_data_store import (  # noqa: E402
     fetch_price_history,
     list_etf_tickers,
 )
+from app.candidate_input_writes import (  # noqa: E402
+    KRX_INGEST_SCOPE,
+    WriterBusy,
+    manual_write,
+)
 from app.market_timeseries_ingestion_service import (  # noqa: E402
     BENCHMARK_KODEX200_TICKER,
     IngestionInput,
@@ -342,10 +347,21 @@ def _cmd_status(args: _Args) -> int:
 
 def main(argv: Optional[list[str]] = None) -> int:
     args = _parse_args(argv)
-    if args.command == "benchmark":
-        return _cmd_benchmark(args)
-    if args.command == "etf":
-        return _cmd_etf(args)
+    writes = {"benchmark": _cmd_benchmark, "etf": _cmd_etf}
+    if args.command in writes and not Path(args.csv_path).is_file():
+        # CSV 를 못 읽으면 두 명령 모두 쓰기 전에 끝난다 — 잠금 · 상태 줄 · DB 를 만들지 않음(기존 동작 · 정정 검토)
+        return writes[args.command](args)
+    if args.command in writes:
+        # POC7-06 판정 Q3 (b) — 후보 입력(etf_daily_price)을 쓰는 명령: 쓰기 잠금 · 'krx_ingest' 진행 · 끝 상태 줄
+        try:
+            with manual_write(args.db_path, KRX_INGEST_SCOPE, own_state=True) as run:
+                rc = writes[args.command](args)
+                run.status = "ok" if rc == 0 else "failed"
+                run.error = None if rc == 0 else f"종료 코드 {rc}"
+                return rc
+        except WriterBusy as e:
+            print(f"[cli] {e}", file=sys.stderr)
+            return 2
     if args.command == "status":
         return _cmd_status(args)
     return 1

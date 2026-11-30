@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from app.candidate_compare import current as CU
+from app.candidate_scoring import gate as GT
 from app.candidate_scoring import records as RS
 from app.candidate_scoring import score as SC
 from app.candidate_scoring import snapshot as SN
@@ -214,14 +215,25 @@ SNAP_KEEP = 8
 
 
 def context(
-    db: Path, end: Optional[str], is_trading=None, filters: Optional[dict] = None
+    db: Path,
+    end: Optional[str],
+    is_trading=None,
+    filters: Optional[dict] = None,
+    hold=None,
 ) -> H.Context:
     """한 저장판 문맥 — 한 번 읽은 자료(snapshot.read_wide)에서 끝일 build · 날짜별 다시 계산(snap)을 만든다.
 
-    문맥의 자료 지문 = 그 판의 끝일 모양 지문 · 이번 주 계산은 DB 를 다시 읽지 않는다(검증자 r2 F7)."""
+    문맥의 자료 지문 = 그 판의 끝일 모양 지문 · 이번 주 계산은 DB 를 다시 읽지 않는다(검증자 r2 F7).
+    hold = 서버의 묶음 작업 확인(POC7-06 Q7 · 검증 r3 F9) — 판 읽기 바로 앞 · 뒤(트랜잭션 밖)에 재서 그사이 돈 작업이
+    있으면 상태 줄에 bundle(판정 BUNDLE_RUNNING). 판을 읽은 뒤 시작한 작업은 보지 않음(설계 §2 · 직전 완료 판)."""
     f = dict(filters or FILTERS)
     trading = is_trading or CU.default_is_trading
+    b0 = GT.bundle_mark(hold)
     wide = SN.read_wide(Path(db), end)
+    wide["gate"] = {
+        **wide["gate"],
+        "bundle": GT.bundle_during(b0, GT.bundle_mark(hold)),
+    }
     m = SN.cut(wide, wide["end"])
     b = CU.build(m, filters=f, official={}, dictionary=None, is_trading=trading)
     ctx = H.Context(
@@ -261,6 +273,14 @@ def snap(ctx: H.Context, d: str) -> dict[str, Any]:
             "fingerprint": CU.fingerprint(m),
         }
     return cache[d]
+
+
+def gate_rows(ctx: H.Context) -> dict[str, Any]:
+    """그 문맥 저장판과 같은 읽기 트랜잭션에서 읽은 갱신 상태 줄(POC7-06 공통 판정 · gate.read_rows)."""
+    got = _SNAPS.get(id(ctx))
+    if got is None or got[0] is not ctx:
+        raise CheckRequired("한 저장판 문맥이 아님 — current.context 로 만든 문맥만")
+    return got[1]["gate"]
 
 
 def current(

@@ -178,6 +178,8 @@ state/market/market_data.sqlite
 state/market/market_data.sqlite-journal
 state/market/market_data.sqlite-wal
 state/market/market_data.sqlite-shm
+# POC7-06 — 수동 수집 명령 · 시장 갱신 시작 정리가 쓰는 쓰기 잠금 파일(내용 없음 · app/candidate_input_writes.py)
+state/market/market_data.sqlite.write.lock
 
 # PARAM / Runtime State DB (2026-07-09 Cutover v1) — PC/OCI 각자 로컬 seed,
 # 지시문 §6 상 PC 에서 OCI 로 복사 금지. commit 대상 아님.

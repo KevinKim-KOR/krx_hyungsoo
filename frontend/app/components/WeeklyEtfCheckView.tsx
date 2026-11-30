@@ -8,17 +8,94 @@
 // - 머리 [다시 읽기] = 받아 둔 응답을 비우고 지금 고른 ETF 로 다시 읽는다(주간 카드의 다시 읽기 차례 `gen` 을 올림).
 // - 이 화면의 글자에는 '후보'를 쓸 수 있다(판정 V2 Q1 · 메뉴 이름 · 힌트는 제외).
 // - 본문 = today/WeeklyReviewCard(① 시장 → ② ETF 흐름 → ③ 선택한 후보 검토 → ④ AI 의견 요약 → ⑤ 최근 검토 기록 · 제목은 이 화면 h1 하나).
-
-import { useState } from "react";
+// POC7-06(PLAN 판정 2026-11-30 Q1 (a) · Q6 (가) · Q7 (a)):
+// - 머리 [최신 자료 갱신] = 「오늘의 투자 점검」과 같은 묶음 작업 · 같은 hook(useTodayRefresh · 서버 상태 공유).
+//   이 화면은 ② 시장 자료 단계 결과 한 줄만 보이고(⓪ · ① · ③ 세부는 「오늘의 투자 점검」), 시장 자료 갱신이 끝나면
+//   본문과 전향 기록 상태를 다시 읽는다.
+// - 머리 · 갱신 줄 바로 아래 '이번 주 전향 기록' 카드(today/ForwardRecordCard) · 갱신 동안은 확정 버튼을 막는다.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { refreshFailureLines } from "@/lib/todayFreshness";
 import type { MenuKey } from "./LeftSidebar";
+import ForwardRecordCard, { type LoadEvent } from "./today/ForwardRecordCard";
+import { mdHm } from "./today/OciScheduleCard";
+import { useTodayRefresh } from "./today/useTodayRefresh";
 import WeeklyReviewCard from "./today/WeeklyReviewCard";
 
 interface Props {
   onNavigate: (key: MenuKey) => void;
 }
 
+const noop = () => undefined;
+
 export default function WeeklyEtfCheckView({ onNavigate }: Props) {
   const [gen, setGen] = useState(0);
+  const [cardGen, setCardGen] = useState(0);
+  // 검증 r1 F4 — 시장 자료 갱신이 끝난 뒤 카드 다시 읽기 결과(그 뒤 마지막 결과) · null = 아직 갱신 완료 없음
+  const [cardRead, setCardRead] = useState<null | "reading" | "confirming" | "ok" | "failed">(null);
+  // 갱신 완료를 본 시각 — 그 뒤에 시작한 카드 다시 읽기 결과만 상단 줄에 반영(앞서 시작한 응답이 늦게 와도 무시)
+  const completedAt = useRef<number | null>(null);
+  const onMarketCompleted = useCallback(() => {
+    completedAt.current = performance.now();
+    setCardRead("reading");
+    setGen((g) => g + 1);
+  }, []);
+  // 검증 r2 F8 — 카드의 지금 차례(조회 · 확정) 시작 · 성공 · 실패를 그대로 따른다(다시 읽는 중이면 '읽는 중')
+  const onCardLoad = useCallback((ev: LoadEvent, startedAt: number) => {
+    if (completedAt.current === null || startedAt < completedAt.current) return;
+    setCardRead(ev === "start" ? "reading" : ev === "confirm" ? "confirming" : ev === "ok" ? "ok" : "failed");
+  }, []);
+  const refresh = useTodayRefresh({ onMarketCompleted, onHoldingsDone: noop, onVixDone: noop });
+  const mr = refresh.marketRefresh.refreshUi;
+  const allBusy = refresh.all.busy;
+  const busy = allBusy || refresh.marketRefresh.busy;
+  const nextAt = refresh.all.status?.steps.market?.next_available_at ?? null;
+  // 완료 뒤 실패 줄 — 「오늘의 투자 점검」과 같은 쉬운 말 · 같은 줄 나눔(ETF 가격 N건 · 그 밖의 확인 필요 · 개발용 사유 글 그대로 안 보임)
+  const fails =
+    mr.kind === "completed"
+      ? refreshFailureLines(refresh.lastStatusRef?.current ?? { error_summary: mr.note })
+      : { etf: null, other: null };
+  // 리뷰 F6 — 갱신(묶음 작업 · 시장 자료)이 끝나면 성공 · 실패와 상관없이 카드를 다시 읽는다
+  const wasBusy = useRef(busy);
+  useEffect(() => {
+    if (wasBusy.current && !busy) setCardGen((g) => g + 1);
+    wasBusy.current = busy;
+  }, [busy]);
+  // 이 화면에는 [요약 다시 읽기]가 없다 — 같은 뜻의 [다시 읽기]로 안내(리뷰 F9)
+  const allError = (refresh.all.error ?? "원인 미상").replaceAll("[요약 다시 읽기]", "[다시 읽기]");
+  const line =
+    refresh.all.phase === "failed"
+      ? { text: `자료 갱신 상태를 확인하지 못했습니다: ${allError}`, warn: true }
+      : mr.kind === "starting"
+        ? { text: "② 시장 자료 갱신을 시작하는 중...", warn: false }
+        : mr.kind === "running"
+          ? { text: "② 시장 자료 갱신 중입니다(약 수 분 · 다른 메뉴에 다녀와도 이어서 보입니다)", warn: false }
+          : mr.kind === "failed"
+            ? { text: `② 시장 자료 갱신 실패: ${mr.message}`, warn: true }
+            : mr.kind === "blocked"
+              ? { text: `② ${mr.message} 끝난 뒤 다시 누르세요`, warn: true }
+              : mr.kind === "cooldown"
+                ? {
+                    text: `② 시장 자료는 대기 중입니다(6시간 간격) — 다음 갱신 가능 ${
+                      nextAt ? mdHm(nextAt) : `약 ${Math.ceil(mr.cooldownRemainingSeconds / 60)}분 뒤`
+                    }`,
+                    warn: false,
+                  }
+                : mr.kind === "completed"
+                  ? {
+                      text: `② 시장 자료 갱신 완료 · ${
+                        cardRead === "failed"
+                          ? "전향 기록 상태는 다시 읽지 못했습니다(위 [다시 읽기])"
+                          : cardRead === "ok"
+                            ? "전향 기록 상태를 새 자료로 다시 읽었습니다"
+                            : cardRead === "confirming"
+                              ? "전향 기록을 확정하는 중..."
+                              : "전향 기록 상태를 새 자료로 다시 읽는 중..."
+                      }`,
+                      warn: cardRead === "failed",
+                    }
+                  : allBusy
+                    ? { text: "최신 자료 갱신 중입니다(⓪ 빠른 시세 · ① 보유 현재가 → ② 시장 자료)", warn: false }
+                    : null;
   return (
     <section aria-labelledby="wk-h" className="ec-root wk-root">
       <div className="ec-head">
@@ -26,7 +103,37 @@ export default function WeeklyEtfCheckView({ onNavigate }: Props) {
         <button type="button" className="wb-btn btn-md" onClick={() => setGen((g) => g + 1)}>
           다시 읽기
         </button>
+        <button
+          type="button"
+          className="btn-md tc-fold-btn"
+          onClick={() => void refresh.startAll()}
+          disabled={busy || refresh.vixRetryRunning}
+          data-testid="wk-refresh"
+        >
+          {busy ? "자료 갱신 중..." : "최신 자료 갱신"}
+        </button>
       </div>
+      {line ? (
+        <p
+          className={line.warn ? "tc-warn tc-small wk-refresh-line" : "tc-muted tc-small wk-refresh-line"}
+          data-testid="wk-refresh-line"
+        >
+          {line.text}
+        </p>
+      ) : null}
+      {(
+        [
+          ["etf", fails.etf],
+          ["other", fails.other],
+        ] as const
+      ).map(([key, text]) =>
+        text ? (
+          <p key={key} className="tc-warn tc-small wk-refresh-line" data-testid={`wk-refresh-${key}`}>
+            {text}
+          </p>
+        ) : null,
+      )}
+      <ForwardRecordCard gen={gen + cardGen} refreshBusy={busy} onLoad={onCardLoad} />
       <WeeklyReviewCard onNavigate={onNavigate} gen={gen} />
     </section>
   );

@@ -4633,3 +4633,24 @@ details.wrs-fold { min-width: 0; }
 .erd-go {
   align-items: center;
 }
+
+/* POC7-06 — 「주간 ETF 점검」 '이번 주 전향 기록' 카드 · 머리 갱신 줄(목업 V1 · 한국어 낱말 단위 줄바꿈) */
+.fr-card { display: grid; gap: 10px; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.fr-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.fr-title .wr-sec-title { font-size: 17px; }
+.fr-conclusion { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.45; text-wrap: balance; }
+.fr-conclusion.fr-no { color: var(--warn); }
+.fr-conclusion.fr-done { color: var(--ok); }
+.fr-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; font-size: 14px; }
+.fr-facts dt { color: var(--muted); }
+.fr-facts dd { margin: 0; min-width: 0; }
+.fr-next { margin: 0; font-size: 14px; }
+.fr-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; font-size: 14px; margin-top: 8px; }
+.fr-picks h4 { margin: 0 0 2px; font-size: 14px; }
+.fr-picks ul { margin: 0; padding-left: 18px; }
+.wk-refresh-line { margin: 0; word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .fr-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .fr-facts dd { margin-bottom: 6px; }
+  .fr-picks { grid-template-columns: minmax(0, 1fr); }
+}

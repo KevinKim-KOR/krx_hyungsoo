@@ -19,13 +19,14 @@ from typing import Any, Optional
 
 from app import pc_etf_compare_summary as PS
 from app.candidate_compare.protocol import BENCH, LOOKBACK_3M
+from app.candidate_scoring import gate as GT
 from app.candidate_scoring.protocol import CheckRequired
 
 SPAN_DAYS = 160  # 4주 전 신호(최근 완료 주 − 4주 · 끝일에서 최대 약 35일) − 3개월 창(90일)보다 넉넉히
 
 
 def read_wide(db: Path, end: Optional[str]) -> dict[str, Any]:
-    """한 번의 읽기 트랜잭션으로 끝일 − SPAN_DAYS ~ 끝일."""
+    """한 번의 읽기 트랜잭션으로 끝일 − SPAN_DAYS ~ 끝일 · 같은 트랜잭션의 갱신 상태 줄(gate · POC7-06)."""
     with closing(sqlite3.connect(f"file:{db}?mode=ro", uri=True)) as con:
         con.execute("BEGIN")
         try:
@@ -55,6 +56,8 @@ def read_wide(db: Path, end: Optional[str]) -> dict[str, Any]:
                     (BENCH, end),
                 )
             ]
+            # POC7-06 — 같은 트랜잭션에서 갱신 상태 줄(공통 판정 · 이 판이 끝난 갱신 뒤의 판인지)
+            gate = GT.read_rows(con, Path(db))
         finally:
             con.execute("ROLLBACK")
     return {
@@ -63,6 +66,7 @@ def read_wide(db: Path, end: Optional[str]) -> dict[str, Any]:
         "raw": dict(raw),
         "names": names,
         "kodex_full": kodex,
+        "gate": gate,
     }
 
 

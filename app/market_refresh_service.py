@@ -30,6 +30,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
+from app.candidate_input_writes import cleanup_dead
 from app.etf_nav_service import refresh_nav_universe
 from app.pc_vix_refresh import VIX_STEP_FAILED_TEXT, refresh_pc_vix
 from app.supply_fx_oil_refresh import MARKET_FLOW_STEP_FAILED_TEXT, refresh_market_flow
@@ -595,6 +596,12 @@ def start_refresh_job(
             )
         # job 등록 — status 는 _execute_refresh_job 시작 시 'running' 으로 갱신
         new_id = _new_refresh_id()
+        try:  # POC7-06 판정 Q3 (b) — 프로세스 없는 수동 수집의 running 줄 정리(이 갱신 id 표식 · 'running' 전)
+            cleanup_dead(db_path, new_id)
+        except (
+            Exception
+        ):  # noqa: BLE001 — 정리 실패로 갱신을 막지 않는다(판정은 그 줄을 그대로 거부)
+            logger.exception("manual writer cleanup failed")
         _service.state.status = "running"
         _service.state.refresh_id = new_id
         _service.state.started_at = _iso(_utcnow())

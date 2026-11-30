@@ -70,7 +70,10 @@ def _ensure_ready(db_path: Path) -> None:
 
 def read_state(
     db_path: Optional[Path] = None,
+    *,
+    scope: str = REFRESH_SCOPE,
 ) -> Optional[TimeseriesRefreshStateRow]:
+    """scope = 줄 이름(기본 'daily_prices' · POC7-06 판정 Q3 (b) 'krx_ingest' = ingest_krx_timeseries)."""
     # late-bind DEFAULT_DB_PATH 로 monkeypatch 호환.
     if db_path is None:
         from app import market_timeseries_refresh_state_store as _self
@@ -84,7 +87,7 @@ def read_state(
         cur = con.execute(
             f"SELECT {', '.join(_COLS)} FROM market_timeseries_refresh_state "
             "WHERE refresh_scope = ?",
-            (REFRESH_SCOPE,),
+            (scope,),
         )
         row = cur.fetchone()
     finally:
@@ -98,6 +101,7 @@ def write_state(
     state: TimeseriesRefreshStateRow,
     *,
     db_path: Optional[Path] = None,
+    scope: str = REFRESH_SCOPE,
 ) -> None:
     if db_path is None:
         from app import market_timeseries_refresh_state_store as _self
@@ -105,7 +109,7 @@ def write_state(
         db_path = _self.DEFAULT_DB_PATH
     _ensure_ready(db_path)
     payload = (
-        REFRESH_SCOPE,
+        scope,
         state.target_asof_date,
         state.benchmark_asof_date,
         state.last_attempt_started_at,
@@ -165,6 +169,17 @@ def normalize_running_to_failed(
         db_path = _self.DEFAULT_DB_PATH
     current = read_state(db_path=db_path)
     if current is None or current.last_attempt_status != STATUS_RUNNING:
+        return False
+    # POC7-06 리뷰 F1 — 살아 있는 수동 명령(쓰기 잠금을 잡고 있음)의 줄은 바꾸지 않는다.
+    # 같은 프로세스가 쓰기 구간 안에서 부르면 자기 잠금 때문에 건너뛴다(곧 자기 running 을 다시 씀).
+    from app.candidate_input_writes import writer_alive  # 지연 가져오기(순환 방지)
+
+    try:
+        if writer_alive(db_path):
+            return False
+    except (
+        OSError
+    ):  # 잠금 자리를 읽지 못하면 살아 있는지 모름 — 건드리지 않음(정정 검토)
         return False
     now = _utcnow_iso()
     current.last_attempt_status = STATUS_FAILED

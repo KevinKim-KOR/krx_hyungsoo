@@ -74,6 +74,7 @@ from app.api_intraday_config import router as intraday_config_router
 from app.api_three_push_param import router as three_push_param_router
 from app.api_universe import router as universe_router
 from app.pc_refresh_all import router as refresh_all_router  # POC6-29
+from app.api_forward_record import router as forward_record_router  # POC7-06
 from app.pc_quick_quotes import router as quick_quotes_router  # POC6-29 보완
 from app.pc_morning_basis import router as morning_basis_router  # POC6-29 보완 2차
 from app.pc_short_flows import router as short_flows_router  # POC6-29 보완 2차
@@ -185,6 +186,7 @@ app.include_router(holdings_oci_apply_router)
 app.include_router(market_flow_router)
 # POC6-29 — [최신 자료 갱신] 묶음 작업(빠른 시세 → 보유 현재가 → 기존 시장 갱신 시작) · 상태 읽기.
 app.include_router(refresh_all_router)
+app.include_router(forward_record_router)  # POC7-06 전향 기록 확정(PC 전용)
 # POC6-29 보완 — 빠른 시세(네이버 코스피 · 코스닥 · KODEX 200) 저장값 읽기 · 외부 조회 없음(받는 때 = 위 묶음 작업 ⓪).
 app.include_router(quick_quotes_router)
 app.include_router(morning_basis_router)

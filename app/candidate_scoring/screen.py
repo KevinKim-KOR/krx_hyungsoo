@@ -13,11 +13,14 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
 from typing import Any, Mapping, Optional
 
 from app.candidate_scoring.protocol import N_PICK, RANGES
 from app.weekly_decision import lines as L
 from app.weekly_decision.page_base import esc
+
+KST = timezone(timedelta(hours=9))
 
 TABLE_ROWS = 12
 BOND = re.compile(r"채|국고|국채|금리|머니|MMF|CD|KOFR|SOFR|단기|회사채|통안|크레딧")
@@ -383,7 +386,19 @@ def _forward_line(week: Mapping[str, Any]) -> Optional[str]:
         tail = " · 앞 잠금(같은 식 · 같은 설정)으로 남긴 기록"
     else:
         tail = ""
-    return f"이 주 전향 기록: {when} 확정 · {kind}{tail}"
+    return f"이 주 전향 기록: {when} 확정 · {kind}{tail}{_refresh_tail(fw)}"
+
+
+def _refresh_tail(fw: Mapping[str, Any]) -> str:
+    """POC7-06 판정 Q5 — 확정에 쓴 완료 시장 갱신(새 형식) · 이전 형식은 미기록."""
+    r = fw.get("refresh")
+    if not r:
+        return " · 확정에 쓴 시장 자료 갱신: 미기록(이전 형식 기록)"
+    t = datetime.fromisoformat(r["finished_at"].replace("Z", "+00:00")).astimezone(KST)
+    return (
+        f" · 확정에 쓴 시장 자료 갱신 {t.month}/{t.day} {t:%H:%M} 완료"
+        f"(가격 못 받음 {r['price_fail_count']}개)"
+    )
 
 
 def _lag_rank(d: Mapping[str, Any]) -> str:

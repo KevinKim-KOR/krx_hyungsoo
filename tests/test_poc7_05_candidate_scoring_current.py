@@ -33,6 +33,7 @@ from app.candidate_scoring.protocol import (
 )
 from app.market_data_store import init_db
 from tests._poc7_04_support import DAYS, END, _put, trading
+from tests._poc7_06_support import put_refresh
 from tests.test_poc7_05_candidate_scoring import make_cfg
 
 KST = timezone(timedelta(hours=9))
@@ -71,6 +72,9 @@ def make_market(tmp: Path) -> Path:
         )
     for tk, closes in series.items():
         _put(db, tk, closes)
+    put_refresh(
+        db
+    )  # POC7-06 — 완료된 시장 갱신 줄(공통 판정 통과 조건 · 11-23 15:58 ~ 16:00 KST)
     return db
 
 
@@ -327,7 +331,8 @@ def test_record_time_is_measured_after_the_file_is_named(env, monkeypatch):
     rec = FW.record(
         env["db"], dataclasses.replace(env["cfg"], root=dst), clock, is_trading=trading
     )
-    assert seq == ["계산", "시각", "이름", "시각"]
+    # POC7-06 — 공통 판정의 '지금 시각'(최근 완료 주) 한 번이 계산 앞에 더해짐 · 확정 시각은 그대로 이름 뒤
+    assert seq == ["시각", "계산", "시각", "이름", "시각"]
     assert (
         rec["created_at"].startswith("2026-11-23T08:59:59.9")
         and rec["seal"]["kind"] == "retrospective"
@@ -370,8 +375,16 @@ def _old_body(env, ctx):
     lid, lock = env["lock"]["id"], env["lock"]
     cur = CUR.this_week(ctx, lock["chosen"], "official")
     open_at = datetime(2026, 11, 23, 9, tzinfo=KST)
-    body = FW._body_of(cur, lid, lock, "2026-11-23", open_at)
-    return {**body, "kind": "prospective", "created_at": "2026-11-21T16:31:00+09:00"}
+    body = FW._body_of(cur, lid, lock, "2026-11-23", open_at, {})
+    body = {
+        k: v for k, v in body.items() if k != "refresh"
+    }  # POC7-05 옛 형식 = v1(갱신 칸 없음)
+    return {
+        **body,
+        "schema": FW.SCHEMA["forward"],
+        "kind": "prospective",
+        "created_at": "2026-11-21T16:31:00+09:00",
+    }
 
 
 def test_old_format_record_is_sealed_only_when_it_matches(env):
