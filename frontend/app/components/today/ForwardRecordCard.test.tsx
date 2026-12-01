@@ -126,6 +126,18 @@ describe("ForwardRecordCard", () => {
     expect(screen.getByTestId("fr-note").className).toContain("tc-warn");
   });
 
+  it("POC7-08 M5 — 확정한 후보 접힘의 식 이름 = 「1개월 수익률 순위」 · 「고정 50:50(비교용)」", async () => {
+    await show(st({ record: OK_RECORD, names: { "395290": "HANARO Fn K-POP&미디어" } }));
+    const heads = Array.from(screen.getByTestId("fr-card").querySelectorAll(".fr-picks h4")).map((h) => h.textContent);
+    expect(heads).toEqual([
+      "많이 오른 범위 · 1개월 수익률 순위",
+      "많이 오른 범위 · 고정 50:50(비교용)",
+      "소폭 오른 범위 · 1개월 수익률 순위",
+      "소폭 오른 범위 · 고정 50:50(비교용)",
+    ]);
+    expect(screen.getByTestId("fr-card").textContent).not.toMatch(/지금 방식|실험 방식/);
+  });
+
   it("응답을 놓치면 결과 모름 → 상태를 다시 읽어 보임(S11)", async () => {
     await show(st());
     post.mockRejectedValue(new Error("network"));

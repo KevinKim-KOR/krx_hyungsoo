@@ -4654,3 +4654,64 @@ details.wrs-fold { min-width: 0; }
   .fr-facts dd { margin-bottom: 6px; }
   .fr-picks { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* POC7-08 — 「주간 ETF 점검」 '이번 주 선별식 비교' 카드(목업 V1 A · D · 좁은 화면 = 후보별 묶음 · 낱말 단위 줄바꿈) */
+.sc-card { display: grid; gap: 10px; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.sc-basis { font-size: 14px; }
+.sc-saved { display: grid; gap: 4px; padding: 10px 14px; border: 1px solid #cddcf0; border-radius: 10px; background: #f1f6fc; font-size: 14px; min-width: 0; }
+.sc-saved h4 { margin: 0; font-size: 15px; color: #24427a; }
+.sc-saved p { margin: 0; }
+.sc-saved-range { display: grid; gap: 2px; margin-top: 4px; }
+.sc-pick { margin: 0; }
+.sc-recline { margin: 0; }
+.sc-same { color: var(--ok); font-weight: 700; margin: 4px 0 0; }
+.sc-differ { color: var(--warn); font-weight: 700; margin: 4px 0 0; }
+.sc-lines { margin: 2px 0 0; padding-left: 18px; }
+.sc-blocked { margin: 0; font-weight: 700; color: var(--warn); }
+.sc-current { display: grid; gap: 8px; min-width: 0; }
+.sc-curhead { margin: 6px 0 0; }
+.sc-range { border-top: 1px solid var(--border-soft); padding-top: 8px; min-width: 0; }
+.sc-range h4 { margin: 0; font-size: 15px; }
+.sc-concl { margin: 6px 0; font-weight: 700; }
+.sc-table-wrap, .sc-scroll { overflow-x: auto; }
+.sc-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.sc-table th, .sc-table td { border-bottom: 1px solid var(--border-soft); padding: 5px 6px; text-align: left; vertical-align: top; overflow-wrap: normal; }
+.sc-table th { color: var(--muted); font-weight: 500; }
+.sc-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sc-table th.sc-num, .sc-table td.sc-num { text-align: right; }
+.sc-score { min-width: 560px; }
+.sc-name { white-space: nowrap; }
+.sc-why2 { color: var(--muted); font-size: 12px; }
+.sc-tag { display: inline-block; font-size: 12px; padding: 0 6px; border-radius: 10px; white-space: nowrap; }
+.sc-base { background: #e8eefb; color: #24427a; }
+.sc-fixed { background: #fdeedd; color: #8a4b00; }
+.sc-both { background: #e3f3ea; color: #1f6b45; }
+.sc-stack { display: none; flex-direction: column; gap: 8px; }
+.sc-cand { border-top: 1px solid var(--border-soft); padding-top: 6px; font-size: 13px; min-width: 0; }
+.sc-notes { margin: 4px 0 0; padding-left: 18px; }
+@media (max-width: 760px) {
+  .sc-table-wrap { display: none; }
+  .sc-stack { display: flex; }
+  /* 3000 은 왼쪽 메뉴(220px)가 접히지 않아 420 폭 본문이 약 200px — 카드 · 묶음 여백을 줄이고 이름표도 줄바꿈 */
+  .sc-card { padding: 14px 10px; }
+  .sc-saved { padding: 8px 8px; }
+  .sc-tag { white-space: normal; }
+}
+
+/* POC7-08 — 「이전 자료·실험」 '마감한 실험' 목록(목업 V1 C · D · 좁은 화면 = 제목 → 주제 → 운영 반영) */
+.mx-card { word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
+.mx-sub { margin: -6px 0 8px; }
+.mx-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) minmax(0, 1.6fr); gap: 10px; padding: 8px 0; font-size: 14px; }
+.mx-head { color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--border-soft); padding-top: 0; padding-bottom: 4px; }
+.mx-item { border-bottom: 1px solid var(--border-soft); padding-bottom: 8px; }
+.mx-detail { margin-top: 2px; }
+.mx-lines { margin-top: 8px; }
+.mx-lines code { font-size: 12px; overflow-wrap: anywhere; word-break: break-all; }
+.mx-scroll { overflow-x: auto; margin-top: 8px; }
+.mx-table { border-collapse: collapse; font-size: 13px; min-width: 420px; }
+.mx-table th, .mx-table td { border-bottom: 1px solid var(--border-soft); padding: 4px 8px; text-align: left; }
+.mx-table .sc-num { text-align: right; }
+@media (max-width: 760px) {
+  .mx-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .mx-head { display: none; }
+}

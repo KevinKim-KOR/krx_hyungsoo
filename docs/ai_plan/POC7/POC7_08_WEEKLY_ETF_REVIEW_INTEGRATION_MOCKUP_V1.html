@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POC7-08 주간 ETF 검토 편입 목업 V1</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1d2430; --sub:#5b6472; --line:#dde1e7; --muted:#eceff3;
+          --new:#e8a500; --newbg:#fffaf0; --ok:#1f7a4d; --warn:#9a6400; --bad:#b3261e; --chip:#eef2f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.6 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  .doc { max-width:1180px; margin:0 auto; padding:24px 16px 64px; }
+  .doc > h1 { font-size:20px; margin:0 0 4px; }
+  .note { color:var(--sub); font-size:13px; }
+  .legend { display:inline-block; border:2px dashed var(--new); background:var(--newbg); padding:0 6px; border-radius:4px; }
+  h2.part { margin:36px 0 10px; font-size:17px; border-bottom:2px solid var(--ink); padding-bottom:4px; }
+  .frame { display:flex; border:1px solid var(--line); background:var(--bg); border-radius:8px; overflow:hidden; }
+  .side { width:220px; flex:none; background:#26303d; color:#cfd6df; padding:14px 12px; font-size:13px; }
+  .side b { color:#fff; display:block; margin:10px 0 4px; font-size:12px; letter-spacing:.04em; }
+  .side .on { background:#3a4757; color:#fff; border-radius:4px; padding:2px 6px; margin-left:-6px; }
+  .side div { padding:2px 0; }
+  .main { flex:1; min-width:0; padding:18px 20px; }
+  .main h1 { font-size:22px; margin:0; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .btn { border:1px solid #b9c2cf; background:#fff; border-radius:6px; padding:4px 12px; font-size:13px; }
+  .btn.primary { background:#25467a; color:#fff; border-color:#25467a; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-top:14px; }
+  .card.old { color:#7b8494; background:#fafbfc; }
+  .card.old h3 { color:#5b6472; }
+  .card.new { border:2px dashed var(--new); background:var(--newbg); }
+  .card h3 { margin:0 0 4px; font-size:16px; }
+  .sub { color:var(--sub); font-size:13px; }
+  .lines { margin:6px 0 0; padding-left:18px; }
+  .lines li { margin:2px 0; }
+  .concl { font-weight:600; margin:8px 0 6px; }
+  .tag { display:inline-block; font-size:12px; padding:0 6px; border-radius:10px; background:var(--chip); color:#33415a; white-space:nowrap; }
+  .tag.base { background:#e8eefb; color:#24427a; }
+  .tag.fixed { background:#fdeedd; color:#8a4b00; }
+  .tag.both { background:#e3f3ea; color:#1f6b45; }
+  .tag.no { background:#fbe4e2; color:var(--bad); font-weight:600; }
+  .range { border-top:1px solid var(--line); margin-top:10px; padding-top:8px; }
+  .range h4 { margin:0; font-size:15px; }
+  table.cmp { border-collapse:collapse; width:100%; margin-top:6px; font-size:13px; }
+  table.cmp th, table.cmp td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; vertical-align:top; overflow-wrap:normal; }
+  table.cmp th { color:var(--sub); font-weight:500; background:#fbfcfd; }
+  .num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .scroll { overflow-x:auto; }
+  details { margin-top:6px; }
+  details > summary { cursor:pointer; color:#25467a; }
+  .fact { display:grid; grid-template-columns:150px 1fr; gap:2px 12px; margin:6px 0 0; }
+  .fact dt { color:var(--sub); }
+  .fact dd { margin:0; }
+  .hl { background:#fff1c2; padding:0 3px; border-radius:3px; }
+  .states { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px,1fr)); gap:12px; }
+  .states .card { margin-top:0; }
+  .stlabel { font-size:12px; color:var(--warn); font-weight:600; }
+  .saved { background:#f1f6fc; border:1px solid #cddcf0; border-radius:6px; padding:8px 12px; margin-top:10px; }
+  .saved h4 { margin:0; font-size:14px; color:#24427a; }
+  .saved .pick { margin:2px 0 0; }
+  .saved .way { color:var(--sub); }
+  .same { color:var(--ok); font-weight:600; margin-top:4px; }
+  .diff { color:var(--warn); font-weight:600; margin-top:4px; }
+  .curhead { margin-top:14px; font-weight:600; }
+  .why2 { color:var(--sub); font-size:12px; }
+  .exp-row { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) minmax(0,1.6fr); gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .exp-head { color:var(--sub); font-size:12px; border-bottom:1px solid var(--line); padding-bottom:4px; }
+  .narrow { width:420px; max-width:100%; border:1px solid var(--line); border-radius:8px; overflow:hidden; display:flex; background:var(--bg); }
+  .narrow .side { width:220px; }
+  .narrow .main { padding:10px 8px; }
+  .narrow .exp-row { grid-template-columns:1fr; gap:2px; }
+  .narrow .exp-head { display:none; }
+  .narrow .card { padding:10px 8px; }
+  .keep { word-break:keep-all; overflow-wrap:anywhere; }
+  .stack { display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+  .cand { border-top:1px solid var(--line); padding-top:6px; }
+  .term { background:#1d2430; color:#e6edf3; border-radius:6px; padding:10px 12px; font:12px/1.5 Menlo, monospace; white-space:pre-wrap; overflow-x:auto; }
+  @media (max-width:760px) { .frame { flex-direction:column; } .side { width:auto; } .exp-row { grid-template-columns:1fr; } .fact { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="doc keep">
+  <h1>POC7-08 주간 ETF 검토 편입과 8770 종료 · 화면 목업 V1(PLAN 판정 보완 반영)</h1>
+  <div class="note">2026-12-01 개발자 · PLAN V1(<code>docs/ai_plan/POC7/POC7_08_WEEKLY_ETF_REVIEW_INTEGRATION_PLAN_V1.md</code>)의 화면 계약 §3 · PLAN 판정(2026-12-01) §2 · §3 보완 반영 · 값 = 11/27 마감 주 실제 값(PC 시세 DB 읽기 전용 · 공개 ETF 와 비교 결과만) · <span class="legend">노란 점선 = 새로 생기는 부분</span> · 회색 = 지금 있는 부분(내용 그대로 · 줄여 그림)</div>
+
+  <!-- ============ A ============ -->
+  <h2 class="part">A. 3000 「주간 ETF 점검」 전체(넓은 화면) · S1 = 확정 기록 있음 · 현재 계산과 같음</h2>
+  <div class="frame">
+    <div class="side">
+      <b>오늘 확인</b><div>오늘의 투자 점검</div><div class="on">주간 ETF 점검</div><div>…</div>
+      <b>ML 연구</b><div>예측과 결과 비교</div><div>이전 자료·실험</div>
+    </div>
+    <div class="main">
+      <div class="row"><h1>주간 ETF 점검</h1><span class="btn">다시 읽기</span><span class="btn primary">최신 자료 갱신</span></div>
+      <div class="sub" style="margin-top:4px">② 시장 자료 갱신 완료 · 11/29 16:31</div>
+
+      <div class="card old">
+        <h3>이번 주 전향 기록</h3>
+        <div class="sub">결과를 보기 전에 이번 주 후보를 고정해 두는 연구 기록 · 실제 주간 순위는 지금 기준 그대로</div>
+        <div class="concl">11/27(금) 주 전향 기록 확정됨 · 11/29 21:56(마감 전)</div>
+        <dl class="fact"><dt>선별 기준 주</dt><dd>11/27(금) 장 마감</dd><dt>시세 기준일</dt><dd>11/27(금) · 확정에 쓴 시장 자료 갱신: 미기록(이전 형식 기록)</dd><dt>전향 마감</dt><dd>11/30(월) 09:00 — 지남</dd><dt>확정 상태</dt><dd>전향 · 11/29 21:56 확정 · 후보 파일과 확정 파일 모두 확인</dd></dl>
+        <details><summary>확정한 후보 보기(두 범위 × 두 방식 × 3개)</summary>
+          <div class="sub" style="margin-top:4px">많이 오른 범위 · <span class="hl">1개월 수익률 순위</span> — …</div>
+          <div class="sub">많이 오른 범위 · <span class="hl">고정 50:50(비교용)</span> — …</div>
+        </details>
+        <div class="stlabel" style="margin-top:4px">M5 (a): 이 접힘의 이름표 두 개만 바뀜 — 「지금 방식」 → 「1개월 수익률 순위」 · 「실험 방식」 → 「고정 50:50(비교용)」</div>
+      </div>
+
+      <div class="card new" id="s1">
+        <h3>이번 주 선별식 비교</h3>
+        <div class="sub">선별 기준 11/27(금) 마감 · 시세 기준일 11/27(금) · PC 시세 갱신 11/29 16:31 완료</div>
+        <div class="sub">고정 50:50 은 월간 상승폭과 4주 순위 개선을 절반씩 본 <b>비교용</b> 식입니다. 실제 주간 순위는 1개월 수익률 순위 그대로입니다.</div>
+
+        <div class="saved">
+          <h4>이 주 확정 기록(보관한 값)</h4>
+          <div>11/29(일) 21:56 확정 · <b>전향</b>(마감 11/30(월) 09:00 전)</div>
+          <div class="pick"><b>많이 오른 범위</b></div>
+          <div class="pick"><span class="way">1개월 수익률 순위</span> — HANARO Fn K-POP&amp;미디어 · ACE KPOP포커스 · TIGER 미디어컨텐츠</div>
+          <div class="pick"><span class="way">고정 50:50(비교용)</span> — KODEX 경기소비재 · KoAct 바이오헬스케어액티브 · UNICORN K바이오액티브</div>
+          <div class="pick"><b>소폭 오른 범위</b></div>
+          <div class="pick"><span class="way">1개월 수익률 순위</span> — TIGER 미국배당다우존스타겟커버드콜2호 · SOL 미국배당다우존스 · TIGER 미국배당다우존스타겟데일리커버드콜</div>
+          <div class="pick"><span class="way">고정 50:50(비교용)</span> — RISE 내수주플러스 · TIGER 게임TOP10 · TIGER 은행</div>
+          <div class="same">현재 계산과 같습니다 — 두 범위 · 두 식 모두 같은 3개 · 같은 순서</div>
+          <div class="sub">이름은 확정한 종목코드로 지금 ETF 목록에서 찾은 것(못 찾으면 종목코드)</div>
+        </div>
+
+        <div class="curhead">현재 계산 <span class="sub">— 11/27(금) 마감 자료 · PC 시세 갱신 11/29 16:31 기준으로 지금 다시 계산</span></div>
+
+        <div class="range">
+          <h4>많이 오른 범위 <span class="sub">— 1개월 수익률 상위 30 · 비교 가능 30개</span></h4>
+          <div class="concl">두 식이 3개 모두 다르게 골랐습니다</div>
+          <div class="scroll"><table class="cmp">
+            <thead><tr><th>ETF</th><th>고른 식</th><th class="num">1개월 수익률<br>10/28 ~ 11/27</th><th class="num">4주 변화 10/30 → 11/27<br>전체 순위 · 가격</th><th>고른 근거(이 범위 안 순위)</th></tr></thead>
+            <tbody>
+              <tr><td>HANARO Fn K-POP&amp;미디어</td><td><span class="tag base">1개월 수익률 순위만</span></td><td class="num">+22.51%</td><td class="num">241위 → 1위<br>가격 +27.51%</td><td>1개월 수익률 1위<div class="why2">고정 50:50 은 합산 0.62 로 8위</div></td></tr>
+              <tr><td>ACE KPOP포커스</td><td><span class="tag base">1개월 수익률 순위만</span></td><td class="num">+21.82%</td><td class="num">315위 → 2위<br>가격 +27.28%</td><td>1개월 수익률 2위<div class="why2">고정 50:50 은 합산 0.69 로 4위</div></td></tr>
+              <tr><td>TIGER 미디어컨텐츠</td><td><span class="tag base">1개월 수익률 순위만</span></td><td class="num">+18.55%</td><td class="num">274위 → 3위<br>가격 +23.32%</td><td>1개월 수익률 3위<div class="why2">고정 50:50 은 합산 0.62 로 9위</div></td></tr>
+              <tr><td>KODEX 경기소비재</td><td><span class="tag fixed">고정 50:50 만</span></td><td class="num">+16.99%</td><td class="num">612위 → 4위<br>가격 +20.67%</td><td>고정 50:50 합산 1위(0.88)<div class="why2">월간 0.90 · 4주 순위 개선 0.86 · 1개월 수익률은 4위</div></td></tr>
+              <tr><td>KoAct 바이오헬스케어액티브</td><td><span class="tag fixed">고정 50:50 만</span></td><td class="num">+13.77%</td><td class="num">628위 → 11위<br>가격 +17.85%</td><td>고정 50:50 합산 2위(0.78)<div class="why2">월간 0.66 · 4주 순위 개선 0.90 · 1개월 수익률은 11위</div></td></tr>
+              <tr><td>UNICORN K바이오액티브</td><td><span class="tag fixed">고정 50:50 만</span></td><td class="num">+13.37%</td><td class="num">617위 → 12위<br>가격 +19.80%</td><td>고정 50:50 합산 3위(0.72)<div class="why2">월간 0.62 · 4주 순위 개선 0.83 · 1개월 수익률은 12위</div></td></tr>
+            </tbody></table></div>
+          <div class="sub">전체 순위 = 그날 전체 후보 중 1개월 수익률 순위(10/30 961개 · 11/27 972개 중). 이 범위 안 순위 = 비교 가능 30개 안 순위. 월간 · 4주 순위 개선 점수 = 이 범위 안에서 0 ~ 1 로 바꾼 값 · 합산 = 둘을 절반씩.</div>
+          <details><summary>이 범위 점수 보기(고정 50:50 순 위 12개 표시 · 비교 가능 30개)</summary>
+            <div class="scroll"><table class="cmp">
+              <thead><tr><th class="num">고정 50:50 순</th><th>ETF</th><th class="num">1개월</th><th class="num">전체 순위 10/30 → 11/27</th><th class="num">월간</th><th class="num">4주 순위 개선</th><th class="num">합산</th></tr></thead>
+              <tbody>
+                <tr><td class="num">1</td><td>KODEX 경기소비재</td><td class="num">+16.99%</td><td class="num">612 → 4</td><td class="num">0.90</td><td class="num">0.86</td><td class="num"><b>0.88</b></td></tr>
+                <tr><td class="num">2</td><td>KoAct 바이오헬스케어액티브</td><td class="num">+13.77%</td><td class="num">628 → 11</td><td class="num">0.66</td><td class="num">0.90</td><td class="num"><b>0.78</b></td></tr>
+                <tr><td class="num">3</td><td>UNICORN K바이오액티브</td><td class="num">+13.37%</td><td class="num">617 → 12</td><td class="num">0.62</td><td class="num">0.83</td><td class="num"><b>0.72</b></td></tr>
+                <tr><td class="num">4</td><td>ACE KPOP포커스</td><td class="num">+21.82%</td><td class="num">315 → 2</td><td class="num">0.97</td><td class="num">0.41</td><td class="num"><b>0.69</b></td></tr>
+                <tr><td class="num">…</td><td colspan="6" class="sub">12위 TIGER 인도빌리언컨슈머까지</td></tr>
+              </tbody></table></div>
+          </details>
+        </div>
+
+        <div class="range">
+          <h4>소폭 오른 범위 <span class="sub">— 1개월 0% 초과 · 1.19% 이하 132개 · 비교 가능 129개</span></h4>
+          <div class="concl">두 식이 3개 모두 다르게 골랐습니다</div>
+          <div class="scroll"><table class="cmp">
+            <thead><tr><th>ETF</th><th>고른 식</th><th class="num">1개월 수익률<br>10/28 ~ 11/27</th><th class="num">4주 변화 10/30 → 11/27<br>전체 순위 · 가격</th><th>고른 근거(이 범위 안 순위)</th></tr></thead>
+            <tbody>
+              <tr><td>TIGER 미국배당다우존스타겟커버드콜2호</td><td><span class="tag base">1개월 수익률 순위만</span></td><td class="num">+1.16%</td><td class="num">21위 → 133위<br>가격 −1.23%</td><td>1개월 수익률 1위<div class="why2">고정 50:50 은 합산 0.55 로 52위</div></td></tr>
+              <tr><td>SOL 미국배당다우존스</td><td><span class="tag base">1개월 수익률 순위만</span></td><td class="num">+1.14%</td><td class="num">26위 → 134위<br>가격 −1.21%</td><td>1개월 수익률 2위<div class="why2">고정 50:50 은 합산 0.55 로 51위</div></td></tr>
+              <tr><td>TIGER 미국배당다우존스타겟데일리커버드콜</td><td><span class="tag base">1개월 수익률 순위만</span></td><td class="num">+1.13%</td><td class="num">15위 → 135위<br>가격 −1.36%</td><td>1개월 수익률 3위<div class="why2">고정 50:50 은 합산 0.53 으로 61위</div></td></tr>
+              <tr><td>RISE 내수주플러스</td><td><span class="tag fixed">고정 50:50 만</span></td><td class="num">+1.05%</td><td class="num">499위 → 140위<br>가격 +2.49%</td><td>고정 50:50 합산 1위(0.95)<div class="why2">월간 0.95 · 4주 순위 개선 0.95 · 1개월 수익률은 8위</div></td></tr>
+              <tr><td>TIGER 게임TOP10</td><td><span class="tag fixed">고정 50:50 만</span></td><td class="num">+1.06%</td><td class="num">325위 → 139위<br>가격 +1.06%</td><td>고정 50:50 합산 2위(0.94)<div class="why2">월간 0.95 · 4주 순위 개선 0.92 · 1개월 수익률은 7위</div></td></tr>
+              <tr><td>TIGER 은행</td><td><span class="tag fixed">고정 50:50 만</span></td><td class="num">+0.85%</td><td class="num">528위 → 148위<br>가격 −1.66%</td><td>고정 50:50 합산 3위(0.93)<div class="why2">월간 0.88 · 4주 순위 개선 0.98 · 1개월 수익률은 16위</div></td></tr>
+            </tbody></table></div>
+          <details><summary>이 범위 점수 보기(고정 50:50 순 위 12개 표시 · 비교 가능 129개)</summary><div class="sub">(위와 같은 표)</div></details>
+          <details><summary>비교에서 빠진 ETF 3개</summary>
+            <ul class="lines">
+              <li>ACE 29-11 회사채(AA-이상)액티브 — 4주 전 순위 미확인</li>
+              <li>KODEX 27-12 금융채(AA-이상)액티브 — 2·4주 전 순위 미확인</li>
+              <li>KODEX 미국배당다우존스액티브 — 2·4주 전 순위 미확인</li>
+            </ul>
+          </details>
+        </div>
+        <details><summary>자세히(개발 정보)</summary><div class="sub">식 <code>w0.5_k4</code> · 잠금 <code>20261128T004257Z_9b2b78d5</code> · 같은 자료면 다시 계산하지 않음(자료 지문 · 날짜별 입력 지문 · 잠금 · 설정 해시가 같을 때)</div></details>
+        <div class="stlabel" style="margin-top:6px">판정 §2-1 확정 기록 먼저 · 현재 계산은 별도 제목 · 판정 §2-2 · M6 근거 = 그 식의 범위 안 순위와 실제 값(1개월 = 수익률 순위 · 고정 50:50 = 합산 점수 순위) · 기간 표시 · M7 점수 · 빠진 ETF 만 접힘</div>
+      </div>
+
+      <div class="card old"><h3>주간 검토</h3><div class="sub">「후보리스트」 기본 조건과 같은 … · [AI용 주간 검토 복사] [AI 투자 세션으로 넘기기] [후보리스트 보기 →]</div>
+        <div class="sub">① 시장 한 줄 · ② ETF 흐름 · ③ 선택한 후보 검토 · ④ AI 의견 요약 · ⑤ 최근 검토 기록 (그대로)</div></div>
+    </div>
+  </div>
+
+  <!-- ============ B ============ -->
+  <h2 class="part">B. 「이번 주 선별식 비교」 상태별 모양 <span class="note">(아래는 모양을 보이려는 가상 예시 · 11/27 실제는 A)</span></h2>
+  <div class="states">
+    <div class="card new"><div class="stlabel">S2 · 같은 3개를 골랐을 때(범위 한 칸)</div>
+      <h4 style="margin:4px 0 0">많이 오른 범위</h4>
+      <div class="concl">두 식이 같은 3개를 골랐습니다</div>
+      <div class="sub">예시 ETF 가 · 예시 ETF 나 · 예시 ETF 다 (표 대신 이름 한 줄 · 근거는 「이 범위 점수 보기」)</div></div>
+
+    <div class="card new"><div class="stlabel">S3 · 현재 계산 안 함(공통 판정) · 확정 기록은 그대로 보임</div>
+      <h3>이번 주 선별식 비교</h3>
+      <div class="saved"><h4>이 주 확정 기록(보관한 값)</h4><div>확정 시각 · 전향 · 두 범위 × 두 식 후보(A 와 같은 모양)</div></div>
+      <div class="concl" style="color:var(--warn)">현재 계산은 하지 않았습니다 — 시장 자료를 갱신하는 중입니다</div>
+      <div class="sub">갱신이 끝나면 새 자료로 다시 계산합니다. 위 전향 기록 · 아래 주간 검토는 그대로 쓸 수 있습니다.</div>
+      <div class="sub" style="margin-top:4px">다른 사유 예: 자료 준비 여부를 확인할 수 없습니다 · 11/27 장 마감 뒤 가격이 아직 없습니다 · 시세 자료의 기준 주가 전향 기록의 기준 주와 다릅니다 · 자료를 읽는 사이 시세 자료가 바뀌었습니다 · 계산하지 못했습니다(오류 종류)</div></div>
+
+    <div class="card new"><div class="stlabel">S4 · 확정 기록과 현재 계산이 다를 때</div>
+      <div class="saved"><h4>이 주 확정 기록(보관한 값)</h4>
+        <div>확정 시각 · 전향 · 두 범위 × 두 식 후보(보관한 그대로)</div>
+        <div class="diff">현재 계산과 다릅니다</div>
+        <ul class="lines" style="margin-top:0">
+          <li>소폭 오른 범위 · 고정 50:50 — 3개 중 1개 다름(빠짐: 예시 ETF 라 · 들어옴: 예시 ETF 마)</li>
+          <li>많이 오른 범위 · 1개월 수익률 순위 — 같은 3개 · 순서만 다름</li>
+        </ul>
+        <div class="sub">확정 뒤 시세 자료가 바뀌었을 수 있습니다. 확정 후보는 위 보관한 값을 기준으로 읽으세요.</div>
+      </div>
+      <div class="curhead">현재 계산(확정 후보와 다름) <span class="sub">— 12/1 자료 기준</span></div>
+      <div class="sub">(A 와 같은 범위별 표)</div></div>
+
+    <div class="card new"><div class="stlabel">S5 · 계산 중</div>
+      <h3>이번 주 선별식 비교</h3>
+      <div class="sub">이번 주 후보를 계산하는 중입니다(처음 약 10초 · 같은 자료면 약 2초).</div></div>
+
+    <div class="card new"><div class="stlabel">S6 · 선정 부족(비교 가능 3개 미만)</div>
+      <h4 style="margin:4px 0 0">소폭 오른 범위 <span class="sub">— 비교 가능 2개</span></h4>
+      <div class="concl">선정 부족 — 비교 가능한 ETF 가 3개보다 적어 이번 주는 두 식 모두 고르지 않았습니다</div>
+      <div class="sub">「3개 중」 표현은 두 식이 각 3개를 고른 범위에서만 씁니다.</div></div>
+
+    <div class="card new"><div class="stlabel">S7 · 확정 기록 없음 · 갱신 중</div>
+      <div class="sub">이 주 확정 기록: 아직 없음 — 위 「이번 주 전향 기록」에서 확정합니다.</div>
+      <div class="sub" style="margin-top:4px">최신 자료 갱신 중 — 끝나면 새 자료로 다시 계산합니다(갱신 전에 보낸 조회의 늦은 응답은 화면에 쓰지 않음).</div>
+      <div class="sub" style="margin-top:4px">다른 기록 상태 예: 후보 파일만 있음(확정되지 않아 전향 기록 아님) · 확정 기록을 읽지 못함(위 전향 기록 카드 참고) · 회고(마감 뒤 확정)</div></div>
+  </div>
+
+  <!-- ============ C ============ -->
+  <h2 class="part">C. 3000 「ML 연구 → 이전 자료·실험」 전체(넓은 화면)</h2>
+  <div class="frame">
+    <div class="side">
+      <b>오늘 확인</b><div>…</div>
+      <b>ML 연구</b><div>예측과 결과 비교</div><div class="on">이전 자료·실험</div>
+    </div>
+    <div class="main">
+      <h1>이전 자료·실험</h1>
+      <div class="sub">현재 예측 비교와 별개인 이전 자료와 실험 결과를 확인합니다.</div>
+
+      <div class="card new">
+        <h3>마감한 실험</h3>
+        <div class="sub">실험마다 한 줄 · 최근 마감부터 · 운영에 쓰는지와 그 이유</div>
+        <div class="exp-row exp-head"><div>제목</div><div>실험한 주제</div><div>운영 반영</div></div>
+        <div class="exp-row">
+          <div><b>POC7-07 주간 ETF 선별 가중치 재선택</b><div class="sub">2026-12-01 마감</div></div>
+          <div>최근 성과로 순위 개선 비중을 매주 바꾸면 다음 주 후보 성과가 좋아지는지 비교</div>
+          <div><span class="tag no">미채택</span> 비용을 반영한 주당 평균 성과가 고정 50:50 보다 낮았음.<br>많이 오른 범위 −0.089%p<br>소폭 오른 범위 −0.028%p</div>
+        </div>
+        <details open><summary>자세히 · POC7-07 결과 근거</summary>
+          <dl class="fact">
+            <dt>판정</dt><dd>2026-12-01 RESULT PASS<br>두 범위 모두 추가 효용 미관측 · 운영에 쓰지 않음</dd>
+            <dt>평가 기간</dt><dd>2021-01-08 ~ 2026-08-21(이미 본 기간을 다시 비교)</dd>
+            <dt>비교 기준</dt><dd>1개월 수익률 순위 · 고정 50:50<br>편입 · 청산 각 0.2% 비용 · 분배금 미반영 · 단위 = 주당 %p</dd>
+          </dl>
+          <div class="scroll"><table class="cmp" style="max-width:640px">
+            <thead><tr><th>매주 다시 고른 방식의 차이</th><th class="num">많이 오른 · 293주</th><th class="num">소폭 오른 · 281주</th></tr></thead>
+            <tbody>
+              <tr><td>1개월 순위 대비 평균</td><td class="num">+0.031</td><td class="num">+0.051</td></tr>
+              <tr><td>고정 50:50 대비 평균</td><td class="num">−0.089</td><td class="num">−0.028</td></tr>
+              <tr><td>고정 50:50 대비 95% 구간</td><td class="num">−0.260 ~ +0.081</td><td class="num">−0.151 ~ +0.072</td></tr>
+            </tbody></table></div>
+          <dl class="fact">
+            <dt>결과서</dt><dd><code>docs/ai_result/POC7/POC7_07_WEEKLY_ETF_ROLLING_WEIGHT_RESULT.md</code></dd>
+            <dt>판정서</dt><dd><code>docs/ai_design/POC7/POC7_07_WEEKLY_ETF_ROLLING_WEIGHT_RESULT_DECISION_2026-12-01.md</code></dd>
+            <dt>실행 기록</dt><dd><code>state/ml/research/poc7_07/</code>(맥북에만 있음)<br>공식 실행 <code>20261130T160023Z_2256d90a</code> · 잠금 <code>20261130T155913Z_411e5477</code></dd>
+          </dl>
+        </details>
+        <div class="stlabel" style="margin-top:6px">M8 (a) 처음 행 = POC7-07 · M9 (a) 맨 위 · M10 (a) 판정 근거 고정 목록 · 상세 = 결과서 경로 · 실행 식별값 · M11 「운영 반영」 · 「미채택」 · 95% 구간은 상세</div>
+      </div>
+
+      <div class="card old" style="padding:8px 16px">이 자료를 다시 만들어도 현재 예측 비교의 입력이나 모델이 갱신되는 것은 아닙니다. (그대로)</div>
+      <div class="card old"><h3>이전 학습용 값 — 쌓인 상태</h3><div class="sub">(그대로)</div></div>
+      <div class="card old"><h3>이전 자료 점검</h3><div class="sub">(그대로)</div></div>
+      <div class="card old"><h3>이전 자료와 실험 다시 만들기</h3><div class="sub">(그대로)</div></div>
+      <div class="card old"><h3>Baseline 실험(v0) — 과거 자료로 되돌아본 검증</h3><div class="sub">(그대로)</div></div>
+      <div class="card old"><h3>상대 상승 참고점수(이전 실험)</h3><div class="sub">미채택 · 2026-08-29 판정 (그대로)</div></div>
+    </div>
+  </div>
+
+  <!-- ============ D ============ -->
+  <h2 class="part">D. 좁은 화면(420 폭 · 앱의 왼쪽 메뉴 220px 가 접히지 않아 본문 약 200px)</h2>
+  <div class="row" style="align-items:flex-start;gap:16px">
+    <div class="narrow">
+      <div class="side"><b>오늘 확인</b><div class="on">주간 ETF 점검</div></div>
+      <div class="main">
+        <div class="card new" style="margin-top:0">
+          <h3>이번 주 선별식 비교</h3>
+          <div class="sub">선별 기준 11/27(금) 마감</div>
+          <div class="saved"><h4>이 주 확정 기록</h4><div>11/29 21:56 확정 · 전향</div><div class="same">현재 계산과 같습니다</div></div>
+          <div class="curhead">현재 계산</div>
+          <h4 style="margin:6px 0 0">많이 오른 범위</h4>
+          <div class="concl">두 식이 3개 모두 다르게 골랐습니다</div>
+          <div class="stack">
+            <div class="cand"><b>HANARO Fn K-POP&amp;미디어</b><div><span class="tag base">1개월 수익률 순위만</span></div>
+              <div class="sub">1개월 +22.51%(10/28 ~ 11/27)</div><div class="sub">4주 241위 → 1위 · 가격 +27.51%(10/30 → 11/27)</div><div>1개월 수익률 1위</div><div class="why2">고정 50:50 은 합산 0.62 로 8위</div></div>
+            <div class="cand"><b>KODEX 경기소비재</b><div><span class="tag fixed">고정 50:50 만</span></div>
+              <div class="sub">1개월 +16.99%(10/28 ~ 11/27)</div><div class="sub">4주 612위 → 4위 · 가격 +20.67%(10/30 → 11/27)</div><div>고정 50:50 합산 1위(0.88)</div><div class="why2">월간 0.90 · 4주 순위 개선 0.86 · 1개월 수익률은 4위</div></div>
+            <div class="sub">… (후보마다 같은 모양)</div>
+          </div>
+          <div class="stlabel">좁은 화면(760px 아래) = 표 대신 후보마다 줄을 나눈 묶음(낱말 · 이름이 세로로 꺾이지 않게)</div>
+        </div>
+      </div>
+    </div>
+    <div class="narrow">
+      <div class="side"><b>ML 연구</b><div class="on">이전 자료·실험</div></div>
+      <div class="main">
+        <div class="card new" style="margin-top:0">
+          <h3>마감한 실험</h3>
+          <div class="exp-row">
+            <div><b>POC7-07 주간 ETF 선별 가중치 재선택</b></div>
+            <div>최근 성과로 순위 개선 비중을 매주 바꾸면 다음 주 후보 성과가 좋아지는지 비교</div>
+            <div><span class="tag no">미채택</span> 비용을 반영한 주당 평균 성과가 고정 50:50 보다 낮았음.<br>많이 오른 범위 −0.089%p<br>소폭 오른 범위 −0.028%p</div>
+          </div>
+          <details><summary>자세히 · 결과 근거</summary></details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ E ============ -->
+  <h2 class="part">E. 8770 종료 뒤 — 띄우는 명령과 저장 판단 다시 열기 <span class="note">(목록 내용은 가상 예시 · 실제 저장 기록은 로컬에만)</span></h2>
+  <div class="term">$ .venv/bin/python scripts/run_weekly_decision.py serve
+8770 연구 화면은 끝났습니다(POC7-08) — 주간 비교 · 전향 기록은 3000 「주간 ETF 점검」에서 봅니다.
+저장한 판단은: .venv/bin/python scripts/run_weekly_decision.py reopen
+RESULT {"status": "RETIRED"}          ← 종료 코드 2(포트를 열기 전에 끝남)
+
+$ .venv/bin/python scripts/run_weekly_decision.py reopen
+저장한 판단 N건을 파일로 내보냈습니다 — 목록 파일을 브라우저로 여세요.
+RESULT {"status": "OK", "count": N, "index": "state/ml/research/poc7_04/exports/&lt;시각&gt;/index.html"}</div>
+  <div class="card new" style="max-width:640px">
+    <div class="stlabel">내보낸 목록 파일(index.html) — 서버 · 네트워크 없이 열림 · 가상 예시</div>
+    <h3>저장한 판단(서버 없이 연 사본)</h3>
+    <ul class="lines">
+      <li>1/5 10:00 저장 · 예시 ETF 가(000001) · 검토 계속 · AI 답 2개</li>
+      <li>1/4 09:30 저장 · 예시 ETF 나(000002) · 보류 · AI 답 1개</li>
+    </ul>
+    <div class="sub">줄을 누르면 그 판단 한 장(저장 때 고정한 화면 · 이유 · AI 답 글 그대로). 판단 한 장의 '저장 목록' 은 이 목록 파일로 돌아오고(상대 경로), '지금 검토 화면' 링크는 없습니다.</div>
+    <div class="stlabel" style="margin-top:6px">M12 (a) serve 닫기 · M13 (a) reopen · 내보내기 = git 제외 폴더(개인 내용) · 판정 §3</div>
+  </div>
+</div>
+</body>
+</html>

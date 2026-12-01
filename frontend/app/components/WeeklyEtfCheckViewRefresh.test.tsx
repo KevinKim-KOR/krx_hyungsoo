@@ -24,6 +24,11 @@ vi.mock("@/lib/api/forwardRecord", () => ({
   fetchForwardRecordStatus: (...a: unknown[]) => fetchStatus(...a),
   postForwardRecord: (...a: unknown[]) => postRecord(...a),
 }));
+// POC7-08 — 선별식 비교 카드는 다시 읽는 차례만 본다(내용은 SelectionCompareCard.test)
+const fetchCompare = vi.fn();
+vi.mock("@/lib/api/selectionCompare", () => ({
+  fetchSelectionCompare: (...a: unknown[]) => fetchCompare(...a),
+}));
 vi.mock("./today/WeeklyReviewCard", () => ({
   default: ({ gen }: { gen: number }) => <div data-testid="body-gen">{gen}</div>,
 }));
@@ -54,6 +59,7 @@ beforeEach(() => {
   completed = null;
   setHook({ kind: "idle" });
   fetchStatus.mockRejectedValue(new Error("down")); // 카드는 이 시험 대상 아님(첫 조회 실패 모양)
+  fetchCompare.mockReturnValue(new Promise(() => undefined)); // 비교 카드는 다시 읽는 차례만 셈(응답 없음)
 });
 
 const line = () => screen.queryByTestId("wk-refresh-line")?.textContent ?? null;
@@ -265,4 +271,210 @@ describe("WeeklyEtfCheckView 머리 갱신", () => {
     await waitFor(() => expect(screen.getByTestId("fr-conclusion").textContent).toBe("전향 기록 상태를 읽지 못했습니다"));
     expect(line()).toBeNull();
   });
+
+  it("POC7-08 — 선별식 비교 카드 = 전향 기록 바로 아래 · 본문 위 · [다시 읽기] · 갱신 시작 · 갱신 끝 · 확정 끝마다 다시 읽음", async () => {
+    fetchStatus.mockResolvedValue(OK_STATUS);
+    const { rerender } = render(<WeeklyEtfCheckView onNavigate={() => undefined} />);
+    await waitFor(() => expect(fetchCompare).toHaveBeenCalledTimes(1));
+    const fr = screen.getByTestId("fr-card");
+    const sc = screen.getByTestId("sc-card");
+    const body = screen.getByTestId("body-gen");
+    expect(fr.compareDocumentPosition(sc) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(sc.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByText("다시 읽기"));
+    await waitFor(() => expect(fetchCompare).toHaveBeenCalledTimes(2));
+    // 갱신 시작 = 앞 응답을 버리고 갱신 중 상태를 다시 읽음 · 끝 = 새 자료로 다시 읽음
+    setHook({ kind: "running", refreshId: "r" }, {}, true);
+    rerender(<WeeklyEtfCheckView onNavigate={() => undefined} />);
+    await waitFor(() => expect(fetchCompare).toHaveBeenCalledTimes(3));
+    setHook({ kind: "idle" });
+    rerender(<WeeklyEtfCheckView onNavigate={() => undefined} />);
+    await waitFor(() => expect(fetchCompare).toHaveBeenCalledTimes(4));
+    // 같은 자료에서 확정이 새로 생김 = 확정 끝난 뒤 다시 읽음(판정 §2-3)
+    await waitFor(() => expect((screen.getByTestId("fr-confirm") as HTMLButtonElement).disabled).toBe(false));
+    let done!: (v: unknown) => void;
+    postRecord.mockReturnValue(new Promise((r) => (done = r)));
+    fireEvent.click(screen.getByTestId("fr-confirm"));
+    expect(fetchCompare).toHaveBeenCalledTimes(4);
+    const recorded = {
+      ...OK_STATUS,
+      record: {
+        state: "ok",
+        kind: "prospective",
+        confirmed_at: "2026-11-29T21:56:42+09:00",
+        entry_open_at: "2026-11-30T09:00:00+09:00",
+        refresh: null,
+        ranges: {},
+      },
+    };
+    await act(async () => done({ outcome: "recorded", code: "RECORDED", message: "전향 기록을 확정했습니다", status: recorded }));
+    await waitFor(() => expect(fetchCompare).toHaveBeenCalledTimes(5));
+  });
+
+  it("POC7-08 — 확정 응답을 놓쳐 카드가 다시 읽은 뒤에도 선별식 비교를 다시 읽음", async () => {
+    fetchStatus.mockResolvedValue(OK_STATUS);
+    render(<WeeklyEtfCheckView onNavigate={() => undefined} />);
+    await waitFor(() => expect((screen.getByTestId("fr-confirm") as HTMLButtonElement).disabled).toBe(false));
+    const n = fetchCompare.mock.calls.length;
+    postRecord.mockRejectedValue(new Error("network"));
+    fireEvent.click(screen.getByTestId("fr-confirm"));
+    await waitFor(() => expect(fetchCompare.mock.calls.length).toBe(n + 1));
+  });
+
+  it("POC7-08 — 비교 조회는 전향 기록 조회가 끝난 뒤에만(겹쳐 그 조회를 늦추지 않게) · 실패로 끝나도 읽음", async () => {
+    let finish!: (v: unknown) => void;
+    fetchStatus.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    render(<WeeklyEtfCheckView onNavigate={() => undefined} />);
+    await waitFor(() => expect(fetchStatus).toHaveBeenCalledTimes(1));
+    expect(fetchCompare).not.toHaveBeenCalled();
+    expect(screen.getByTestId("sc-state").textContent).toBe("위 전향 기록을 읽은 뒤 이번 주 후보를 계산합니다.");
+    await act(async () => finish(OK_STATUS));
+    await waitFor(() => expect(fetchCompare).toHaveBeenCalledTimes(1));
+    // [다시 읽기] — 전향 기록을 다시 읽는 동안은 비교를 읽지 않고, 끝나면(실패여도) 읽음
+    let again!: (v: unknown) => void;
+    fetchStatus.mockReturnValueOnce(new Promise((_, rej) => (again = () => rej(new Error("down")))));
+    fireEvent.click(screen.getByText("다시 읽기"));
+    await waitFor(() => expect(fetchStatus).toHaveBeenCalledTimes(2));
+    expect(fetchCompare).toHaveBeenCalledTimes(1);
+    await act(async () => again(undefined));
+    await waitFor(() => expect(fetchCompare).toHaveBeenCalledTimes(2));
+  });
+
+  // 검증자 r1 F1 · 판정 §2-3 — 재조회가 시작된 시점부터 앞 비교 요청의 늦은 응답은 화면에 쓰지 않는다(계기 전부)
+  // 앞 응답 = 확정 기록 '후보 파일만 있음'(갱신 중에도 보이는 줄) · 새 응답 = '아직 없음'
+  function cmpStatus(text: string) {
+    const old = text === "앞 응답";
+    return {
+      status_error: null,
+      now: "2026-12-01T21:00:00+09:00",
+      week: OK_STATUS.week,
+      gate: OK_STATUS.gate,
+      price_end: "2026-11-27",
+      bundle_running: false,
+      record: { state: old ? "unsealed" : "none" },
+      names: {},
+      lock: null,
+      compare: { state: "blocked", code: "X", text, detail: null },
+      match: { state: "na", why: null, cells: [] },
+    };
+  }
+  type Trigger = "다시 읽기" | "시장 자료 갱신 완료" | "갱신 시작" | "갱신 끝" | "확정 시작";
+  it.each<Trigger>(["다시 읽기", "시장 자료 갱신 완료", "갱신 시작", "갱신 끝", "확정 시작"])(
+    "F1 — %s: 그 앞에 보낸 비교 응답이 늦게 와도 쓰지 않고, 새 응답만 보임",
+    async (trigger) => {
+      const pend: ((v: unknown) => void)[] = [];
+      fetchCompare.mockImplementation(() => new Promise((r) => pend.push(r)));
+      fetchStatus.mockResolvedValue(OK_STATUS);
+      const view = () => <WeeklyEtfCheckView onNavigate={() => undefined} />;
+      const { rerender } = render(view());
+      await waitFor(() => expect(pend).toHaveLength(1)); // 첫 비교 요청이 날아가는 중
+      const sc = () => screen.getByTestId("sc-card").textContent ?? "";
+      let forwardDone: ((v: unknown) => void) | null = null;
+      if (trigger !== "갱신 시작" && trigger !== "확정 시작") {
+        // 이 계기들만 전향 기록을 다시 읽는다(확정 시작은 확정 응답 · 갱신 시작은 비교 카드 자신) — 쓰이지 않을 대기를 남기지 않음
+        fetchStatus.mockReturnValueOnce(new Promise((r) => (forwardDone = r)));
+      }
+      let posted: ((v: unknown) => void) | null = null;
+      if (trigger === "다시 읽기") fireEvent.click(screen.getByText("다시 읽기"));
+      if (trigger === "시장 자료 갱신 완료") {
+        setHook({ kind: "completed", refreshId: "r", note: null });
+        await act(async () => completed!());
+      }
+      if (trigger === "갱신 시작" || trigger === "갱신 끝") {
+        setHook({ kind: "running", refreshId: "r" }, {}, true);
+        rerender(view());
+        await waitFor(() => expect(pend).toHaveLength(2)); // 갱신 시작 = 비교 카드가 스스로 다시 읽음
+      }
+      if (trigger === "갱신 끝") {
+        setHook({ kind: "idle" });
+        rerender(view());
+      }
+      if (trigger === "확정 시작") {
+        postRecord.mockReturnValue(new Promise((r) => (posted = r)));
+        fireEvent.click(screen.getByTestId("fr-confirm"));
+      }
+      // 재조회 시작 뒤 그 앞에 보낸 요청(들)의 응답이 도착(갱신 시작 = 첫 요청만 앞 요청 · 둘째는 갱신 중 다시 읽기)
+      const before = trigger === "갱신 시작" ? pend.slice(0, 1) : pend.slice();
+      await act(async () => before.forEach((r) => r(cmpStatus("앞 응답"))));
+      expect(sc()).not.toContain("앞 응답");
+      expect(sc()).not.toContain("후보 파일만 있음");
+      // 전향 기록 쪽이 끝나면 새 비교 요청 → 그 응답만 보임
+      const n = trigger === "갱신 시작" ? 1 : pend.length;
+      if (trigger === "확정 시작") {
+        await act(async () =>
+          posted!({ outcome: "recorded", code: "RECORDED", message: "전향 기록을 확정했습니다", status: OK_STATUS }),
+        );
+      } else if (forwardDone) {
+        await act(async () => forwardDone!(OK_STATUS));
+      }
+      await waitFor(() => expect(pend.length).toBeGreaterThan(n));
+      await act(async () => pend[pend.length - 1](cmpStatus("새 응답")));
+      await waitFor(() => expect(sc()).toContain("이 주 확정 기록: 아직 없음"));
+      if (trigger === "갱신 시작") {
+        expect(sc()).toContain("최신 자료 갱신 중 — 끝나면 새 자료로 다시 계산합니다");
+      } else {
+        expect(sc()).toContain("새 응답");
+      }
+      expect(sc()).not.toContain("앞 응답");
+      expect(sc()).not.toContain("후보 파일만 있음");
+    },
+  );
+
+  // 반박 검토(r1 정정) — 확정 처리 중이라 전향 기록 카드가 다시 읽기를 미뤄도, 화면이 다시 읽기로 결정한 자리에서 번호가 오른다
+  type Deferred = "다시 읽기" | "갱신 끝" | "시장 자료 갱신 완료";
+  it.each<Deferred>(["다시 읽기", "갱신 끝", "시장 자료 갱신 완료"])(
+    "F1 — 확정 중에 온 %s: 미뤄진 재조회여도 그 앞 비교 응답을 쓰지 않음 · 확정 뒤 새 응답",
+    async (trigger) => {
+      const pend: ((v: unknown) => void)[] = [];
+      fetchCompare.mockImplementation(() => new Promise((r) => pend.push(r)));
+      fetchStatus.mockResolvedValue(OK_STATUS);
+      const view = () => <WeeklyEtfCheckView onNavigate={() => undefined} />;
+      const { rerender } = render(view());
+      await waitFor(() => expect(pend).toHaveLength(1));
+      await act(async () => pend[0](cmpStatus("첫 응답")));
+      const sc = () => screen.getByTestId("sc-card").textContent ?? "";
+      await waitFor(() => expect(sc()).toContain("첫 응답"));
+      let posted!: (v: unknown) => void;
+      postRecord.mockReturnValue(new Promise((r) => (posted = r)));
+      fireEvent.click(screen.getByTestId("fr-confirm"));
+      setHook({ kind: "running", refreshId: "r" }, {}, true); // 확정 중 갱신 시작 → 비교 카드가 스스로 요청
+      rerender(view());
+      await waitFor(() => expect(pend).toHaveLength(2));
+      if (trigger === "다시 읽기") fireEvent.click(screen.getByText("다시 읽기"));
+      if (trigger === "갱신 끝") {
+        setHook({ kind: "idle" });
+        rerender(view());
+      }
+      if (trigger === "시장 자료 갱신 완료") {
+        // 묶음 작업은 아직 도는 중(바쁨 유지) · 시장 자료 단계만 끝남 — 갱신 끝 신호 없이 이 계기만으로 번호가 올라야 함
+        setHook({ kind: "completed", refreshId: "r", note: null }, { busy: true, phase: "running" });
+        rerender(view());
+        await act(async () => completed!());
+      }
+      expect(fetchStatus).toHaveBeenCalledTimes(1); // 전향 기록 카드는 확정 중이라 다시 읽기를 미룸
+      await act(async () => pend[1](cmpStatus("앞 응답")));
+      expect(sc()).not.toContain("앞 응답");
+      expect(sc()).not.toContain("후보 파일만 있음");
+      expect(screen.getByTestId("sc-rereading")).toBeInTheDocument();
+      if (trigger === "갱신 끝") {
+        // 갱신이 끝난 화면 — 갱신 중 요청의 사유가 남지 않음
+        expect(sc()).not.toContain("최신 자료 갱신 중");
+      }
+      await act(async () =>
+        posted({ outcome: "recorded", code: "RECORDED", message: "전향 기록을 확정했습니다", status: OK_STATUS }),
+      );
+      // 확정 뒤 미뤄 둔 다시 읽기까지 끝나면 마지막 비교 요청의 응답만 보임(새 응답 표식 = 갱신 중에도 보이는 기록 줄)
+      const fresh = { ...cmpStatus("새 응답"), record: { state: "broken", why: "x" } };
+      const mark = "이 주 확정 기록을 읽지 못했습니다";
+      for (let i = 0; i < 6 && !sc().includes(mark); i += 1) {
+        const k = pend.length;
+        await waitFor(() => expect(pend.length).toBeGreaterThanOrEqual(k));
+        await act(async () => pend[pend.length - 1](fresh));
+      }
+      await waitFor(() => expect(sc()).toContain(mark));
+      if (trigger === "갱신 끝") expect(sc()).toContain("새 응답"); // 갱신이 끝난 화면만 비교 사유가 보임
+      expect(sc()).not.toContain("앞 응답");
+      expect(sc()).not.toContain("후보 파일만 있음");
+    },
+  );
 });

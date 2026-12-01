@@ -1,0 +1,150 @@
+// POC7-08(설계 V1 §3 · PLAN 판정 2026-12-01 M8 ~ M11 · PLAN V1 §3-3 · 목업 V1 C · D) —
+// 「ML 연구 → 이전 자료·실험」 맨 위 '마감한 실험' 목록(실험당 한 줄 · 최근 마감이 위).
+// - 한 줄 = 제목 · 실험한 주제 · 운영 반영(배지 + 이유 · 두 범위 수치). [자세히] = 판정 · 평가 기간 · 비교 기준 · 결과 수치 ·
+//   결과서 · 판정서 경로 · 실행 기록 위치 · 실행 식별값(M10).
+// - 자료 = 판정된 결과의 요약(판정서 문구 그대로 · 화면 코드 고정 목록 · 백엔드 · 기록 폴더 조회 없음 · PLAN D4).
+//   승인된 결과가 더 생기면 EXPERIMENTS 맨 앞에 한 항목을 더한다(M8).
+import { Fragment } from "react";
+
+interface Experiment {
+  id: string;
+  title: string;
+  closed: string;
+  topic: string;
+  adopt: { badge: string; reason: string; figures: string[] };
+  verdict: string[];
+  period: string;
+  basis: string[];
+  table: { head: string[]; rows: string[][] };
+  docs: { label: string; path: string }[];
+  records: { where: string; ids: string[] };
+}
+
+export const EXPERIMENTS: Experiment[] = [
+  {
+    id: "poc7_07",
+    title: "POC7-07 주간 ETF 선별 가중치 재선택",
+    closed: "2026-12-01",
+    topic: "최근 성과로 순위 개선 비중을 매주 바꾸면 다음 주 후보 성과가 좋아지는지 비교",
+    adopt: {
+      badge: "미채택",
+      reason: "비용을 반영한 주당 평균 성과가 고정 50:50 보다 낮았음.",
+      figures: ["많이 오른 범위 −0.089%p", "소폭 오른 범위 −0.028%p"],
+    },
+    verdict: ["2026-12-01 RESULT PASS", "두 범위 모두 추가 효용 미관측 · 운영에 쓰지 않음"],
+    period: "2021-01-08 ~ 2026-08-21(이미 본 기간을 다시 비교)",
+    basis: ["1개월 수익률 순위 · 고정 50:50", "편입 · 청산 각 0.2% 비용 · 분배금 미반영 · 단위 = 주당 %p"],
+    table: {
+      head: ["매주 다시 고른 방식의 차이", "많이 오른 · 293주", "소폭 오른 · 281주"],
+      rows: [
+        ["1개월 순위 대비 평균", "+0.031", "+0.051"],
+        ["고정 50:50 대비 평균", "−0.089", "−0.028"],
+        ["고정 50:50 대비 95% 구간", "−0.260 ~ +0.081", "−0.151 ~ +0.072"],
+      ],
+    },
+    docs: [
+      { label: "결과서", path: "docs/ai_result/POC7/POC7_07_WEEKLY_ETF_ROLLING_WEIGHT_RESULT.md" },
+      {
+        label: "판정서",
+        path: "docs/ai_design/POC7/POC7_07_WEEKLY_ETF_ROLLING_WEIGHT_RESULT_DECISION_2026-12-01.md",
+      },
+    ],
+    records: {
+      where: "state/ml/research/poc7_07/(맥북에만 있음)",
+      ids: ["공식 실행 20261130T160023Z_2256d90a", "잠금 20261130T155913Z_411e5477"],
+    },
+  },
+];
+
+export default function MLExperimentList() {
+  return (
+    <section className="card mx-card" aria-labelledby="mx-h" data-testid="ml-experiments">
+      <h2 id="mx-h">마감한 실험</h2>
+      <p className="tc-small tc-muted mx-sub">실험마다 한 줄 · 최근 마감부터 · 운영에 쓰는지와 그 이유</p>
+      <div className="mx-row mx-head" aria-hidden="true">
+        <div>제목</div>
+        <div>실험한 주제</div>
+        <div>운영 반영</div>
+      </div>
+      {EXPERIMENTS.map((x) => (
+        <article key={x.id} className="mx-item" data-testid="mx-item">
+          <div className="mx-row">
+            <div>
+              <b>{x.title}</b>
+              <div className="tc-small tc-muted">{x.closed} 마감</div>
+            </div>
+            <div>{x.topic}</div>
+            <div data-testid="mx-adopt">
+              <span className="ml-readiness-badge ml-readiness-bad">{x.adopt.badge}</span> {x.adopt.reason}
+              {x.adopt.figures.map((f) => (
+                <div key={f}>{f}</div>
+              ))}
+            </div>
+          </div>
+          <details className="mx-detail">
+            <summary className="tc-small">자세히 · {x.title.split(" ")[0]} 결과 근거</summary>
+            <dl className="ec-lines mx-lines">
+              <dt>판정</dt>
+              <dd>
+                {x.verdict.map((v) => (
+                  <div key={v}>{v}</div>
+                ))}
+              </dd>
+              <dt>평가 기간</dt>
+              <dd>{x.period}</dd>
+              <dt>비교 기준</dt>
+              <dd>
+                {x.basis.map((v) => (
+                  <div key={v}>{v}</div>
+                ))}
+              </dd>
+            </dl>
+            <div className="mx-scroll">
+              <table className="mx-table">
+                <thead>
+                  <tr>
+                    {x.table.head.map((h, i) => (
+                      <th key={h} className={i ? "sc-num" : undefined}>
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {x.table.rows.map((r) => (
+                    <tr key={r[0]}>
+                      {r.map((c, i) => (
+                        <td key={i} className={i ? "sc-num" : undefined}>
+                          {c}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <dl className="ec-lines mx-lines">
+              {x.docs.map((d) => (
+                <Fragment key={d.label}>
+                  <dt>{d.label}</dt>
+                  <dd>
+                    <code>{d.path}</code>
+                  </dd>
+                </Fragment>
+              ))}
+              <dt>실행 기록</dt>
+              <dd>
+                <code>{x.records.where}</code>
+                {x.records.ids.map((v) => (
+                  <div key={v}>
+                    <code>{v}</code>
+                  </div>
+                ))}
+              </dd>
+            </dl>
+          </details>
+        </article>
+      ))}
+    </section>
+  );
+}

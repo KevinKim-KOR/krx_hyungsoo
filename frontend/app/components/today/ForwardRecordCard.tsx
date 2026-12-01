@@ -19,7 +19,8 @@ import { mdHm } from "./OciScheduleCard";
 
 const WD = "일월화수목금토";
 const RANGE_LABEL: Record<string, string> = { high: "많이 오른 범위", small: "소폭 오른 범위" };
-const WAY_LABEL: Record<string, string> = { base: "지금 방식", exp: "실험 방식" };
+// POC7-08 판정 M5 — 선별식 비교 카드와 같은 이름(화면 표기만 · 기록 칸 이름 base · exp 는 그대로)
+const WAY_LABEL: Record<string, string> = { base: "1개월 수익률 순위", exp: "고정 50:50(비교용)" };
 // 판정 사유 중 '확인 필요'는 버튼을 보이지 않는다(목업 S17).
 const NO_BUTTON = new Set(["UNKNOWN", "WEEK_UNKNOWN"]);
 

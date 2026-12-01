@@ -5,7 +5,7 @@
 ## POC7 — 판단 품질 연구 (PC 연구 · 연구 중 운영 기능 동결)
 
 ```text
-상태     = POC6 종료(POC6-35 AC3 PASS · CLOSED 2026-11-23) / POC7-01 CLOSED(2026-11-22 · 커밋 c32f13a5 · push · 판정 C · 운영 미채택) / POC7-02 CLOSED(2026-11-24 · 설계자 RESULT 확정 · AC4 품질 미달 · 운영 미채택) / POC7-03 CLOSED(2026-11-24 · 검증자 r4 VERIFIED · 설계자 RESULT PARTIAL · AC3 미달 · AC4 실사용 효용 미확인 · 운영 미채택 · 다음 = 관심 ETF 한 건 판단 근거 재설계) / POC7-04 종료(2026-11-27 · bbf5349f) / POC7-05 종료(2026-11-30 · 870132fe · RESULT PASS · 운영 미채택) / POC7-06 종료(2026-11-30 · a0e29291 · 0ef4bb71 · RESULT 재판정 V2 PASS · AC1 ~ AC3 충족) / POC7-07 검증자 r1 REJECTED(2026-12-01 · 공식 수치 재현) → 개발자 r1 정정(F1~F3 · 결과서 §15 · 새 검산 MATCH) → 검증자 r2 REJECTED(F4·F5 · 결과서 §16 · 공식 수치 재현) → 개발자 r2 정정(결과서 §17 · 새 검산 MATCH) → 검증자 r3 REJECTED(F6·F7 · 결과서 §18 · F4·F5 확인 · 공식 수치 재현) → 개발자 r3 정정(결과서 §19 · 새 대조 MATCH) → 검증자 r4 REJECTED(F8·F9 · 결과서 §20 · 정상 AC1 31,509칸 일치) → 개발자 r4 정정(결과서 §21 · 새 검산 · 대조 MATCH) → 검증자 r5 REJECTED(F10·F11 · 결과서 §22 · F8·F9 확인 · 공식 수치 재현) → 개발자 r5 정정(결과서 §23 · 새 대조 MATCH) → 검증자 r6 REJECTED(F12·F13 · 결과서 §24 · 정상 AC1 31,515칸 일치) → 개발자 r6 정정(결과서 §25 · 새 검산 · 대조 MATCH) → 검증자 r7 VERIFIED(결과서 §26) → 설계자 RESULT PASS(2026-12-01 · 추가 효용 미관측 · 운영 미채택) · 최종 전체 회귀 8,283 passed · 커밋 승인 대기
+상태     = POC6 종료(POC6-35 AC3 PASS · CLOSED 2026-11-23) / POC7-01 CLOSED(2026-11-22 · 커밋 c32f13a5 · push · 판정 C · 운영 미채택) / POC7-02 CLOSED(2026-11-24 · 설계자 RESULT 확정 · AC4 품질 미달 · 운영 미채택) / POC7-03 CLOSED(2026-11-24 · 검증자 r4 VERIFIED · 설계자 RESULT PARTIAL · AC3 미달 · AC4 실사용 효용 미확인 · 운영 미채택 · 다음 = 관심 ETF 한 건 판단 근거 재설계) / POC7-04 종료(2026-11-27 · bbf5349f) / POC7-05 종료(2026-11-30 · 870132fe · RESULT PASS · 운영 미채택) / POC7-06 종료(2026-11-30 · a0e29291 · 0ef4bb71 · RESULT 재판정 V2 PASS · AC1 ~ AC3 충족) / POC7-07 검증자 r1 REJECTED(2026-12-01 · 공식 수치 재현) → 개발자 r1 정정(F1~F3 · 결과서 §15 · 새 검산 MATCH) → 검증자 r2 REJECTED(F4·F5 · 결과서 §16 · 공식 수치 재현) → 개발자 r2 정정(결과서 §17 · 새 검산 MATCH) → 검증자 r3 REJECTED(F6·F7 · 결과서 §18 · F4·F5 확인 · 공식 수치 재현) → 개발자 r3 정정(결과서 §19 · 새 대조 MATCH) → 검증자 r4 REJECTED(F8·F9 · 결과서 §20 · 정상 AC1 31,509칸 일치) → 개발자 r4 정정(결과서 §21 · 새 검산 · 대조 MATCH) → 검증자 r5 REJECTED(F10·F11 · 결과서 §22 · F8·F9 확인 · 공식 수치 재현) → 개발자 r5 정정(결과서 §23 · 새 대조 MATCH) → 검증자 r6 REJECTED(F12·F13 · 결과서 §24 · 정상 AC1 31,515칸 일치) → 개발자 r6 정정(결과서 §25 · 새 검산 · 대조 MATCH) → 검증자 r7 VERIFIED(결과서 §26) → 설계자 RESULT PASS(2026-12-01 · 추가 효용 미관측 · 운영 미채택) · 최종 전체 회귀 8,283 passed · 종료(2026-12-01 · 0f1ebcc4 · 0339087e · push) / POC7-08 RESULT PASS(2026-12-02 · AC1 ~ AC3 충족 · 8770 종료 · 최종 회귀 8,341 passed · 1 failed = 기존 POC5-01B 간헐 실패 수용) · 커밋 승인 대기
 총괄 설계 = docs/ai_design/POC7/POC7_MASTER_DESIGN_V1_2026-11-20.md(총괄 설계자 V1 · 2026-11-20 · 원문 보관 · 설계자 보관 · STATE 기록 수용 · 원본과 바이트 단위 일치 확인 2026-11-21)
            머리 PREDECESSOR · §7 의 'POC6-35 종료 선행' 문구는 POC7-01 PLAN 판정 §1 로 대체(설계서 머리에 개발자 기록 한 줄)
 POC7-01  주간 ETF 신규 후보의 즉시 참여와 한 주 보류 비교 = PLAN PASS(설계자 2026-11-22) · 형수님 착수 지시(2026-11-22) → PC 연구 구현 · 시험 · 공식 실행 1회
@@ -394,7 +394,30 @@ POC7-07  주간 ETF 선별 가중치 재선택 = 설계 V1 수신(2026-11-30 · 
               공식 실행 당시 코드 20개 보관 = state/ml/research/poc7_07/code_archive/20261130T155913Z_411e5477/(manifest · 해시 = 잠금 · 결과서 §27-2)
               같은 계약 두 번째 반려 = 영향 경로 전체 확인 + 제출 전 반박 검토 1회(개발자 조치 수용)
          → 최종 전체 회귀(2026-12-01 · 결과서 §27-3): 8,283 passed · 2 skipped · 실패 0
-         다음 = 형수님 커밋 승인 · 12/7 평가 시가 저장 뒤 11/27 주 전향 성과 대조(PLAN M8 · 별도)
+         → 커밋 0f1ebcc4(POC7-06 마감 문서) · 0339087e(POC7-07) · push(2026-12-01 · 형수님 승인) · 종료
+         남은 일 = 12/7 평가 시가 저장 뒤 11/27 주 전향 성과 대조(PLAN M8 · 별도)
+POC7-08  주간 ETF 검토 기능 편입과 8770 종료 = 설계 V1 수신(2026-12-01 · docs/ai_design/POC7/POC7_08_WEEKLY_ETF_REVIEW_INTEGRATION_DESIGN_V1_2026-12-01.md · 원문 보관)
+         → PLAN V1 · 전체 화면 목업 V1(docs/ai_plan/POC7/POC7_08_WEEKLY_ETF_REVIEW_INTEGRATION_PLAN_V1.md · …_MOCKUP_V1.html · 모호점 M1 ~ M16)
+         → 설계자 PLAN 판정 '보완 후 구현 승인'(2026-12-01 · docs/ai_design/POC7/POC7_08_WEEKLY_ETF_REVIEW_INTEGRATION_PLAN_DECISION_2026-12-01.md · 원문 보관):
+              M1 (a) 8770 관심 ETF 한 건 검토 종료(POC7-07 판정 §3 안내 대체) · M5 이름 통일 · M6 근거 = 범위 안 순위 + 실제 값 · M15 열람 경로 CLI · 3000
+              보완 = 공개본 개인정보 가림 · 확정 후보 먼저 · 현재 계산 표기 · 선정 이유 = 실제 순위 → PLAN · 목업 같은 V1 에 반영 후 구현
+         → 구현(2026-12-01): 3000 「주간 ETF 점검」 '이번 주 선별식 비교' 카드(GET /weekly/selection-compare · 계산 = 서버 밖 별도 프로세스) ·
+              「이전 자료·실험」 '마감한 실험' 목록(POC7-07) · run_weekly_decision.py serve 끝남(종료 코드 2) · reopen 정적 내보내기
+         → 확인: AC1 실제 11/27 주 808칸 대조 일치 · 저장 판단 3건 내보내기 · 원본 대조 36/36 · 네트워크 없이 열림 · 떠 있던 8770 종료 · serve 포트 안 엶
+              실화면 측정으로 바꾼 것 = 계산 별도 프로세스(같은 프로세스면 전향 기록 조회 10초 제한 초과) · 비교 조회는 전향 기록 조회가 끝난 뒤
+         결과서 = docs/ai_result/POC7/POC7_08_WEEKLY_ETF_REVIEW_INTEGRATION_RESULT.md
+         → 사용자 확인(2026-12-01): 3000 실화면 · 내보낸 목록 파일에서 저장 판단 1건 열고 목록으로 복귀(AC3 형수님 몫 충족)
+         → 검증자 r1 REJECTED(결과서 §11): F1 재조회 뒤 이전 비교 응답 표시 · F2 비교 GET의 시장 갱신 DB 쓰기
+         → 개발자 r1 정정(2026-12-01 · 결과서 §12): F1 = 전향 기록 카드가 조회 · 확정을 시작하는 자리에서 동기로 오르는 재조회 번호 · 앞 비교 응답 버림(계기 5가지 시험)
+              F2 = 비교 조회에서 시장 갱신 상태 정리 호출 삭제 · 잠금 읽기 폴더 만들기 삭제(실제 함수 감시로 새로 찾음) · 계산 프로세스 캐시 끔 · 감사 훅 쓰기 감시 시험
+         → 검증자 r2 VERIFIED(2026-12-01 · 결과서 §12): F1 · F2는 이전 코드에서 재현, 정정본에서 통과 · 격리 백엔드 59건 · 관련 화면 108건 통과
+         → 커밋 전 전체 회귀(결과서 §12 끝 표): 1차 8,341 passed · 1 failed(POC7-08 시험 순서 의존 → 고침) · 2차 자정 넘김 95 failed(날짜 · 3차에서 통과)
+              · 3차 8,341 passed · 2 skipped · 1 failed = 기존 POC5-01B 시험 초 경계 흔들림(단독 · 반복 8/8 통과 · 범위 밖)
+         → 설계자 RESULT PASS(2026-12-02 · docs/ai_design/POC7/POC7_08_WEEKLY_ETF_REVIEW_INTEGRATION_RESULT_DECISION_2026-12-02.md · 원문 보관):
+              AC1 ~ AC3 충족 · 별도 프로세스 계산 · 전향 기록 뒤 비교 조회 · 후보 집합 대조 표시 수용 · 회귀 3차(8,341 passed · 2 skipped · 1 failed) 수용
+              남은 1건 = 기존 POC5-01B 보유 원장 시험의 초 단위 기록 시각 간헐 실패 · 날짜 · 시각 의존 시험 개선은 필요할 때 별도 항목
+              운영 전향 기록 열람 경로 = 3000 · 기존 로컬 판단 = 내보낸 목록 파일
+         다음 = 형수님 커밋 승인(34개 경로 + 판정서 stage · 미커밋)
 방향 의견 = docs/ai_design/POC7/POC7_DIRECTION_OPINIONS_LOG.md(의견 1 = 총괄 설계자 앞선 답변 · 개발자 사실 대조 · 질문 7 · 처리 = 총괄 설계 V1)
 문서 정리 = docs/handoff 최상위 문서 34개를 POC2 ~ POC6 · OPS(운영 절차) 하위 폴더로 이동(2026-11-24 · 형수님 요청 · git mv · 문서 · 스크립트 74곳 경로 글자 일괄 수정 · 옛 경로 0곳) · 최상위에는 형수님 총괄 인계서 · 개발자 인계 양식만 남김
 ML_OPERATION_PROMOTION = NOT_APPROVED · CURRENT_DEPLOYABLE_ML_MODEL = none · ASSUMPTIONS Q6 OPEN 유지

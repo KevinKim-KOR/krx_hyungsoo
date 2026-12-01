@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional
 
 from app.weekly_decision import lines as L
 from app.weekly_decision import store as ST
@@ -106,8 +106,11 @@ def ai_line(r: Mapping[str, Any]) -> str:
     return f"AI 답 {n}개 · {tail}"
 
 
-def render_saved(doc: Mapping[str, Any]) -> str:
-    """다시 열기 — 저장 때 고정한 조각 그대로 + 그때 남긴 판단."""
+def render_saved(doc: Mapping[str, Any], *, list_href: Optional[str] = None) -> str:
+    """다시 열기 — 저장 때 고정한 조각 그대로 + 그때 남긴 판단.
+
+    list_href = 서버 없이 여는 내보낸 사본(POC7-08 reopen) — '저장 목록' 만 그 주소(상대 경로)로 · '지금 검토 화면'
+    링크 없음. 없으면 연구 서버 주소(기존)."""
     snap, dec = doc["snapshot"], doc["decision"]
     sc = snap["screen"]
     used_label = {
@@ -138,8 +141,12 @@ def render_saved(doc: Mapping[str, Any]) -> str:
     banner = (
         f"<div class=\"banner\">저장한 판단 — {esc(when_kst(doc['saved_at']))} 저장 · "
         "그때 화면 그대로(뒤에 바뀐 값으로 다시 그리지 않음)"
-        f" · <a href=\"/?ticker={esc(snap['ticker'])}\">지금 검토 화면</a>"
-        ' · <a href="/reviews">저장 목록</a></div>'
+        + (
+            f" · <a href=\"/?ticker={esc(snap['ticker'])}\">지금 검토 화면</a>"
+            ' · <a href="/reviews">저장 목록</a></div>'
+            if list_href is None
+            else f' · <a href="{esc(list_href)}">저장 목록</a></div>'
+        )
     )
     head = (
         '<section class="card"><h1>관심 ETF 검토 · '
@@ -158,10 +165,15 @@ def render_list(
     *,
     later: Optional[set] = None,
     end: Optional[str] = None,
+    item_href: Optional[Callable[[str], str]] = None,
 ) -> str:
-    """전체 보관 목록 — 끝일을 지정한 서버(end)면 검토 시점 이후에 저장한 판단에 표시를 단다."""
+    """전체 보관 목록 — 끝일을 지정한 서버(end)면 검토 시점 이후에 저장한 판단에 표시를 단다.
+
+    item_href = 서버 없이 여는 내보낸 사본(POC7-08 reopen) — 판단마다 그 주소(상대 경로) · '검토 화면으로' 링크 없음.
+    없으면 연구 서버 주소(기존)."""
     items = listing["items"]
     later = later or set()
+    href = item_href or (lambda rid: f"/reviews/{rid}")
 
     def tag(r: Mapping[str, Any]) -> str:
         if r["review_id"] not in later:
@@ -169,7 +181,7 @@ def render_list(
         return ' <span class="src obs">검토 시점 이후 저장</span>'
 
     rows = "".join(
-        f"<li><a href=\"/reviews/{esc(r['review_id'])}\">{esc(when_kst(r['saved_at']))} 저장</a>"
+        f"<li><a href=\"{esc(href(r['review_id']))}\">{esc(when_kst(r['saved_at']))} 저장</a>"
         f" · {esc(r.get('name') or r['ticker'])} ({esc(r['ticker'])})"
         f" · 기준일 {esc(L.md(r['end']))} · "
         f"<b>{esc(L.MY_VERDICT.get(r['verdict'], r['verdict']))}</b>"
@@ -188,7 +200,11 @@ def render_list(
     )
     body = (
         '<section class="card"><h1>저장한 판단</h1>'
-        '<div class="sub"><a href="/">← 검토 화면으로</a></div>'
+        + (
+            '<div class="sub"><a href="/">← 검토 화면으로</a></div>'
+            if item_href is None
+            else ""
+        )
         + note
         + (
             f'<ul class="list">{rows}</ul>'

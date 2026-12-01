@@ -21,11 +21,14 @@
 //   page="legacy"  = 「이전 자료·실험」(현재 예측 비교와 별개인 옛 자료 · 점검 · 다시 만들기 ·
 //                    Baseline v0 · 상대 상승 참고점수 카드 5개 · 메뉴 key `ml_legacy`).
 //   고른 화면의 카드만 그린다(다른 화면 카드의 조회 0). 상대 상승 결과 상태는 legacy 화면만 보유.
+// 2026-12-01 POC7-08(PLAN 판정 M8 ~ M11): 「이전 자료·실험」 머리 바로 아래 '마감한 실험' 목록(MLExperimentList ·
+//   실험당 한 줄 · 고정 목록 · 조회 없음). 기존 카드 5개와 안내 한 줄은 그 아래 그대로.
 
 import { useState } from "react";
 import MLEvidenceRefreshCard from "./MLEvidenceRefreshCard";
 import MLFeatureSanityCard from "./MLFeatureSanityCard";
 import MLBaselineV0Card from "./MLBaselineV0Card";
+import MLExperimentList from "./MLExperimentList";
 import MLTimeseriesReadinessCard from "./MLTimeseriesReadinessCard";
 import RelativeUpsideRunCard from "./RelativeUpsideRunCard";
 import ForwardComparisonCard from "./ml_forward/ForwardComparisonCard";
@@ -60,6 +63,7 @@ function MLLegacyPage() {
       <p className="subtitle">
         현재 예측 비교와 별개인 이전 자료와 실험 결과를 확인합니다.
       </p>
+      <MLExperimentList />
       <div className="message info" style={{ marginBottom: 16 }}>
         이 자료를 다시 만들어도 현재 예측 비교의 입력이나 모델이 갱신되는 것은
         아닙니다.

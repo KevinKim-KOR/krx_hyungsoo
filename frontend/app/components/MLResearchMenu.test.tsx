@@ -94,7 +94,7 @@ describe("POC6-15 ML 연구 두 화면", () => {
     for (const f of LEGACY_FETCHES) expect(f).not.toHaveBeenCalled();
   });
 
-  it("이전 자료·실험(`ml_legacy`) = 카드 5개 · 안내 한 줄 · 전향 조회 0 · 카드마다 조회 1회", async () => {
+  it("이전 자료·실험(`ml_legacy`) = 마감한 실험 목록(맨 위) + 카드 5개 · 안내 한 줄 · 전향 조회 0 · 카드마다 조회 1회", async () => {
     await renderPanel();
     fireEvent.click(menu("이전 자료·실험"));
     const page = await screen.findByRole("heading", { level: 1, name: "이전 자료·실험" });
@@ -105,9 +105,11 @@ describe("POC6-15 ML 연구 두 화면", () => {
       screen.getByText(/이 자료를 다시 만들어도 현재 예측 비교의 입력이나 모델이 갱신되는 것은\s*아닙니다/),
     ).toBeInTheDocument();
     const section = page.closest("section")!;
-    // 카드 5개 = .card 4개 + 상대 상승 카드(.card 또는 section) — 직속 카드 수로 센다
+    // POC7-08 — 맨 위 '마감한 실험' 목록(조회 없음) + 카드 5개 = .card 4개 + 상대 상승 카드(.card 또는 section)
     const cards = section.querySelectorAll(":scope > .card, :scope > section");
-    expect(cards.length).toBe(5);
+    expect(cards.length).toBe(6);
+    expect(cards[0].getAttribute("data-testid")).toBe("ml-experiments");
+    expect(cards[0].textContent).toContain("POC7-07 주간 ETF 선별 가중치 재선택");
     expect(fetchForwardComparison).not.toHaveBeenCalled();
     for (const f of LEGACY_FETCHES) expect(f).toHaveBeenCalledTimes(1);
   });

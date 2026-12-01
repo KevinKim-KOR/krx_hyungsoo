@@ -13,10 +13,14 @@
 //   이 화면은 ② 시장 자료 단계 결과 한 줄만 보이고(⓪ · ① · ③ 세부는 「오늘의 투자 점검」), 시장 자료 갱신이 끝나면
 //   본문과 전향 기록 상태를 다시 읽는다.
 // - 머리 · 갱신 줄 바로 아래 '이번 주 전향 기록' 카드(today/ForwardRecordCard) · 갱신 동안은 확정 버튼을 막는다.
+// POC7-08(PLAN 판정 2026-12-01 M2 · §2-3): 전향 기록 바로 아래 '이번 주 선별식 비교' 카드(today/SelectionCompareCard).
+//   전향 기록 카드의 조회 · 확정이 끝날 때마다(성공 · 실패) 다시 읽는다 — [다시 읽기] · 시장 자료 갱신 완료 · 갱신 끝 ·
+//   확정 끝(같은 자료에서 확정이 새로 생김) 모두 전향 기록을 먼저 읽고, 그 조회와 겹치지 않게 비교를 읽는다.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { refreshFailureLines } from "@/lib/todayFreshness";
 import type { MenuKey } from "./LeftSidebar";
 import ForwardRecordCard, { type LoadEvent } from "./today/ForwardRecordCard";
+import SelectionCompareCard from "./today/SelectionCompareCard";
 import { mdHm } from "./today/OciScheduleCard";
 import { useTodayRefresh } from "./today/useTodayRefresh";
 import WeeklyReviewCard from "./today/WeeklyReviewCard";
@@ -34,16 +38,36 @@ export default function WeeklyEtfCheckView({ onNavigate }: Props) {
   const [cardRead, setCardRead] = useState<null | "reading" | "confirming" | "ok" | "failed">(null);
   // 갱신 완료를 본 시각 — 그 뒤에 시작한 카드 다시 읽기 결과만 상단 줄에 반영(앞서 시작한 응답이 늦게 와도 무시)
   const completedAt = useRef<number | null>(null);
+  // POC7-08 — 선별식 비교 카드와의 약속(판정 §2-3 · 검증자 r1 F1 · 경계 재정의):
+  // - fwDone = 전향 기록 카드의 조회 · 확정이 끝난 횟수(비교는 그 뒤에 읽음 · 겹쳐 늦추지 않게) · fwBusy = 그 카드가 진행 중.
+  // - fwEpoch = 재조회 번호. 화면이 '다시 읽기로 결정한 자리'마다 그 자리에서 동기로 올린다 — 이 부모의 [다시 읽기] ·
+  //   시장 자료 갱신 완료 · 갱신 끝(전향 기록 카드가 확정 중이라 그 다시 읽기를 미뤄도 번호는 여기서 오름) + 전향 기록 카드의
+  //   조회 · 확정 시작 신호. 갱신 시작은 비교 카드가 스스로 다시 읽는다(차례 번호). 비교 카드는 응답(성공 · 실패 · 상태 오류)을
+  //   반영하기 직전에 이 번호가 요청 때와 같은지 보고, 다르면 버린다.
+  const [fwDone, setFwDone] = useState(0);
+  const [fwBusy, setFwBusy] = useState(true);
+  const fwEpoch = useRef(0);
+  const requery = useCallback(() => {
+    fwEpoch.current += 1;
+    setFwBusy(true);
+  }, []);
   const onMarketCompleted = useCallback(() => {
     completedAt.current = performance.now();
     setCardRead("reading");
+    requery();
     setGen((g) => g + 1);
-  }, []);
+  }, [requery]);
   // 검증 r2 F8 — 카드의 지금 차례(조회 · 확정) 시작 · 성공 · 실패를 그대로 따른다(다시 읽는 중이면 '읽는 중')
   const onCardLoad = useCallback((ev: LoadEvent, startedAt: number) => {
+    if (ev === "start" || ev === "confirm") {
+      requery();
+    } else {
+      setFwBusy(false);
+      setFwDone((n) => n + 1);
+    }
     if (completedAt.current === null || startedAt < completedAt.current) return;
     setCardRead(ev === "start" ? "reading" : ev === "confirm" ? "confirming" : ev === "ok" ? "ok" : "failed");
-  }, []);
+  }, [requery]);
   const refresh = useTodayRefresh({ onMarketCompleted, onHoldingsDone: noop, onVixDone: noop });
   const mr = refresh.marketRefresh.refreshUi;
   const allBusy = refresh.all.busy;
@@ -57,9 +81,12 @@ export default function WeeklyEtfCheckView({ onNavigate }: Props) {
   // 리뷰 F6 — 갱신(묶음 작업 · 시장 자료)이 끝나면 성공 · 실패와 상관없이 카드를 다시 읽는다
   const wasBusy = useRef(busy);
   useEffect(() => {
-    if (wasBusy.current && !busy) setCardGen((g) => g + 1);
+    if (wasBusy.current && !busy) {
+      requery();
+      setCardGen((g) => g + 1);
+    }
     wasBusy.current = busy;
-  }, [busy]);
+  }, [busy, requery]);
   // 이 화면에는 [요약 다시 읽기]가 없다 — 같은 뜻의 [다시 읽기]로 안내(리뷰 F9)
   const allError = (refresh.all.error ?? "원인 미상").replaceAll("[요약 다시 읽기]", "[다시 읽기]");
   const line =
@@ -100,7 +127,11 @@ export default function WeeklyEtfCheckView({ onNavigate }: Props) {
     <section aria-labelledby="wk-h" className="ec-root wk-root">
       <div className="ec-head">
         <h1 id="wk-h">주간 ETF 점검</h1>
-        <button type="button" className="wb-btn btn-md" onClick={() => setGen((g) => g + 1)}>
+        <button type="button" className="wb-btn btn-md" onClick={() => {
+            requery();
+            setGen((g) => g + 1);
+          }}
+        >
           다시 읽기
         </button>
         <button
@@ -134,6 +165,7 @@ export default function WeeklyEtfCheckView({ onNavigate }: Props) {
         ) : null,
       )}
       <ForwardRecordCard gen={gen + cardGen} refreshBusy={busy} onLoad={onCardLoad} />
+      <SelectionCompareCard gen={fwDone} start={fwDone > 0} epoch={fwEpoch} waiting={fwBusy} refreshBusy={busy} />
       <WeeklyReviewCard onNavigate={onNavigate} gen={gen} />
     </section>
   );
