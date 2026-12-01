@@ -85,7 +85,10 @@ class App:
         now: Callable[[], datetime] = CU.now_kst,
         # POC7-05 이번 주 선별식 비교(문맥 → 이번 주 · 없으면 카드 · 드롭다운 묶음 · ① 줄을 그리지 않음)
         selection: Optional[Callable[[H.Context], dict[str, Any]]] = None,
+        # POC7-07 가중치 재선택 결과 한 장(지금 시각 → HTML · 없으면 /rolling 404 · 카드 아래 링크 없음)
+        rolling: Optional[Callable[[datetime], str]] = None,
     ) -> None:
+        self.rolling = rolling
         self.db, self.decision_db, self.root = Path(db), Path(decision_db), Path(root)
         self.end, self.filters = end, dict(filters)
         self.sources, self.reader, self.is_trading, self.now = (
@@ -193,7 +196,12 @@ class App:
             candidates=self.candidates(ctx),
             reviews=rv["past"],
             selection=week,
+            rolling=self.rolling is not None,
         )
+
+    def rolling_page(self) -> Optional[str]:
+        """POC7-07 결과 한 장(읽기 전용) — 제공자가 없으면 None."""
+        return None if self.rolling is None else self.rolling(self.now())
 
     def list_page(self) -> str:
         """저장 목록 — 끝일을 지정한 서버면 검토 시점 이후에 저장한(또는 더 뒤 기준일) 판단에 표시."""
@@ -363,6 +371,16 @@ def make_handler(app: App, port: int) -> type[BaseHTTPRequestHandler]:
                     return
                 if url.path == "/reviews":
                     self._html(200, app.list_page())
+                    return
+                if url.path == "/rolling":
+                    page = app.rolling_page()
+                    if page is None:
+                        self._html(
+                            404,
+                            PS.render_error("없는 주소", "검토 화면으로 돌아가세요."),
+                        )
+                    else:
+                        self._html(200, page)
                     return
                 if url.path.startswith("/reviews/"):
                     rid = url.path.removeprefix("/reviews/")

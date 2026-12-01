@@ -159,16 +159,23 @@ def render_live(
     candidates: list[Mapping[str, Any]],
     reviews: list[Mapping[str, Any]],
     selection: Optional[Mapping[str, Any]] = None,
+    rolling: bool = False,
 ) -> str:
     """연구 서버 화면(build_id 있음) 또는 저장 안 되는 한 장(build_id 없음 · CLI page).
 
-    selection = POC7-05 이번 주 선별식 비교(연구 서버만 · 카드 + 드롭다운 맨 앞 묶음)."""
+    selection = POC7-05 이번 주 선별식 비교(연구 서버만 · 카드 + 드롭다운 맨 앞 묶음) ·
+    rolling = POC7-07 결과 한 장 링크 한 줄(연구 서버에 제공자가 있을 때만 · 카드 바로 아래)."""
     live = build_id is not None
     parts = screen_parts(rv)
+    link = (
+        '<div class="sub"><a href="/rolling">가중치를 매주 다시 고르면 어떻게 되나 — 결과 한 장 보기 ›</a></div>'
+        if live and rolling
+        else ""
+    )
     head = (
         '<section class="card"><h1>관심 ETF 검토</h1>'
         f"<div class=\"sub\">{parts['sub']}</div>"
-        f"{SEL.card_html(selection) if live else ''}"
+        f"{SEL.card_html(selection) if live else ''}{link}"
         f"{_picker(rv, candidates, selection) if live else ''}{parts['one']}</section>"
     )
     body = (

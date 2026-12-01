@@ -54,6 +54,14 @@ def _selection():
     return SELC.ScreenCache(Config())
 
 
+def _rolling():
+    """POC7-07 가중치 재선택 결과 한 장 제공자(연구 폴더 · PC 시세 DB 읽기만)."""
+    from app.candidate_rolling import page as RP
+    from app.candidate_rolling.protocol import Config
+
+    return RP.Provider(Config(), MARKET_DB)
+
+
 def _app(end: str | None) -> SV.App:
     return SV.App(
         db=MARKET_DB,
@@ -64,6 +72,7 @@ def _app(end: str | None) -> SV.App:
         sources=_sources,
         reader=CU.default_reader(MARKET_DB),
         selection=_selection(),
+        rolling=_rolling(),
     )
 
 
