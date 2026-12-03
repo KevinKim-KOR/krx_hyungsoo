@@ -4,6 +4,8 @@
 //   결과서 · 판정서 경로 · 실행 기록 위치 · 실행 식별값(M10).
 // - 자료 = 판정된 결과의 요약(판정서 문구 그대로 · 화면 코드 고정 목록 · 백엔드 · 기록 폴더 조회 없음 · PLAN D4).
 //   승인된 결과가 더 생기면 EXPERIMENTS 맨 앞에 한 항목을 더한다(M8).
+// - POC7-09(RESULT 판정 2026-12-02 §3 · M13) — 승인 문구 한 행을 맨 앞에 더함. 제목은 판정서 문구 그대로라 실험 번호가 뒤에
+//   있어서, [자세히] 이름의 실험 번호는 id 에서 만든다.
 import { Fragment } from "react";
 
 interface Experiment {
@@ -21,6 +23,55 @@ interface Experiment {
 }
 
 export const EXPERIMENTS: Experiment[] = [
+  {
+    id: "poc7_09",
+    title: "주간 ETF 후보의 변동성 반영(POC7-09)",
+    closed: "2026-12-02",
+    topic:
+      "1개월 수익률 차이가 1.00%p 이내인 후보 중 일간 변동성이 더 낮은 ETF를 고르면, 수익을 지키면서 하락 부담을 줄일 수 있는가",
+    adopt: {
+      badge: "미채택",
+      reason: "",
+      figures: [
+        "많이 오른 범위는 수익과 하락폭 개선의 95% 하한이 기준 미달이었다.",
+        "소폭 오른 범위는 비용 후 수익이 주당 평균 0.135%p 낮아 허용 범위를 벗어났다.",
+      ],
+    },
+    verdict: [
+      "2026-12-02 RESULT PASS",
+      "많이 오른 범위 = 회고 설명",
+      "소폭 오른 범위 = 추가 효용 미관측",
+      "운영에 쓰지 않음",
+    ],
+    period: "2021-01-08 ~ 2026-08-21(이미 본 기간을 다시 비교)",
+    basis: [
+      "기존 방식 = 1개월 수익률 순위 상위 3개",
+      "사전 기준(95% 하한) = 수익 차이 −0.05 이상 · 하락폭 개선 +0.05 이상",
+      "하락폭 개선이 + 면 원금 대비 하락 부담이 줄었다는 뜻",
+      "편입 · 청산 각 0.2% 비용 · 단위 = 주당 %p",
+      "가격 = 봉인 KRX 기준가 연결 가격 모의 · 분배금 현금흐름 별도 계상 없음",
+    ],
+    table: {
+      head: ["변동성 반영 방식의 차이(기존 방식 대비)", "많이 오른 · 294주", "소폭 오른 · 286주"],
+      rows: [
+        ["수익 차이 평균", "+0.027", "−0.135"],
+        ["수익 차이 95% 구간", "−0.080 ~ +0.127", "−0.302 ~ +0.024"],
+        ["하락폭 개선 평균", "+0.096", "+0.229"],
+        ["하락폭 개선 95% 구간", "+0.022 ~ +0.175", "+0.148 ~ +0.318"],
+      ],
+    },
+    docs: [
+      { label: "결과서", path: "docs/ai_result/POC7/POC7_09_WEEKLY_ETF_VOLATILITY_SELECTION_RESULT.md" },
+      {
+        label: "판정서",
+        path: "docs/ai_design/POC7/POC7_09_WEEKLY_ETF_VOLATILITY_SELECTION_RESULT_DECISION_2026-12-02.md",
+      },
+    ],
+    records: {
+      where: "state/ml/research/poc7_09/(맥북에만 있음)",
+      ids: ["공식 실행 20261202T023227Z_0f475359", "잠금 20261202T023125Z_84cd8dbe"],
+    },
+  },
   {
     id: "poc7_07",
     title: "POC7-07 주간 ETF 선별 가중치 재선택",
@@ -82,7 +133,7 @@ export default function MLExperimentList() {
             </div>
           </div>
           <details className="mx-detail">
-            <summary className="tc-small">자세히 · {x.title.split(" ")[0]} 결과 근거</summary>
+            <summary className="tc-small">자세히 · {x.id.toUpperCase().replace("_", "-")} 결과 근거</summary>
             <dl className="ec-lines mx-lines">
               <dt>판정</dt>
               <dd>
