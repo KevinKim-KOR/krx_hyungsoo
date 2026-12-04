@@ -109,7 +109,8 @@ describe("POC6-15 ML 연구 두 화면", () => {
     const cards = section.querySelectorAll(":scope > .card, :scope > section");
     expect(cards.length).toBe(6);
     expect(cards[0].getAttribute("data-testid")).toBe("ml-experiments");
-    // POC7-09(M13) — 같은 목록 맨 앞에 한 행 · POC7-07 행은 그대로
+    // POC7-10(M14) · POC7-09(M13) — 같은 목록 맨 앞에 한 행씩 · POC7-07 행은 그대로
+    expect(cards[0].textContent).toContain("급락 후 단계적 재진입 검증(POC7-10)");
     expect(cards[0].textContent).toContain("주간 ETF 후보의 변동성 반영(POC7-09)");
     expect(cards[0].textContent).toContain("POC7-07 주간 ETF 선별 가중치 재선택");
     expect(fetchForwardComparison).not.toHaveBeenCalled();
