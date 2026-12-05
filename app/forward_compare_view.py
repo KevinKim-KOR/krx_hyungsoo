@@ -2,7 +2,8 @@
 
 ```text
 주 기록   06 `records.prediction_docs` · `primaries` 그대로(영수증 · 마감 · 재시도 연결 · 진단/부가 분리를 새로 판정하지 않음)
-성숙      유효 목표(`records.targets`) → MATURED · 없으면 가장 늦은 회차 기록(`runs/*.json` maturity.open)의 상태
+성숙      유효 목표(`records.targets` · prediction_run = 그 행의 주 기록 실행 · POC7-13) → MATURED
+          · 연결이 다르거나 없으면 CHECK_REQUIRED · 목표가 없으면 가장 늦은 회차 기록(`runs/*.json` maturity.open)의 상태
           · 둘 다 없으면 NOT_EVALUATED('이 기준일의 성숙 평가 상태 기록이 아직 없음' · 조회 응답에만)
 보고      정상 보고 중 generated_at 최대 · 선택 D 대응 = 그 D 를 기록한 회차 id 의 reports/<run_id>.json
           (per_date 에 없다는 것만으로 미생성이라 하지 않음 · 06 은 예측 → 보고 → 회차 기록 순으로 쓴다)
@@ -129,9 +130,19 @@ def _runs(root: Path) -> tuple[list[dict], list[str]]:
     return ok, bad
 
 
-def _maturity(key: tuple, tgts: dict, runs: list[dict], runs_bad: list[str]) -> dict:
+def _maturity(
+    key: tuple, run_id: str, tgts: dict, runs: list[dict], runs_bad: list[str]
+) -> dict:
     tg = tgts.get(key)
     if tg is not None:
+        # POC7-13 판정 Q3 — 결과가 이 행의 예측 실행에 이어지는지(성숙 처리가 남긴 prediction_run).
+        # 기준일 · 종목은 records.targets 가 내용의 (ticker, D) 로 찾을 때 이미 맞춰진다.
+        # 확인할 수 없으면 숫자를 보이지 않는다(머리말 완료 수에서도 빠짐 · 예측 행이라 분모에는 남음).
+        if tg.get("prediction_run") != run_id:
+            return {
+                "state": "CHECK_REQUIRED",
+                "reason": "실제 결과의 예측 실행 연결 확인 필요",
+            }
         pct = _ratio_pct(tg.get("target"))
         if pct is None or not K.is_date(tg.get("target_end")):
             return {"state": "CHECK_REQUIRED", "reason": "저장된 목표 값 확인 필요"}
@@ -309,7 +320,7 @@ def build(root: Path = ROOT, d: Optional[str] = None) -> dict[str, Any]:
                     "name": names.get(t),
                     "primary": True,
                     "methods": _methods(p["methods"]),
-                    "actual": _maturity((t, sel), tgts, runs, runs_bad),
+                    "actual": _maturity((t, sel), p["run_id"], tgts, runs, runs_bad),
                     "detail": {
                         "run_id": p["run_id"],
                         "visible_by": p["visible_by"],

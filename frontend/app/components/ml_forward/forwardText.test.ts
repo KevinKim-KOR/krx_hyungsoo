@@ -1,13 +1,15 @@
 // POC6-14 — 「전향 ML 비교 · 연구」 표시 함수(PLAN 판정 Q2 · Q3) 시험.
 // 2026-11-01 POC6-15 — 쉬운 한국어 문구로 기대값을 맞추고(뜻 · 숫자 그대로) 맨 위 결론 한 줄(forwardConclusion) 구분을 더함.
 import { describe, it, expect } from "vitest";
-import type { ForwardComparisonResponse } from "@/lib/api";
+import type { ForwardActual, ForwardComparisonResponse, ForwardRow } from "@/lib/api";
 import { fmtPct, fmtPctp } from "../holdings_compare/helpers";
 import {
   D20_MEANING,
   NOT_EVAL_LONG,
   actualLong,
   actualShort,
+  actualShown,
+  actualSummary,
   copyText,
   fmtD20,
   forwardConclusion,
@@ -16,7 +18,7 @@ import {
   reportLine,
   runTime,
 } from "./forwardText";
-import { DATA, ROW } from "./testFixtures";
+import { BEFORE, DATA, MATURED, PENDING, ROW, UNLINKED, dayData } from "./testFixtures";
 
 describe("fmtD20 — 0 근처는 부호 없이", () => {
   it.each([
@@ -174,5 +176,47 @@ describe("현재 결론 한 줄(forwardConclusion)", () => {
     expect(line).toContain(inLine);
     if (tone !== "muted") expect(line).not.toContain("아직 비교할 결과가 없습니다");
     expect(copyText(data, ROW).split("\n")[1]).toBe(`현재 결론: ${c.label} · ${c.text}`);
+  });
+});
+
+// POC7-13 — 선택한 기준일 머리말 집계(설계 V1 §2 · PLAN 판정 Q1 · Q2 · Q3 · 완료 기준 3). 표와 같은 rows 에서 센다.
+describe("actualSummary — 실제 결과 k/N종 · 확인 대기 · 확인 전", () => {
+  const n = (k: number, a: ForwardActual) => Array.from({ length: k }, () => a);
+  const NOT_PRIMARY: ForwardRow = { ticker: "Z99", name: "예측 없음", primary: false, why: "NO_EVIDENCE" };
+  it.each([
+    ["전부 확인", dayData("2026-10-22", n(24, MATURED())), "all", 24, 24, "24/24종 확인"],
+    ["일부 확인 · 자료 미확보 혼재", dayData("D", [...n(18, MATURED()), ...n(6, { state: "DUE_DATA_MISSING" })]), "partial", 18, 24, "18/24종 확인"],
+    ["0종 · 문제 행 혼재", dayData("D", [...n(20, PENDING), ...n(4, { state: "DUE_DATA_MISSING" })]), "partial", 0, 24, "0/24종 확인"],
+    ["0종 · 값 확인 필요만", dayData("D", n(24, { state: "CHECK_REQUIRED", reason: "x" })), "partial", 0, 24, "0/24종 확인"],
+    ["0종 · 대기와 확인 전 혼재", dayData("D", [...n(12, PENDING), ...n(12, BEFORE)]), "partial", 0, 24, "0/24종 확인"],
+    ["정상 대기", dayData("2026-11-10", n(24, PENDING)), "waiting", 0, 24, "확인 대기 · 예측 24종"],
+    ["결과 확인 전", dayData("2026-12-04", n(24, BEFORE)), "before", 0, 24, "확인 전 · 예측 24종"],
+    ["다른 실행 연결 1종 = 분모 포함 · 분자 제외", dayData("D", [...n(23, MATURED()), UNLINKED]), "partial", 23, 24, "23/24종 확인"],
+    ["예측 없는 행은 분모 밖", dayData("D", n(22, MATURED()), [NOT_PRIMARY, NOT_PRIMARY]), "all", 22, 22, "22/22종 확인"],
+    ["MATURED 인데 숫자 없음 = 분자 밖", dayData("D", [...n(23, MATURED()), { state: "MATURED", actual_pct: null }]), "partial", 23, 24, "23/24종 확인"],
+  ] as [string, ForwardComparisonResponse, string, number, number, string][])(
+    "%s",
+    (_name, data, kind, shown, predicted, value) => {
+      expect(actualSummary(data)).toEqual({ kind, shown, predicted, value });
+      // 분자 = 표에서 숫자로 보이는 칸 수(actualShort 가 % 숫자를 돌려주는 행)
+      const numeric = (data.rows ?? []).filter((r) => r.primary && /^-?\d+\.\d{2}%$/.test(actualShort(r.actual))).length;
+      expect(numeric).toBe(shown);
+    },
+  );
+  it.each([0, -0])("실제 D20 0.00%(%s)도 결과로 셈", (z) => {
+    const s = actualSummary(dayData("D", [...n(23, MATURED()), MATURED(z)]));
+    expect([s.kind, s.value]).toEqual(["all", "24/24종 확인"]);
+    expect(actualShort(MATURED(z))).toBe("0.00%");
+  });
+  it("행이 없으면 '예측 기록 없음'(조회 상태 OK 에서는 생기지 않는 방어)", () => {
+    expect(actualSummary({ ...DATA, rows: [] }).value).toBe("예측 기록 없음");
+    expect(actualSummary({ ...DATA, rows: undefined }).kind).toBe("none");
+  });
+  it("actualShown = 표 칸이 숫자인 행", () => {
+    expect(actualShown(MATURED(-1.03))).toBe(true);
+    expect(actualShown({ state: "MATURED", actual_pct: null })).toBe(false);
+    expect(actualShown(UNLINKED)).toBe(false);
+    expect(actualShown(PENDING)).toBe(false);
+    expect(actualShown(undefined)).toBe(false);
   });
 });

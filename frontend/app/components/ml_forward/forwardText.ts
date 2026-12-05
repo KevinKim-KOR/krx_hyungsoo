@@ -169,6 +169,39 @@ export function actualLong(a: ForwardActual | undefined): string {
   return `${ACTUAL_TEXT[a.state] ?? a.state} — 결과 상태 확인 ${at}(${kstTime(a.basis_at)})`;
 }
 
+// POC7-13 — 선택한 기준일 머리말 '실제 결과 …'(설계 V1 · PLAN 판정 Q1 · Q2 · Q5). 표를 그리는 같은 rows 에서 센다.
+//   분모 = 예측 기록이 있는 행(primary) · 분자 = 그중 표에 실제 하락폭 숫자를 보이는 행(MATURED · 유한 숫자 · 0.00% 포함).
+//   결과 1종 이상 → 'k/N종 확인' · 0종이면 모두 결과 대기 → '확인 대기 · 예측 N종' · 모두 결과 확인 전 → '확인 전 · 예측 N종'
+//   · 그 밖(문제 행 혼재 등) → '0/N종 확인'(사유는 표의 행). 확인 시각은 머리말에 넣지 않는다(줄 상세 · 개발 정보).
+//   결과가 그 행의 예측 실행에 이어지는지는 조회(`app/forward_compare_view.py` `_maturity`)가 보고 어긋나면 '값 확인 필요'로 보낸다.
+export const ACTUAL_SUMMARY_LABEL = "실제 결과";
+export type ActualSummary = {
+  kind: "all" | "partial" | "waiting" | "before" | "none";
+  shown: number;
+  predicted: number;
+  value: string;
+};
+
+// 표 '실제 하락폭' 칸에 숫자가 보이는 행인지(RowView 의 MATURED 분기 · actualShort 와 같은 기준).
+export function actualShown(a: ForwardActual | undefined): boolean {
+  return a?.state === "MATURED" && typeof a.actual_pct === "number" && Number.isFinite(a.actual_pct);
+}
+
+export function actualSummary(data: ForwardComparisonResponse): ActualSummary {
+  const prim = (data.rows ?? []).filter((r) => r.primary);
+  const n = prim.length;
+  const k = prim.filter((r) => actualShown(r.actual)).length;
+  if (n === 0) return { kind: "none", shown: 0, predicted: 0, value: "예측 기록 없음" };
+  if (k > 0) return { kind: k === n ? "all" : "partial", shown: k, predicted: n, value: `${k}/${n}종 확인` };
+  if (prim.every((r) => r.actual?.state === "PENDING_NOT_DUE")) {
+    return { kind: "waiting", shown: 0, predicted: n, value: `확인 대기 · 예측 ${n}종` };
+  }
+  if (prim.every((r) => r.actual?.state === "NOT_EVALUATED")) {
+    return { kind: "before", shown: 0, predicted: n, value: `확인 전 · 예측 ${n}종` };
+  }
+  return { kind: "partial", shown: 0, predicted: n, value: `0/${n}종 확인` };
+}
+
 // 화면 경고 · 복사문이 같은 문구를 쓰도록 여기 한 곳에서 만든다(검증자 r1 F2 · 화면에 보인 경고는 복사에도 남는다).
 export type Notice = { level: "ok" | "info" | "error"; text: string };
 

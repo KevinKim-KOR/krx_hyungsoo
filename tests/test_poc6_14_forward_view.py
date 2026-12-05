@@ -169,6 +169,21 @@ def _run(root, run_id, finished, open_items=()):
     )
 
 
+_NO_RUN = object()
+
+
+def _target(root, t, *, run=RUN1, target=-0.05, end="2026-11-25", D=D1):
+    """06 성숙 처리(mature.evaluate)처럼 prediction_run 을 남긴 목표 기록(D1 주 기록 = RUN1).
+
+    run=_NO_RUN 이면 prediction_run 칸 자체가 없다(POC7-13 판정 Q3 시험용).
+    """
+    extra = {} if run is _NO_RUN else {"prediction_run": run}
+    _w(
+        root / "targets" / D / f"{t}.json",
+        P.doc("target", ticker=t, D=D, target=target, target_end=end, **extra),
+    )
+
+
 @pytest.fixture
 def root(tmp_path):
     r = tmp_path / "poc6_06"
@@ -267,14 +282,8 @@ def test_older_D_pending_from_latest_run(root):
 
 def test_matured_target_wins_and_value_checked(root):
     t0, t1 = sorted(TICKERS)[:2]
-    _w(
-        root / "targets" / D1 / f"{t0}.json",
-        P.doc("target", ticker=t0, D=D1, target=-0.0712, target_end="2026-11-25"),
-    )
-    _w(
-        root / "targets" / D1 / f"{t1}.json",
-        P.doc("target", ticker=t1, D=D1, target=0.03, target_end="2026-11-25"),
-    )
+    _target(root, t0, target=-0.0712)
+    _target(root, t1, target=0.03)
     rows = {x["ticker"]: x for x in V.build(root, D1)["rows"]}
     assert rows[t0]["actual"] == {
         "state": "MATURED",
@@ -284,6 +293,59 @@ def test_matured_target_wins_and_value_checked(root):
     assert (
         rows[t1]["actual"]["state"] == "CHECK_REQUIRED"
     )  # 양수 D20 을 0 으로 살리지 않음
+
+
+# ---------------------------------------------------------------- POC7-13 결과의 예측 실행 연결(판정 Q3)
+
+
+@pytest.mark.parametrize("run", [RUN2, _NO_RUN, None, "", 7])
+def test_target_not_linked_to_row_run_is_check_required(root, run):
+    # 예측은 유효(D1 주 기록 = RUN1)하고 결과만 다른 실행을 가리키거나 연결 칸이 없다
+    t0 = sorted(TICKERS)[0]
+    _target(root, t0, run=run, target=-0.0712)
+    r = V.build(root, D1)
+    rows = {x["ticker"]: x for x in r["rows"]}
+    assert rows[t0]["primary"] is True  # 예측 행이라 분모(표의 예측 기록 행)에 남는다
+    assert rows[t0]["actual"] == {
+        "state": "CHECK_REQUIRED",
+        "reason": "실제 결과의 예측 실행 연결 확인 필요",
+    }  # 실제값 숫자를 보이지 않음
+    assert sum(1 for x in r["rows"] if x["primary"]) == 24
+    assert sum(1 for x in r["rows"] if x["actual"]["state"] == "MATURED") == 0
+    # 다른 종목은 그대로 회차 기록의 결과 대기
+    assert {x["actual"]["state"] for x in r["rows"] if x["ticker"] != t0} == {
+        "PENDING_NOT_DUE"
+    }
+
+
+@pytest.mark.parametrize("zero", [0.0, -0.0, 0])
+def test_zero_d20_target_is_matured(root, zero):
+    t0 = sorted(TICKERS)[0]
+    _target(root, t0, target=zero)
+    row = next(x for x in V.build(root, D1)["rows"] if x["ticker"] == t0)
+    assert row["actual"]["state"] == "MATURED"
+    assert row["actual"]["actual_pct"] == 0.0
+
+
+def test_mixed_linked_unlinked_and_pending_counts(root):
+    ts = sorted(TICKERS)
+    for t in ts[:18]:
+        _target(root, t, target=-0.02)
+    for t in ts[18:21]:
+        _target(root, t, run=RUN2, target=-0.02)  # 다른 실행
+    # ts[21:] = 목표 없음 → 회차 기록의 결과 대기
+    r = V.build(root, D1)
+    states = [x["actual"]["state"] for x in r["rows"] if x["primary"]]
+    assert len(states) == 24
+    assert states.count("MATURED") == 18
+    assert states.count("CHECK_REQUIRED") == 3
+    assert states.count("PENDING_NOT_DUE") == 3
+    assert r["basis"]["maturity"]["runs"] == [RUN2]  # 대기 행의 확인 실행만(기존 계약)
+    assert all(
+        "actual_pct" not in x["actual"]
+        for x in r["rows"]
+        if x["actual"]["state"] != "MATURED"
+    )
 
 
 @pytest.mark.parametrize("bad", [0.2, -1.5, float("nan"), "x", None, True])
@@ -875,10 +937,7 @@ def test_malformed_method_cell_is_check_required(root, cell):
 
 
 def test_target_end_malformed(root):
-    _w(
-        root / "targets" / D1 / f"{T0}.json",
-        P.doc("target", ticker=T0, D=D1, target=-0.05, target_end="11-25"),
-    )
+    _target(root, T0, target=-0.05, end="11-25")  # 연결은 맞고 끝 날짜만 형식이 다르다
     row = next(x for x in V.build(root, D1)["rows"] if x["ticker"] == T0)
     assert row["actual"]["state"] == "CHECK_REQUIRED"
 

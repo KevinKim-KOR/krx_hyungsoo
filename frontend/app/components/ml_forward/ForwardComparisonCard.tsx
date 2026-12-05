@@ -7,6 +7,8 @@
 // 기준일 바꾸기 · 다시 불러오기 중 늦게 온 이전 응답은 버린다(요청 순번). [복사] = 지금 화면에 그린 응답에서만.
 // 2026-11-01 POC6-15 — 「ML 연구 › 예측과 결과 비교」 화면의 카드. 순서 = 제목 → 현재 결론 한 줄(+ 경고) → 기준일 ·
 //   다시 불러오기 → 설명 → 근거 · 표 → 누적 비교 → 접힌 개발 정보(보고 · 실행 · 모델 버전 id). 조회 · 복사 동작은 그대로.
+// 2026-12-05 POC7-13 — 근거 줄 마지막 칸 = '실제 결과 k/N종 확인 · 확인 대기 · 확인 전'(actualSummary · 표와 같은 rows 집계).
+//   그 전 '결과 상태 확인'은 대기 행의 확인 실행만 모아 결과가 다 나온 날에 '기록 없음'으로 보였다. 복사문은 그대로(판정 Q4).
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -20,10 +22,12 @@ import HelpPopover from "../holdings_risk_evidence/HelpPopover";
 import { CardConclusion, DevDetails } from "../MLCardParts";
 import ForwardCompareReport from "./ForwardCompareReport";
 import {
+  ACTUAL_SUMMARY_LABEL,
   HELP_PARAGRAPHS,
   METHODS,
   actualLong,
   actualShort,
+  actualSummary,
   cardNotices,
   copyText,
   forwardConclusion,
@@ -215,11 +219,7 @@ function Body({
   const mv = b.model_versions;
   const rr = b.record_runs;
   const mt = b.maturity;
-  const matText = !mt
-    ? "이 기준일의 결과 확인 기록이 아직 없습니다"
-    : mt.runs.length === 1
-      ? `${runTime(mt.runs[0])} 실행`
-      : `여러 실행(${mt.runs.length}) · ${spanText(mt.at)}`;
+  const sum = actualSummary(data); // 표와 같은 rows(POC7-13 · 확인 시각은 줄 상세 · 개발 정보)
   // 결론 근처 경고 — 화면과 복사문이 같은 함수(cardNotices · reportNotices)에서(판정 §3 · 접힌 곳에만 두지 않음)
   const warnings = [...cardNotices(data), ...reportNotices(data).filter((n) => n.level !== "ok")];
   return (
@@ -272,8 +272,8 @@ function Body({
           · <span style={MUTED}>모델 버전</span>{" "}
           <b>{mv.length === 1 ? "1개" : `여러 버전(${mv.length}) — 줄 상세에서 확인`}</b>
         </span>
-        <span>
-          · <span style={MUTED}>결과 상태 확인</span> <b>{matText}</b>
+        <span data-role="actual-summary">
+          · <span style={MUTED}>{ACTUAL_SUMMARY_LABEL}</span> <b>{sum.value}</b>
         </span>
       </div>
       <div style={{ overflowX: "auto" }}>

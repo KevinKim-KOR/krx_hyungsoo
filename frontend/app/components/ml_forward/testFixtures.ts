@@ -1,5 +1,5 @@
 // POC6-14 — 시험용 가짜 응답(실제 연구 자료 아님 · 앱 코드에서 쓰지 않음).
-import type { ForwardComparisonResponse, ForwardRow } from "@/lib/api";
+import type { ForwardActual, ForwardComparisonResponse, ForwardRow } from "@/lib/api";
 
 export const ROW: ForwardRow = {
   ticker: "0015K0",
@@ -81,3 +81,23 @@ export const DATA: ForwardComparisonResponse = {
   },
   other: { unconfirmed_forward_records: 0, diagnostic_entries: 0, supplementary_entries: 0 },
 };
+
+// POC7-13 — 기준일 하나의 표(행마다 실제 결과 상태만 다름 · 예측 기록 행). 머리말 · 표 집계 시험용.
+export const MATURED = (pct = -2.5): ForwardActual => ({ state: "MATURED", actual_pct: pct, target_end: "2026-11-19" });
+export const PENDING: ForwardActual = {
+  state: "PENDING_NOT_DUE",
+  basis_run: "20261205T010823Z_b7c1daee",
+  basis_at: "2026-12-05T01:08:30.364241Z",
+};
+export const BEFORE: ForwardActual = { state: "NOT_EVALUATED" };
+export const UNLINKED: ForwardActual = { state: "CHECK_REQUIRED", reason: "실제 결과의 예측 실행 연결 확인 필요" };
+
+export function dayData(D: string, actuals: ForwardActual[], extra: ForwardRow[] = []): ForwardComparisonResponse {
+  const rows: ForwardRow[] = actuals.map((actual, i) => ({
+    ...ROW,
+    ticker: `T${String(i).padStart(2, "0")}`,
+    name: `종목${i}`,
+    actual,
+  }));
+  return { ...DATA, selected_D: D, rows: [...rows, ...extra] };
+}

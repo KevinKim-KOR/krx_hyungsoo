@@ -8,8 +8,8 @@
 import { StrictMode } from "react";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor, within, act } from "@testing-library/react";
-import type { ForwardComparisonResponse } from "@/lib/api";
-import { DATA, ROW } from "./testFixtures";
+import type { ForwardActual, ForwardComparisonResponse } from "@/lib/api";
+import { BEFORE, DATA, MATURED, PENDING, ROW, UNLINKED, dayData } from "./testFixtures";
 import { cardNotices, copyText, reportNotices } from "./forwardText";
 
 const fetchForwardComparison = vi.fn();
@@ -322,5 +322,92 @@ describe("ForwardComparisonCard", () => {
     expect(outside).not.toContain("20261030T010545Z_632f4d6c");
     expect(screen.getByText("2026-10-30 10:05")).toBeInTheDocument(); // 기록 실행 = 시각
     expect(screen.getByText("1개")).toBeInTheDocument(); // 모델 버전 수
+  });
+
+  // POC7-13 — 근거 줄 '실제 결과' = 같은 응답의 표(설계 V1 §2 · PLAN 판정 완료 기준 1 · 2 · 3).
+  const DATES3 = [
+    { D: "2026-12-04", primary_rows: 24 },
+    { D: "2026-11-10", primary_rows: 24 },
+    { D: "2026-10-22", primary_rows: 24 },
+  ];
+  const day = (D: string, actuals: ForwardActual[]) => ({ ...dayData(D, actuals), dates: DATES3 });
+  const times = (k: number, a: ForwardActual) => Array.from({ length: k }, () => a);
+  const actualCells = (container: HTMLElement) => {
+    const t = Array.from(container.querySelectorAll("table")).find((x) => (x.textContent ?? "").includes("실제 하락폭"))!;
+    return Array.from(t.querySelectorAll("tbody tr")).map((tr) => {
+      const tds = tr.querySelectorAll("td");
+      return (tds[tds.length - 1]?.textContent ?? "").trim();
+    });
+  };
+  const summary = (container: HTMLElement) =>
+    (container.querySelector('[data-role="actual-summary"]')?.textContent ?? "").replace(/\s+/g, " ").trim();
+  const NUMERIC = /^-?\d+\.\d{2}%$/;
+
+  it("기준일 바꾸기 — 완료(10/22) → 대기(11/10) → 확인 전(12/04) 머리말과 표가 같은 상태", async () => {
+    const done = day("2026-10-22", [MATURED(0), ...times(23, MATURED(-1.03))]); // 0.00% 도 결과
+    fetchForwardComparison.mockResolvedValueOnce(done);
+    const { container } = render(<ForwardComparisonCard />);
+    await screen.findAllByText("-1.03%"); // 예측 칸에도 0.00%(RIDGE −0.0001)가 있어 실제 칸 값으로 기다림
+    expect(summary(container)).toBe("· 실제 결과 24/24종 확인");
+    expect(summary(container)).not.toContain("결과 상태 확인");
+    expect(actualCells(container).filter((c) => NUMERIC.test(c)).length).toBe(24);
+
+    fetchForwardComparison.mockResolvedValueOnce(day("2026-11-10", times(24, PENDING)));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "2026-11-10" } });
+    expect(fetchForwardComparison).toHaveBeenLastCalledWith("2026-11-10");
+    await waitFor(() => expect(summary(container)).toBe("· 실제 결과 확인 대기 · 예측 24종"));
+    expect(actualCells(container)).toEqual(times(24, "결과 대기" as never));
+    expect(summary(container)).not.toContain("10:08"); // 확인 시각은 머리말에 넣지 않음(판정 Q5)
+
+    fetchForwardComparison.mockResolvedValueOnce(day("2026-12-04", times(24, BEFORE)));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "2026-12-04" } });
+    await waitFor(() => expect(summary(container)).toBe("· 실제 결과 확인 전 · 예측 24종"));
+    expect(actualCells(container)).toEqual(times(24, "결과 확인 전" as never));
+  });
+
+  it("결과가 다른 예측 실행을 가리키는 행 = 표 '값 확인 필요' · 분모 포함 · 완료 수 제외", async () => {
+    fetchForwardComparison.mockResolvedValueOnce(day("2026-10-22", [...times(23, MATURED(-2.5)), UNLINKED]));
+    const { container } = render(<ForwardComparisonCard />);
+    await screen.findAllByText("-2.50%");
+    expect(summary(container)).toBe("· 실제 결과 23/24종 확인");
+    const cells = actualCells(container);
+    expect(cells.filter((c) => NUMERIC.test(c)).length).toBe(23);
+    expect(cells.filter((c) => c === "값 확인 필요").length).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "T23 상세" }));
+    expect(screen.getByText("값 확인 필요 — 실제 결과의 예측 실행 연결 확인 필요")).toBeInTheDocument();
+  });
+
+  it("결과 0종에 문제 행이 섞이면 '0/N종 확인' · 사유는 표의 행", async () => {
+    fetchForwardComparison.mockResolvedValueOnce(day("2026-11-10", [...times(20, PENDING), ...times(4, { state: "DUE_DATA_MISSING" })]));
+    const { container } = render(<ForwardComparisonCard />);
+    await screen.findAllByText("결과 자료 미확보");
+    expect(summary(container)).toBe("· 실제 결과 0/24종 확인");
+    expect(actualCells(container).filter((c) => c === "결과 자료 미확보").length).toBe(4);
+  });
+
+  it("예측 기록 없음 · 조회 실패에는 머리줄 없이 기존 안내", async () => {
+    fetchForwardComparison.mockResolvedValueOnce({ status: "NO_RECORDS", label: "연구용 · 운영 미채택", message: "없음" });
+    const a = render(<ForwardComparisonCard />);
+    await screen.findByText(/공개 확인된 예측 기록이 아직 없습니다 —/);
+    expect(a.container.querySelector('[data-role="actual-summary"]')).toBeNull();
+    a.unmount();
+    fetchForwardComparison.mockResolvedValueOnce({ status: "READ_FAILED", label: "연구용 · 운영 미채택", message: "깨짐" });
+    const b = render(<ForwardComparisonCard />);
+    await screen.findByText(/기록을 읽지 못했습니다\(READ_FAILED\)/);
+    expect(b.container.querySelector('[data-role="actual-summary"]')).toBeNull();
+  });
+
+  it("복사문은 기존 표시 계약 그대로 — 머리말 집계를 넣지 않음(판정 Q4)", async () => {
+    const data = day("2026-10-22", times(24, MATURED(-1.5)));
+    fetchForwardComparison.mockResolvedValueOnce(data);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<ForwardComparisonCard />);
+    fireEvent.click(await screen.findByRole("button", { name: "T00 상세" }));
+    fireEvent.click(screen.getByRole("button", { name: "복사" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    const copied = writeText.mock.calls[0][0] as string;
+    expect(copied).toBe(copyText(data, data.rows![0]));
+    expect(copied).not.toContain("24/24종 확인");
   });
 });
