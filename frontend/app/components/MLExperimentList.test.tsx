@@ -1,6 +1,7 @@
 // POC7-08(PLAN V1 §3-3 · 판정 M8 ~ M11 · 목업 V1 C) — 「이전 자료·실험」 '마감한 실험' 목록.
 // POC7-09(RESULT 판정 2026-12-02 §3 · M13) — POC7-09 승인 문구 행.
-// POC7-10(RESULT 판정 2026-12-04 §3 · M14) — 첫 행 = POC7-10 승인 문구 · 둘째 POC7-09 · 셋째 POC7-07(그대로).
+// POC7-10(RESULT 판정 2026-12-04 §3 · M14) — POC7-10 승인 문구 행.
+// POC7-11(RESULT 판정 2026-12-05 §3) — 첫 행 = POC7-11 승인 문구 · 둘째 POC7-10 · 셋째 POC7-09 · 넷째 POC7-07(그대로).
 // 행마다 제목 · 주제 · 미채택 이유가 바로 보임 · [자세히]에 평가 기간 · 수치 · 결과 위치 · 실행 식별값.
 // 경로 · 실행 식별값은 접힘 안에만(쉬운 화면 글).
 import { describe, it, expect } from "vitest";
@@ -8,20 +9,76 @@ import { render, screen, within } from "@testing-library/react";
 import MLExperimentList, { EXPERIMENTS } from "./MLExperimentList";
 
 describe("MLExperimentList", () => {
-  it("행 순서 = 최근 마감부터(POC7-10 → POC7-09 → POC7-07)", () => {
+  it("행 순서 = 최근 마감부터(POC7-11 → POC7-10 → POC7-09 → POC7-07)", () => {
     render(<MLExperimentList />);
     expect(screen.getByRole("heading", { level: 2, name: "마감한 실험" })).toBeInTheDocument();
     const items = screen.getAllByTestId("mx-item");
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(4);
     expect(items).toHaveLength(EXPERIMENTS.length);
-    expect(items[0].textContent).toContain("급락 후 단계적 재진입 검증(POC7-10)");
-    expect(items[1].textContent).toContain("주간 ETF 후보의 변동성 반영(POC7-09)");
-    expect(items[2].textContent).toContain("POC7-07 주간 ETF 선별 가중치 재선택");
+    expect(items[0].textContent).toContain("급락 신호 비중 조절과 고정 비중 비교(POC7-11)");
+    expect(items[1].textContent).toContain("급락 후 단계적 재진입 검증(POC7-10)");
+    expect(items[2].textContent).toContain("주간 ETF 후보의 변동성 반영(POC7-09)");
+    expect(items[3].textContent).toContain("POC7-07 주간 ETF 선별 가중치 재선택");
   });
 
-  it("첫 행 POC7-10 — 판정서 §3 승인 문구(제목 · 주제 · 결론 및 반영)", () => {
+  it("첫 행 POC7-11 — 판정서 §3 승인 문구(제목 · 주제 · 결론 및 반영)", () => {
     render(<MLExperimentList />);
     const first = screen.getAllByTestId("mx-item")[0];
+    expect(first.textContent).toContain("급락 신호 비중 조절과 고정 비중 비교(POC7-11)");
+    expect(first.textContent).toContain("2026-12-05 마감");
+    expect(first.textContent).toContain(
+      "KODEX 200의 비중을 급락과 회복에 맞춰 바꾸면, 월초에 같은 목표 비중으로 되돌리는 방식보다 수익을 크게 내주지 않으면서 낙폭을 줄일 수 있는가",
+    );
+    const adopt = within(first).getByTestId("mx-adopt");
+    expect(adopt.querySelector(".ml-readiness-badge")!.textContent).toBe("미채택");
+    expect(adopt.textContent).toContain("회고 설명 · 운영 미채택.");
+    const lines = Array.from(adopt.querySelectorAll(":scope > div")).map((d) => d.textContent);
+    expect(lines).toEqual([
+      "20bp에서 고정 비중 대비 최대낙폭 개선 +7.16%p, 연복리 차이 +0.60%p였다.",
+      "실제 평균 ETF 비중 차이 5.17%p가 한도를 넘었고, 40bp에서는 계속 보유 대비 연복리 차이 −1.63%p가 하한에 미달했다.",
+    ]);
+  });
+
+  it("첫 행 자세히 — 판정 · 평가 기간 · 상세 근거 · 규칙 · 가격 · 수치 표(판정서 §2) · 결과서 · 판정서 · 실행 기록", () => {
+    render(<MLExperimentList />);
+    const d = screen.getAllByTestId("mx-item")[0].querySelector("details")!;
+    expect(d.querySelector("summary")!.textContent).toBe("자세히 · POC7-11 결과 근거");
+    const t = d.textContent!;
+    for (const want of [
+      "2026-12-05 RESULT PASS",
+      "회고 설명",
+      "운영에 쓰지 않음",
+      "2021-01-04 ~ 2026-09-21(이미 본 기간을 다시 비교)",
+      "2021-01-04~2026-09-21 회고 비교. 결과서 §8 공식 결과·§9 자료·§15 검증자 판정.",
+      "세 계좌의 최대낙폭은 모두 같은 2026-06-22~07-30 하락에서 났다.",
+      "봉인 KRX 기준가 연결 가격 모의 · 분배금 현금흐름 별도 계상 없음",
+      "docs/ai_result/POC7/POC7_11_DRAWDOWN_TIMING_VS_FIXED_ALLOCATION_RESULT.md",
+      "docs/ai_design/POC7/POC7_11_DRAWDOWN_TIMING_VS_FIXED_ALLOCATION_RESULT_DECISION_2026-12-05.md",
+      "state/ml/research/poc7_11/(맥북에만 있음)",
+      "공식 실행 20261205T023608Z_7c7ec7c2",
+      "잠금 20261205T023527Z_824b0a4a",
+      "최종 검산 20261205T023656Z_6556f2f5",
+    ]) {
+      expect(t).toContain(want);
+    }
+    const head = Array.from(d.querySelectorAll("thead th")).map((c) => c.textContent);
+    expect(head).toEqual(["사전 기준", "공식 결과", "판정"]);
+    const rows = Array.from(d.querySelectorAll("tbody tr")).map((r) =>
+      Array.from(r.querySelectorAll("td")).map((c) => c.textContent),
+    );
+    expect(rows).toEqual([
+      ["20bp 고정 비중 대비 최대낙폭 개선 +3.00%p 이상", "+7.16%p", "충족"],
+      ["20bp 고정 비중 대비 연복리 차이 −0.50%p 이상", "+0.60%p", "충족"],
+      ["20bp 계속 보유 대비 연복리 차이 −1.50%p 이상", "−1.10%p", "충족"],
+      ["20bp 계속 보유 대비 최대낙폭 개선 0%p 초과", "+10.54%p", "충족"],
+      ["20bp 고정 비중과의 실제 평균 ETF 비중 차이 5.00%p 이하", "5.17%p", "미달"],
+      ["40bp 계속 보유 대비 연복리 차이 −1.50%p 이상", "−1.63%p", "미달"],
+    ]);
+  });
+
+  it("둘째 행 POC7-10 — 판정서 §3 승인 문구(제목 · 주제 · 결론 및 반영) 그대로", () => {
+    render(<MLExperimentList />);
+    const first = screen.getAllByTestId("mx-item")[1];
     expect(first.textContent).toContain("급락 후 단계적 재진입 검증(POC7-10)");
     expect(first.textContent).toContain("2026-12-04 마감");
     expect(first.textContent).toContain(
@@ -37,9 +94,9 @@ describe("MLExperimentList", () => {
     ]);
   });
 
-  it("첫 행 자세히 — 판정 · 평가 기간 · 상세 근거 · 규칙 · 가격 · 수치 표(판정서 §2) · 결과서 · 판정서 · 실행 기록", () => {
+  it("둘째 행 자세히 — POC7-10 판정 · 평가 기간 · 상세 근거 · 규칙 · 수치 표 · 실행 기록 그대로", () => {
     render(<MLExperimentList />);
-    const d = screen.getAllByTestId("mx-item")[0].querySelector("details")!;
+    const d = screen.getAllByTestId("mx-item")[1].querySelector("details")!;
     expect(d.querySelector("summary")!.textContent).toBe("자세히 · POC7-10 결과 근거");
     const t = d.textContent!;
     for (const want of [
@@ -71,9 +128,9 @@ describe("MLExperimentList", () => {
     ]);
   });
 
-  it("둘째 행 POC7-09 — 판정서 §3 승인 문구 그대로", () => {
+  it("셋째 행 POC7-09 — 판정서 §3 승인 문구 그대로", () => {
     render(<MLExperimentList />);
-    const second = screen.getAllByTestId("mx-item")[1];
+    const second = screen.getAllByTestId("mx-item")[2];
     expect(second.textContent).toContain("주간 ETF 후보의 변동성 반영(POC7-09)");
     expect(second.textContent).toContain("2026-12-02 마감");
     expect(second.textContent).toContain(
@@ -88,9 +145,9 @@ describe("MLExperimentList", () => {
     ]);
   });
 
-  it("둘째 행 자세히 — POC7-09 판정 · 기준 · 수치 표 · 결과서 · 판정서 · 실행 기록 그대로", () => {
+  it("셋째 행 자세히 — POC7-09 판정 · 기준 · 수치 표 · 결과서 · 판정서 · 실행 기록 그대로", () => {
     render(<MLExperimentList />);
-    const d = screen.getAllByTestId("mx-item")[1].querySelector("details")!;
+    const d = screen.getAllByTestId("mx-item")[2].querySelector("details")!;
     expect(d.querySelector("summary")!.textContent).toBe("자세히 · POC7-09 결과 근거");
     const t = d.textContent!;
     for (const want of [
@@ -116,9 +173,9 @@ describe("MLExperimentList", () => {
     ]);
   });
 
-  it("셋째 행 POC7-07 — 제목 · 주제 · 운영 반영 · 자세히 그대로", () => {
+  it("넷째 행 POC7-07 — 제목 · 주제 · 운영 반영 · 자세히 그대로", () => {
     render(<MLExperimentList />);
-    const third = screen.getAllByTestId("mx-item")[2];
+    const third = screen.getAllByTestId("mx-item")[3];
     expect(third.textContent).toContain("POC7-07 주간 ETF 선별 가중치 재선택");
     expect(third.textContent).toContain("2026-12-01 마감");
     expect(third.textContent).toContain(
@@ -149,6 +206,7 @@ describe("MLExperimentList", () => {
     const outside = container.cloneNode(true) as HTMLElement;
     outside.querySelectorAll("details").forEach((d) => d.remove());
     const text = outside.textContent!;
+    expect(text).toContain("급락 신호 비중 조절과 고정 비중 비교(POC7-11)");
     expect(text).toContain("급락 후 단계적 재진입 검증(POC7-10)");
     expect(text).toContain("주간 ETF 후보의 변동성 반영(POC7-09)");
     expect(text).toContain("POC7-07 주간 ETF 선별 가중치 재선택");
@@ -159,6 +217,7 @@ describe("MLExperimentList", () => {
       "20261202T",
       "20261203T",
       "20261204T",
+      "20261205T",
       "RESULT PASS",
       "봉인",
     ]) {

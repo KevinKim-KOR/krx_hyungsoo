@@ -5,7 +5,7 @@
 ## POC7 — 판단 품질 연구 (PC 연구 · 연구 중 운영 기능 동결)
 
 ```text
-상태     = POC6 종료(POC6-35 AC3 PASS · CLOSED 2026-11-23) / POC7-01 CLOSED(2026-11-22 · 커밋 c32f13a5 · push · 판정 C · 운영 미채택) / POC7-02 CLOSED(2026-11-24 · 설계자 RESULT 확정 · AC4 품질 미달 · 운영 미채택) / POC7-03 CLOSED(2026-11-24 · 검증자 r4 VERIFIED · 설계자 RESULT PARTIAL · AC3 미달 · AC4 실사용 효용 미확인 · 운영 미채택 · 다음 = 관심 ETF 한 건 판단 근거 재설계) / POC7-04 종료(2026-11-27 · bbf5349f) / POC7-05 종료(2026-11-30 · 870132fe · RESULT PASS · 운영 미채택) / POC7-06 종료(2026-11-30 · a0e29291 · 0ef4bb71 · RESULT 재판정 V2 PASS · AC1 ~ AC3 충족) / POC7-07 검증자 r1 REJECTED(2026-12-01 · 공식 수치 재현) → 개발자 r1 정정(F1~F3 · 결과서 §15 · 새 검산 MATCH) → 검증자 r2 REJECTED(F4·F5 · 결과서 §16 · 공식 수치 재현) → 개발자 r2 정정(결과서 §17 · 새 검산 MATCH) → 검증자 r3 REJECTED(F6·F7 · 결과서 §18 · F4·F5 확인 · 공식 수치 재현) → 개발자 r3 정정(결과서 §19 · 새 대조 MATCH) → 검증자 r4 REJECTED(F8·F9 · 결과서 §20 · 정상 AC1 31,509칸 일치) → 개발자 r4 정정(결과서 §21 · 새 검산 · 대조 MATCH) → 검증자 r5 REJECTED(F10·F11 · 결과서 §22 · F8·F9 확인 · 공식 수치 재현) → 개발자 r5 정정(결과서 §23 · 새 대조 MATCH) → 검증자 r6 REJECTED(F12·F13 · 결과서 §24 · 정상 AC1 31,515칸 일치) → 개발자 r6 정정(결과서 §25 · 새 검산 · 대조 MATCH) → 검증자 r7 VERIFIED(결과서 §26) → 설계자 RESULT PASS(2026-12-01 · 추가 효용 미관측 · 운영 미채택) · 최종 전체 회귀 8,283 passed · 종료(2026-12-01 · 0f1ebcc4 · 0339087e · push) / POC7-08 종료(2026-12-02 · 435c362a · push · RESULT PASS · AC1 ~ AC3 충족 · 8770 종료 · 최종 회귀 8,341 passed · 1 failed = 기존 POC5-01B 간헐 실패 수용) / POC7-09 종료(2026-12-03 · RESULT PASS · 운영 미채택 · 검증자 r3 VERIFIED · M13 「이전 자료·실험」 첫 행 · 형수님 실화면 확인 · 최종 회귀 8,562 passed · 8b03f6ce · push) / POC7-10 종료(2026-12-04 · RESULT PASS · 추가 효용 미관측 · 운영 미채택 · 검증자 r3 VERIFIED · M14 「이전 자료·실험」 첫 행 · 최종 회귀 8,728 passed · 커밋 · push)
+상태     = POC6 종료(POC6-35 AC3 PASS · CLOSED 2026-11-23) / POC7-01 CLOSED(2026-11-22 · 커밋 c32f13a5 · push · 판정 C · 운영 미채택) / POC7-02 CLOSED(2026-11-24 · 설계자 RESULT 확정 · AC4 품질 미달 · 운영 미채택) / POC7-03 CLOSED(2026-11-24 · 검증자 r4 VERIFIED · 설계자 RESULT PARTIAL · AC3 미달 · AC4 실사용 효용 미확인 · 운영 미채택 · 다음 = 관심 ETF 한 건 판단 근거 재설계) / POC7-04 종료(2026-11-27 · bbf5349f) / POC7-05 종료(2026-11-30 · 870132fe · RESULT PASS · 운영 미채택) / POC7-06 종료(2026-11-30 · a0e29291 · 0ef4bb71 · RESULT 재판정 V2 PASS · AC1 ~ AC3 충족) / POC7-07 검증자 r1 REJECTED(2026-12-01 · 공식 수치 재현) → 개발자 r1 정정(F1~F3 · 결과서 §15 · 새 검산 MATCH) → 검증자 r2 REJECTED(F4·F5 · 결과서 §16 · 공식 수치 재현) → 개발자 r2 정정(결과서 §17 · 새 검산 MATCH) → 검증자 r3 REJECTED(F6·F7 · 결과서 §18 · F4·F5 확인 · 공식 수치 재현) → 개발자 r3 정정(결과서 §19 · 새 대조 MATCH) → 검증자 r4 REJECTED(F8·F9 · 결과서 §20 · 정상 AC1 31,509칸 일치) → 개발자 r4 정정(결과서 §21 · 새 검산 · 대조 MATCH) → 검증자 r5 REJECTED(F10·F11 · 결과서 §22 · F8·F9 확인 · 공식 수치 재현) → 개발자 r5 정정(결과서 §23 · 새 대조 MATCH) → 검증자 r6 REJECTED(F12·F13 · 결과서 §24 · 정상 AC1 31,515칸 일치) → 개발자 r6 정정(결과서 §25 · 새 검산 · 대조 MATCH) → 검증자 r7 VERIFIED(결과서 §26) → 설계자 RESULT PASS(2026-12-01 · 추가 효용 미관측 · 운영 미채택) · 최종 전체 회귀 8,283 passed · 종료(2026-12-01 · 0f1ebcc4 · 0339087e · push) / POC7-08 종료(2026-12-02 · 435c362a · push · RESULT PASS · AC1 ~ AC3 충족 · 8770 종료 · 최종 회귀 8,341 passed · 1 failed = 기존 POC5-01B 간헐 실패 수용) / POC7-09 종료(2026-12-03 · RESULT PASS · 운영 미채택 · 검증자 r3 VERIFIED · M13 「이전 자료·실험」 첫 행 · 형수님 실화면 확인 · 최종 회귀 8,562 passed · 8b03f6ce · push) / POC7-10 종료(2026-12-04 · RESULT PASS · 추가 효용 미관측 · 운영 미채택 · 검증자 r3 VERIFIED · M14 「이전 자료·실험」 첫 행 · 최종 회귀 8,728 passed · 커밋 808caaa7 · push) / POC7-11 종료(2026-12-05 · RESULT PASS · 회고 설명 · 운영 미채택 · 검증자 r1 VERIFIED · 「이전 자료·실험」 첫 행 · 최종 회귀 8,851 passed · 커밋 · push)
 총괄 설계 = docs/ai_design/POC7/POC7_MASTER_DESIGN_V1_2026-11-20.md(총괄 설계자 V1 · 2026-11-20 · 원문 보관 · 설계자 보관 · STATE 기록 수용 · 원본과 바이트 단위 일치 확인 2026-11-21)
            머리 PREDECESSOR · §7 의 'POC6-35 종료 선행' 문구는 POC7-01 PLAN 판정 §1 로 대체(설계서 머리에 개발자 기록 한 줄)
 POC7-01  주간 ETF 신규 후보의 즉시 참여와 한 주 보류 비교 = PLAN PASS(설계자 2026-11-22) · 형수님 착수 지시(2026-11-22) → PC 연구 구현 · 시험 · 공식 실행 1회
@@ -475,7 +475,29 @@ POC7-10  급락 후 단계적 재진입 검증 = 설계 V1 수신(2026-12-03 · 
               · frontend/app/components/MLExperimentList.tsx · 3000 직접 캡처 확인(1440 · 420) · 검산 기록 5건 보존(형수님 2026-12-04)
          → 최종 전체 회귀(2026-12-04 10:58 ~ 11:38 · 결과서 §22-4) = 8,728 passed · 2 skipped · 실패 0 · 프런트 2,368 passed
               · 프런트 첫 회 4건 시간 초과(이름 확인 Poc631Step3 한 건) → 다시 실행 전부 통과
-         → 형수님 커밋 · push 승인(2026-12-04) → 커밋 · push · POC7-10 종료
+         → 형수님 커밋 · push 승인(2026-12-04) → 커밋 808caaa7 · push · POC7-10 종료
+POC7-11  급락 신호 비중 조절과 고정 비중 비교 = 설계 V1 수신(2026-12-04 · docs/ai_design/POC7/POC7_11_DRAWDOWN_TIMING_VS_FIXED_ALLOCATION_DESIGN_V1_2026-12-04.md · 원문 보관)
+         질문 = 신호로 KODEX 200 비중을 움직이면 준비 구간에서 정한 고정 비중보다 수익을 크게 내주지 않고 계좌 낙폭을 줄이는가(계속 보유 · 고정 비중 · 신호 대응 세 경로 · 확인 구간 2021 ~ 2026-09-21)
+         → 준비 구간(2020년까지)만으로 사전 조사(확인 구간 = 자료 칸 · 달력만 · 성과 · 노출 · 신호 계산 안 함)
+              · 연속 규칙 재생 = 사례 5건 · 체결 17회 · 60거래일 뒤 복귀 3건 · 2020년 끝 100%(첫 시가 거래 없음) · 두 구간 결측 0
+              · 고정 목표 비중 91.2156%(0.9121560091352707 · 0 · 20 · 40bp 같음)
+         → PLAN V1 = docs/ai_plan/POC7/POC7_11_DRAWDOWN_TIMING_VS_FIXED_ALLOCATION_PLAN_V1.md(제출 전 독립 검토 1회 반영 · 질문 M1 ~ M11)
+              · 기준값 제안 T1 고정 대비 낙폭 개선 ≥ +3.00%p · T2 고정 대비 연복리 ≥ −0.50%p · T3 보유 대비 연복리 ≥ −1.50%p · T4 보유 대비 낙폭 개선 > 0 · T5 노출 차이 ≤ 5.00%p
+         → 설계자 PLAN 판정 '보완 후 구현 승인'(2026-12-04 · docs/ai_design/POC7/POC7_11_DRAWDOWN_TIMING_VS_FIXED_ALLOCATION_PLAN_DECISION_2026-12-04.md · 원문 보관)
+              · M1 (a1) · M4 수치 전부 수용(T3 고정 −1.50%p) · M9 완결 사례 ≥ 1 · M10 절댓값 · M11 참고 · §4-1 사례 중 방어 사건 날 복귀 보류 · §4-4 91.2156% = 표시값
+         → PLAN V1 확정 반영 · 구현(app/drawdown_allocation/* · scripts/run_drawdown_allocation.py · 기존 코드 수정 0) · 시험 123 · 변이 29 검출
+         → 공식 실행 전 반박 검토 1회(퇴화 체결 거래 여부 · T4 부동소수 · M9 첫 시가 무효화 · 승계 표기 · 비트 대조 · 하루 구간 · 시험 공백 → 반영)
+         → count 20261205T023401Z_213e828e(= protocol.EXPECTED · 고정 비중 0.9121560091352707 재현) → 잠금 20261205T023527Z_824b0a4a → 실행 20261205T023608Z_7c7ec7c2
+              → verify.ANCHORS 등록 → 독립 검산 MATCH 20261205T023656Z_6556f2f5(29,987칸 · 참고 칸 0)
+         결과(20bp · 회고) = 회고 설명: 신호 − 고정 연복리 +0.60%p · 낙폭 개선 +7.16%p · 신호 − 보유 −1.10%p · +10.54%p(T1 ~ T4 충족)
+              · T5 노출 차이 5.17%p > 5.00%p · 40bp 보유 대비 연복리 −1.63%p < −1.50%p · 세 계좌 최대낙폭 = 2026-06-22 → 07-30 한 구간 · 완결 사례 11
+         결과서 = docs/ai_result/POC7/POC7_11_DRAWDOWN_TIMING_VS_FIXED_ALLOCATION_RESULT.md → 검증자 r1 VERIFIED(§15 · 사본 검산 두 조건 모두 29,987칸 MATCH · POC7-11 시험 123 · 관련 POC7-10 시험 166)
+         → 설계자 RESULT PASS(2026-12-05 · docs/ai_design/POC7/POC7_11_DRAWDOWN_TIMING_VS_FIXED_ALLOCATION_RESULT_DECISION_2026-12-05.md · 원문 보관):
+              회고 설명 · 운영 미채택 · 노출 차이 5.17%p 로 낙폭 개선 전체를 매매 시점 효과로 해석하기 어려움 · 반복 가능한 이점은 전향 근거 필요 · 목록 한 행 승인 문구(판정서 §3)
+         → 목록 반영(결과서 §16-2): 「ML 연구 → 이전 자료·실험」 '마감한 실험' 첫 행 = 급락 신호 비중 조절과 고정 비중 비교(POC7-11) · 둘째 POC7-10 · 셋째 POC7-09 · 넷째 POC7-07
+              · frontend/app/components/MLExperimentList.tsx · 3000 직접 캡처 확인(1440 · 420)
+         → 최종 전체 회귀(2026-12-05 13:05 ~ 13:47 · 결과서 §16-3) = 8,851 passed · 2 skipped · 실패 0 · 프런트 2,370 passed · tsc · lint 통과
+         → 형수님 커밋 · push 승인(2026-12-05) → 커밋 · push · POC7-11 종료
 방향 의견 = docs/ai_design/POC7/POC7_DIRECTION_OPINIONS_LOG.md(의견 1 = 총괄 설계자 앞선 답변 · 개발자 사실 대조 · 질문 7 · 처리 = 총괄 설계 V1)
 문서 정리 = docs/handoff 최상위 문서 34개를 POC2 ~ POC6 · OPS(운영 절차) 하위 폴더로 이동(2026-11-24 · 형수님 요청 · git mv · 문서 · 스크립트 74곳 경로 글자 일괄 수정 · 옛 경로 0곳) · 최상위에는 형수님 총괄 인계서 · 개발자 인계 양식만 남김(총괄 인계서는 2026-12-02 형수님 요청으로 삭제)
 ML_OPERATION_PROMOTION = NOT_APPROVED · CURRENT_DEPLOYABLE_ML_MODEL = none · ASSUMPTIONS Q6 OPEN 유지
