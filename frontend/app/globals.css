@@ -4715,3 +4715,38 @@ details.wrs-fold { min-width: 0; }
   .mx-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .mx-head { display: none; }
 }
+
+/* POC7-17(설계 V2 §4 · PLAN V2 §0 · 목업 V2) — 「사팔 모의 점검」. 결론 → 네 칸 → 다음 가격 → 단계표 → 접힘 표.
+   한국어 낱말은 꺾지 않는다(keep-all) · 표 숫자는 한 줄(좁은 폭에서는 표 안 가로 넘김). */
+.gp-root { word-break: keep-all; overflow-wrap: anywhere; }
+.gp-result { display: grid; gap: 12px; min-width: 0; }
+.gp-card { display: grid; gap: 8px; min-width: 0; }
+.gp-card > p { margin: 0; }
+details.gp-card:not([open]) { gap: 0; }
+.gp-conclusion { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.45; text-wrap: balance; }
+.gp-line { margin: 0; font-size: 15px; }
+.gp-h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.gp-sub { font-size: 14px; font-weight: 600; color: var(--muted); }
+.gp-tags { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.gp-tag { display: inline-block; font-size: 13px; padding: 1px 10px; border-radius: 999px; background: #eef2f7; color: #33415a; max-width: 100%; }
+.gp-tag-mock { background: #e8eefb; color: #24427a; font-weight: 600; }
+.gp-tag-warn { background: #fdeedd; color: #8a4b00; }
+.gp-cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 10px; }
+.gp-cell { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; min-width: 0; }
+.gp-k { font-size: 13px; color: var(--muted); }
+.gp-v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gp-s { font-size: 13px; color: var(--muted); }
+.gp-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+.gp-plan-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.gp-tw { overflow-x: auto; min-width: 0; }
+.gp-table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.gp-table th, .gp-table td { border-bottom: 1px solid var(--border-soft); padding: 6px 8px; text-align: left; white-space: nowrap; overflow-wrap: normal; }
+.gp-table th { color: var(--muted); font-weight: 600; }
+.gp-table .n { text-align: right; }
+.gp-table td.gp-wrap { white-space: normal; min-width: 12em; }
+.gp-table tr.gp-total td { font-weight: 700; border-top: 1px solid var(--border); }
+.gp-card details > summary, details.gp-card > summary { cursor: pointer; font-weight: 600; }
+.gp-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 10px 14px; }
+.gp-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.gp-form input { min-height: 40px; border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 15px; color: var(--fg); background: #fff; min-width: 0; }
+.gp-evidence { border-color: #fdba74; }

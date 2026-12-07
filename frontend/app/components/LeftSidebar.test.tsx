@@ -21,6 +21,7 @@
 // - 2026-11-17 POC6-32 V2(PLAN 판정 V2 Q1 (a) · PLAN §2 S1 · S4 · §9 I-4): 「오늘 확인」에 「주간 ETF 점검」(weekly_etf_check) 추가 ·
 //   「보유와 후보 비교」(holding_candidate_compare) · 「ETF 구성종목」(etf_exposure)은 메뉴에서 뺀 상세 화면(key 는 그대로) →
 //   메뉴 key 16개(정확히 1번) · 상세 key 2개(0번). 상세가 열린 동안 강조 = 넘겨받은 화면의 메뉴(상세 key 그대로면 「주간 ETF 점검」).
+// - 2026-12-07 POC7-17(형수님 지시 · PLAN V2 §1): 「주간 ETF 점검」 바로 아래 「사팔 모의 점검」(grid_paper) → 메뉴 key 16→17.
 // - 2026-11-19 POC6-34(PLAN 판정 Q7 · PLAN N1 · N2 · I-27): `data_status` 이름 「데이터 상태」 → 「ETF NAV·괴리율 조회」 ·
 //   힌트 '전체 ETF · 수집 상태 · 큰 괴리 찾기'(key · 자리 그대로).
 // - 2026-11-19 형수님 직접 지시(메뉴 순서 · 단계 · key · 이름 · 힌트 그대로): 그룹 5 → 7 = 오늘 확인 → ETF보유 및 후보 선정 →
@@ -41,10 +42,11 @@ import LeftSidebar, {
   type MenuKey,
 } from "./LeftSidebar";
 
-// 메뉴에 정확히 1번 나오는 key(16개).
+// 메뉴에 정확히 1번 나오는 key(17개).
 const ALL_KEYS: MenuKey[] = [
   "today_check",
   "weekly_etf_check",
+  "grid_paper",
   "workbench",
   "workbench_holdings",
   "etf_sector",
@@ -111,11 +113,11 @@ describe("LeftSidebar 그룹 구조 (POC3-03 · POC3-07 · 2026-11-19 7그룹)",
     expect(container.querySelector(".sidebar-submenu")).toBeNull();
   });
 
-  it("AC-2: 메뉴 key 16개가 그룹에 정확히 1회씩 귀속(폴더 하위 포함 · 중복·누락·신규 0) · 상세 key 2개는 메뉴에 0번(POC6-32 V2)", () => {
+  it("AC-2: 메뉴 key 17개가 그룹에 정확히 1회씩 귀속(폴더 하위 포함 · 중복·누락·신규 0) · 상세 key 2개는 메뉴에 0번(POC6-32 V2)", () => {
     const keys = MENU_GROUPS.flatMap((g) => groupMenuItems(g).map((i) => i.key));
     expect(keys.sort()).toEqual([...ALL_KEYS].sort());
-    expect(new Set(keys).size).toBe(16);
-    expect(keys.length).toBe(16);
+    expect(new Set(keys).size).toBe(17);
+    expect(keys.length).toBe(17);
     expect(MENU_ITEMS.map((i) => i.key).sort()).toEqual([...ALL_KEYS].sort());
     expect([...DETAIL_KEYS].sort()).toEqual([...DETAIL].sort());
     for (const key of DETAIL) expect(keys).not.toContain(key);
@@ -455,6 +457,7 @@ describe("POC6-32 V2 「주간 ETF 점검」 · 상세 화면", () => {
     expect(groupMenuItems(today).map((i) => [i.key, i.label])).toEqual([
       ["today_check", "오늘의 투자 점검"],
       ["weekly_etf_check", "주간 ETF 점검"],
+      ["grid_paper", "사팔 모의 점검"],
     ]);
     const weekly = MENU_ITEMS.find((i) => i.key === "weekly_etf_check")!;
     expect(weekly.hint).toBeTruthy();

@@ -1,0 +1,4311 @@
+{
+ "state": {
+  "now": "2026-12-07T16:00:00+09:00",
+  "bundle_running": false,
+  "batch": "2026-12-05T05:41:58Z",
+  "batch_kst": "2026-12-05T14:41:58+09:00",
+  "latest": {
+   "day": "2026-12-04",
+   "open": 88755.0,
+   "high": 89940.0,
+   "low": 82170.0,
+   "close": 82330.0,
+   "fetched_at": "2026-12-05T14:41:58+09:00",
+   "raw": true
+  },
+  "next_open": {
+   "day": "2026-12-08",
+   "at": "2026-12-08T09:00:00+09:00"
+  },
+  "defaults": {
+   "base_price": 82330,
+   "base_date": "2026-12-04",
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": null
+  },
+  "cases": [
+   {
+    "id": "c1",
+    "title": "설계 사례 1 · 11/20 기준 2단계",
+    "base_date": "2026-11-20",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-11-24"
+   },
+   {
+    "id": "c2",
+    "title": "설계 사례 2 · 12/3 기준 2단계",
+    "base_date": "2026-12-03",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-12-04"
+   },
+   {
+    "id": "c3",
+    "title": "10/29 기준 10단계",
+    "base_date": "2026-10-29",
+    "levels": 10,
+    "budget": 10000000,
+    "end": "2026-12-04"
+   }
+  ],
+  "plans": [],
+  "bad_plans": [],
+  "evidence": {
+   "records": 1,
+   "bad": [],
+   "basis_note": null,
+   "ex_through": "2026-12-04",
+   "needed": [],
+   "max_rows": 200
+  }
+ },
+ "plan": {
+  "plan": {
+   "base_price": 82330,
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": 10000000,
+   "per_level": 1000000.0,
+   "need_total": 9646629.75,
+   "lines": [
+    {
+     "k": 1,
+     "buy": 80680,
+     "sell": 82330,
+     "qty": 12,
+     "need": 970096.32
+    },
+    {
+     "k": 2,
+     "buy": 79035,
+     "sell": 80680,
+     "qty": 12,
+     "need": 950316.84
+    },
+    {
+     "k": 3,
+     "buy": 77390,
+     "sell": 79035,
+     "qty": 12,
+     "need": 930537.36
+    },
+    {
+     "k": 4,
+     "buy": 75740,
+     "sell": 77390,
+     "qty": 13,
+     "need": 986589.24
+    },
+    {
+     "k": 5,
+     "buy": 74095,
+     "sell": 75740,
+     "qty": 13,
+     "need": 965161.47
+    },
+    {
+     "k": 6,
+     "buy": 72450,
+     "sell": 74095,
+     "qty": 13,
+     "need": 943733.7
+    },
+    {
+     "k": 7,
+     "buy": 70800,
+     "sell": 72450,
+     "qty": 14,
+     "need": 993182.4
+    },
+    {
+     "k": 8,
+     "buy": 69155,
+     "sell": 70800,
+     "qty": 14,
+     "need": 970106.34
+    },
+    {
+     "k": 9,
+     "buy": 67510,
+     "sell": 69155,
+     "qty": 14,
+     "need": 947030.28
+    },
+    {
+     "k": 10,
+     "buy": 65860,
+     "sell": 67510,
+     "qty": 15,
+     "need": 989875.8
+    }
+   ]
+  },
+  "latest": {
+   "day": "2026-12-04",
+   "open": 88755.0,
+   "high": 89940.0,
+   "low": 82170.0,
+   "close": 82330.0,
+   "fetched_at": "2026-12-05T14:41:58+09:00",
+   "raw": true
+  },
+  "batch": "2026-12-05T05:41:58Z",
+  "next_open": {
+   "day": "2026-12-08",
+   "at": "2026-12-08T09:00:00+09:00"
+  },
+  "base_kind": "확정 종가"
+ },
+ "c1": {
+  "kind": "case",
+  "title": "설계 사례 1 · 11/20 기준 2단계",
+  "case": "c1",
+  "data": {
+   "label": "검산용 고정값(가격 근거 기록)",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "base": {
+   "date": "2026-11-20",
+   "price": 76210,
+   "kind": "확정 종가",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "window": {
+   "start_day": "2026-11-23",
+   "start_open_at": "2026-11-23T09:00:00+09:00",
+   "end": "2026-11-24",
+   "last_day": "2026-11-24"
+  },
+  "batch": "2026-12-05T05:41:58Z",
+  "basis": "일봉 모의",
+  "plan": {
+   "base_price": 76210,
+   "step_pct": "2.0",
+   "levels": 2,
+   "budget": 2000000,
+   "per_level": 1000000.0,
+   "need_total": 1925828.97,
+   "lines": [
+    {
+     "k": 1,
+     "buy": 74685,
+     "sell": 76210,
+     "qty": 13,
+     "need": 972846.81
+    },
+    {
+     "k": 2,
+     "buy": 73160,
+     "sell": 74685,
+     "qty": 13,
+     "need": 952982.16
+    }
+   ]
+  },
+  "stop": {
+   "kind": "end",
+   "day": "2026-11-24",
+   "reason": "끝 날짜까지 평가",
+   "needed": []
+  },
+  "status": "all_sold",
+  "summary": {
+   "realized": 124153.12,
+   "unrealized": 0.0,
+   "total": 124153.12,
+   "cash": 2124153.12,
+   "held": 0,
+   "empty": 2,
+   "sells": 2,
+   "need_empty": 1925828.97,
+   "limit": false,
+   "close": 78660.0,
+   "hold": {
+    "day": "2026-11-23",
+    "px": 74200.0,
+    "qty": 26,
+    "total": 108011.28
+   }
+  },
+  "tranches": [
+   {
+    "k": 1,
+    "buy": 74685,
+    "sell": 76210,
+    "qty": 13,
+    "need": 972846.81,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 55303.04,
+    "trips": 1,
+    "unrealized": null
+   },
+   {
+    "k": 2,
+    "buy": 73160,
+    "sell": 74685,
+    "qty": 13,
+    "need": 952982.16,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 68850.08,
+    "trips": 1,
+    "unrealized": null
+   }
+  ],
+  "fills": [
+   {
+    "day": "2026-11-23",
+    "k": 1,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 74685,
+    "px": 74200.0,
+    "qty": 13,
+    "amount": 966529.2,
+    "realized": null
+   },
+   {
+    "day": "2026-11-23",
+    "k": 2,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 73160,
+    "px": 73160.0,
+    "qty": 13,
+    "amount": 952982.16,
+    "realized": null
+   },
+   {
+    "day": "2026-11-24",
+    "k": 1,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 76210,
+    "px": 78760.0,
+    "qty": 13,
+    "amount": 1021832.24,
+    "realized": 55303.04
+   },
+   {
+    "day": "2026-11-24",
+    "k": 2,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 74685,
+    "px": 78760.0,
+    "qty": 13,
+    "amount": 1021832.24,
+    "realized": 68850.08
+   }
+  ],
+  "notes": [],
+  "unknown_count": 0,
+  "touch_count": 0,
+  "days": [
+   {
+    "day": "2026-11-23",
+    "open": 74200.0,
+    "high": 74620.0,
+    "low": 71710.0,
+    "close": 73770.0,
+    "held": 2,
+    "realized": 0.0,
+    "unrealized": -5327.4,
+    "total": -5327.4,
+    "hold_total": -18874.44,
+    "marks": []
+   },
+   {
+    "day": "2026-11-24",
+    "open": 78760.0,
+    "high": 79830.0,
+    "low": 77660.0,
+    "close": 78660.0,
+    "held": 0,
+    "realized": 124153.12,
+    "unrealized": 0.0,
+    "total": 124153.12,
+    "hold_total": 108011.28,
+    "marks": []
+   }
+  ],
+  "marks": {
+   "realized_plus_total_minus": [],
+   "full_then_down": []
+  },
+  "next": {
+   "observed": {
+    "day": "2026-11-24",
+    "close": 78660.0,
+    "fetched_at": "2026-12-05T14:41:58+09:00"
+   },
+   "sell": [],
+   "buy": [
+    {
+     "k": 1,
+     "price": 74685,
+     "above_close": false
+    },
+    {
+     "k": 2,
+     "price": 73160,
+     "above_close": false
+    }
+   ],
+   "next_open": {
+    "day": "2026-11-25",
+    "at": "2026-11-25T09:00:00+09:00"
+   }
+  },
+  "unknown_days": []
+ },
+ "c2": {
+  "kind": "case",
+  "title": "설계 사례 2 · 12/3 기준 2단계",
+  "case": "c2",
+  "data": {
+   "label": "검산용 고정값(가격 근거 기록)",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "base": {
+   "date": "2026-12-03",
+   "price": 86900,
+   "kind": "확정 종가",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "window": {
+   "start_day": "2026-12-04",
+   "start_open_at": "2026-12-04T09:00:00+09:00",
+   "end": "2026-12-04",
+   "last_day": "2026-12-04"
+  },
+  "batch": "2026-12-05T05:41:58Z",
+  "basis": "일봉 모의",
+  "plan": {
+   "base_price": 86900,
+   "step_pct": "2.0",
+   "levels": 2,
+   "budget": 2000000,
+   "per_level": 1000000.0,
+   "need_total": 1858088.76,
+   "lines": [
+    {
+     "k": 1,
+     "buy": 85160,
+     "sell": 86900,
+     "qty": 11,
+     "need": 938633.52
+    },
+    {
+     "k": 2,
+     "buy": 83420,
+     "sell": 85160,
+     "qty": 11,
+     "need": 919455.24
+    }
+   ]
+  },
+  "stop": {
+   "kind": "end",
+   "day": "2026-12-04",
+   "reason": "끝 날짜까지 평가",
+   "needed": []
+  },
+  "status": "limit",
+  "summary": {
+   "realized": 0.0,
+   "unrealized": -50451.28,
+   "total": -50451.28,
+   "cash": 141911.24,
+   "held": 2,
+   "empty": 0,
+   "sells": 0,
+   "need_empty": 0.0,
+   "limit": true,
+   "close": 82330.0,
+   "hold": {
+    "day": "2026-12-04",
+    "px": 88755.0,
+    "qty": 22,
+    "total": -148877.74
+   }
+  },
+  "tranches": [
+   {
+    "k": 1,
+    "buy": 85160,
+    "sell": 86900,
+    "qty": 11,
+    "need": 938633.52,
+    "held": true,
+    "bought_day": "2026-12-04",
+    "px": 85160.0,
+    "cost": 938633.52,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": -34814.78
+   },
+   {
+    "k": 2,
+    "buy": 83420,
+    "sell": 85160,
+    "qty": 11,
+    "need": 919455.24,
+    "held": true,
+    "bought_day": "2026-12-04",
+    "px": 83420.0,
+    "cost": 919455.24,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": -15636.5
+   }
+  ],
+  "fills": [
+   {
+    "day": "2026-12-04",
+    "k": 1,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 85160,
+    "px": 85160.0,
+    "qty": 11,
+    "amount": 938633.52,
+    "realized": null
+   },
+   {
+    "day": "2026-12-04",
+    "k": 2,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 83420,
+    "px": 83420.0,
+    "qty": 11,
+    "amount": 919455.24,
+    "realized": null
+   }
+  ],
+  "notes": [
+   {
+    "day": "2026-12-04",
+    "k": 1,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 86900,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-12-04",
+    "k": 2,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 85160,
+    "at": "intraday"
+   }
+  ],
+  "unknown_count": 2,
+  "touch_count": 0,
+  "days": [
+   {
+    "day": "2026-12-04",
+    "open": 88755.0,
+    "high": 89940.0,
+    "low": 82170.0,
+    "close": 82330.0,
+    "held": 2,
+    "realized": 0.0,
+    "unrealized": -50451.28,
+    "total": -50451.28,
+    "hold_total": -148877.74,
+    "marks": [
+     "full_then_down"
+    ]
+   }
+  ],
+  "marks": {
+   "realized_plus_total_minus": [],
+   "full_then_down": [
+    "2026-12-04"
+   ]
+  },
+  "next": {
+   "observed": {
+    "day": "2026-12-04",
+    "close": 82330.0,
+    "fetched_at": "2026-12-05T14:41:58+09:00"
+   },
+   "sell": [
+    {
+     "k": 1,
+     "price": 86900,
+     "qty": 11
+    },
+    {
+     "k": 2,
+     "price": 85160,
+     "qty": 11
+    }
+   ],
+   "buy": [],
+   "next_open": {
+    "day": "2026-12-07",
+    "at": "2026-12-07T09:00:00+09:00"
+   }
+  },
+  "unknown_days": [
+   "2026-12-04"
+  ]
+ },
+ "c3": {
+  "kind": "case",
+  "title": "10/29 기준 10단계",
+  "case": "c3",
+  "data": {
+   "label": "검산용 고정값(가격 근거 기록)",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "base": {
+   "date": "2026-10-29",
+   "price": 94465,
+   "kind": "확정 종가",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "window": {
+   "start_day": "2026-10-30",
+   "start_open_at": "2026-10-30T09:00:00+09:00",
+   "end": "2026-12-04",
+   "last_day": "2026-12-04"
+  },
+  "batch": "2026-12-05T05:41:58Z",
+  "basis": "일봉 모의",
+  "plan": {
+   "base_price": 94465,
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": 10000000,
+   "per_level": 1000000.0,
+   "need_total": 9646855.2,
+   "lines": [
+    {
+     "k": 1,
+     "buy": 92575,
+     "sell": 94465,
+     "qty": 10,
+     "need": 927601.5
+    },
+    {
+     "k": 2,
+     "buy": 90685,
+     "sell": 92575,
+     "qty": 11,
+     "need": 999530.07
+    },
+    {
+     "k": 3,
+     "buy": 88795,
+     "sell": 90685,
+     "qty": 11,
+     "need": 978698.49
+    },
+    {
+     "k": 4,
+     "buy": 86905,
+     "sell": 88795,
+     "qty": 11,
+     "need": 957866.91
+    },
+    {
+     "k": 5,
+     "buy": 85015,
+     "sell": 86905,
+     "qty": 11,
+     "need": 937035.33
+    },
+    {
+     "k": 6,
+     "buy": 83125,
+     "sell": 85015,
+     "qty": 12,
+     "need": 999495.0
+    },
+    {
+     "k": 7,
+     "buy": 81235,
+     "sell": 83125,
+     "qty": 12,
+     "need": 976769.64
+    },
+    {
+     "k": 8,
+     "buy": 79350,
+     "sell": 81235,
+     "qty": 12,
+     "need": 954104.4
+    },
+    {
+     "k": 9,
+     "buy": 77460,
+     "sell": 79350,
+     "qty": 12,
+     "need": 931379.04
+    },
+    {
+     "k": 10,
+     "buy": 75570,
+     "sell": 77460,
+     "qty": 13,
+     "need": 984374.82
+    }
+   ]
+  },
+  "stop": {
+   "kind": "end",
+   "day": "2026-12-04",
+   "reason": "끝 날짜까지 평가",
+   "needed": []
+  },
+  "status": "running",
+  "summary": {
+   "realized": 583091.78,
+   "unrealized": -281638.6,
+   "total": 301453.18,
+   "cash": 5782359.48,
+   "held": 5,
+   "empty": 5,
+   "sells": 17,
+   "need_empty": 4804494.81,
+   "limit": false,
+   "close": 82330.0,
+   "hold": {
+    "day": "2026-10-30",
+    "px": 91495.0,
+    "qty": 109,
+    "total": -1036878.85
+   }
+  },
+  "tranches": [
+   {
+    "k": 1,
+    "buy": 92575,
+    "sell": 94465,
+    "qty": 10,
+    "need": 927601.5,
+    "held": true,
+    "bought_day": "2026-10-30",
+    "px": 91495.0,
+    "cost": 916779.9,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": -95126.5
+   },
+   {
+    "k": 2,
+    "buy": 90685,
+    "sell": 92575,
+    "qty": 11,
+    "need": 999530.07,
+    "held": true,
+    "bought_day": "2026-11-05",
+    "px": 87890.0,
+    "cost": 968723.58,
+    "realized": 37539.59,
+    "trips": 2,
+    "unrealized": -64904.84
+   },
+   {
+    "k": 3,
+    "buy": 88795,
+    "sell": 90685,
+    "qty": 11,
+    "need": 978698.49,
+    "held": true,
+    "bought_day": "2026-11-04",
+    "px": 88795.0,
+    "cost": 978698.49,
+    "realized": 16841.44,
+    "trips": 1,
+    "unrealized": -74879.75
+   },
+   {
+    "k": 4,
+    "buy": 86905,
+    "sell": 88795,
+    "qty": 11,
+    "need": 957866.91,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 16924.6,
+    "trips": 1,
+    "unrealized": null
+   },
+   {
+    "k": 5,
+    "buy": 85015,
+    "sell": 86905,
+    "qty": 11,
+    "need": 937035.33,
+    "held": true,
+    "bought_day": "2026-12-04",
+    "px": 85015.0,
+    "cost": 937035.33,
+    "realized": 17007.76,
+    "trips": 1,
+    "unrealized": -33216.59
+   },
+   {
+    "k": 6,
+    "buy": 83125,
+    "sell": 85015,
+    "qty": 12,
+    "need": 999495.0,
+    "held": true,
+    "bought_day": "2026-12-04",
+    "px": 83125.0,
+    "cost": 999495.0,
+    "realized": 110154.72,
+    "trips": 2,
+    "unrealized": -13510.92
+   },
+   {
+    "k": 7,
+    "buy": 81235,
+    "sell": 83125,
+    "qty": 12,
+    "need": 976769.64,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 87610.8,
+    "trips": 2,
+    "unrealized": null
+   },
+   {
+    "k": 8,
+    "buy": 79350,
+    "sell": 81235,
+    "qty": 12,
+    "need": 954104.4,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 116597.88,
+    "trips": 3,
+    "unrealized": null
+   },
+   {
+    "k": 9,
+    "buy": 77460,
+    "sell": 79350,
+    "qty": 12,
+    "need": 931379.04,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 88613.28,
+    "trips": 3,
+    "unrealized": null
+   },
+   {
+    "k": 10,
+    "buy": 75570,
+    "sell": 77460,
+    "qty": 13,
+    "need": 984374.82,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 91801.71,
+    "trips": 2,
+    "unrealized": null
+   }
+  ],
+  "fills": [
+   {
+    "day": "2026-10-30",
+    "k": 1,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 92575,
+    "px": 91495.0,
+    "qty": 10,
+    "amount": 916779.9,
+    "realized": null
+   },
+   {
+    "day": "2026-10-30",
+    "k": 2,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 90685,
+    "px": 90685.0,
+    "qty": 11,
+    "amount": 999530.07,
+    "realized": null
+   },
+   {
+    "day": "2026-10-30",
+    "k": 3,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 88795,
+    "px": 88795.0,
+    "qty": 11,
+    "amount": 978698.49,
+    "realized": null
+   },
+   {
+    "day": "2026-11-02",
+    "k": 2,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 92575,
+    "px": 92575.0,
+    "qty": 11,
+    "amount": 1016288.35,
+    "realized": 16758.28
+   },
+   {
+    "day": "2026-11-02",
+    "k": 3,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 90685,
+    "px": 90685.0,
+    "qty": 11,
+    "amount": 995539.93,
+    "realized": 16841.44
+   },
+   {
+    "day": "2026-11-03",
+    "k": 2,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 90685,
+    "px": 90320.0,
+    "qty": 11,
+    "amount": 995507.04,
+    "realized": null
+   },
+   {
+    "day": "2026-11-04",
+    "k": 2,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 92575,
+    "px": 92575.0,
+    "qty": 11,
+    "amount": 1016288.35,
+    "realized": 20781.31
+   },
+   {
+    "day": "2026-11-04",
+    "k": 3,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 88795,
+    "px": 88795.0,
+    "qty": 11,
+    "amount": 978698.49,
+    "realized": null
+   },
+   {
+    "day": "2026-11-04",
+    "k": 4,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 86905,
+    "px": 86905.0,
+    "qty": 11,
+    "amount": 957866.91,
+    "realized": null
+   },
+   {
+    "day": "2026-11-05",
+    "k": 2,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 90685,
+    "px": 87890.0,
+    "qty": 11,
+    "amount": 968723.58,
+    "realized": null
+   },
+   {
+    "day": "2026-11-05",
+    "k": 5,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 85015,
+    "px": 85015.0,
+    "qty": 11,
+    "amount": 937035.33,
+    "realized": null
+   },
+   {
+    "day": "2026-11-06",
+    "k": 6,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 83125,
+    "px": 77065.0,
+    "qty": 12,
+    "amount": 926629.56,
+    "realized": null
+   },
+   {
+    "day": "2026-11-06",
+    "k": 7,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 81235,
+    "px": 77065.0,
+    "qty": 12,
+    "amount": 926629.56,
+    "realized": null
+   },
+   {
+    "day": "2026-11-06",
+    "k": 8,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 79350,
+    "px": 77065.0,
+    "qty": 12,
+    "amount": 926629.56,
+    "realized": null
+   },
+   {
+    "day": "2026-11-06",
+    "k": 8,
+    "side": "sell",
+    "order": "after_open_fill",
+    "at": "intraday",
+    "plan_px": 81235,
+    "px": 81235.0,
+    "qty": 12,
+    "amount": 972870.36,
+    "realized": 46240.8
+   },
+   {
+    "day": "2026-11-06",
+    "k": 9,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 77460,
+    "px": 77065.0,
+    "qty": 12,
+    "amount": 926629.56,
+    "realized": null
+   },
+   {
+    "day": "2026-11-06",
+    "k": 9,
+    "side": "sell",
+    "order": "after_open_fill",
+    "at": "intraday",
+    "plan_px": 79350,
+    "px": 79350.0,
+    "qty": 12,
+    "amount": 950295.6,
+    "realized": 23666.04
+   },
+   {
+    "day": "2026-11-09",
+    "k": 8,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 79350,
+    "px": 78715.0,
+    "qty": 12,
+    "amount": 946469.16,
+    "realized": null
+   },
+   {
+    "day": "2026-11-10",
+    "k": 7,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 83125,
+    "px": 83125.0,
+    "qty": 12,
+    "amount": 995505.0,
+    "realized": 68875.44
+   },
+   {
+    "day": "2026-11-10",
+    "k": 8,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 81235,
+    "px": 82495.0,
+    "qty": 12,
+    "amount": 987960.12,
+    "realized": 41490.96
+   },
+   {
+    "day": "2026-11-12",
+    "k": 6,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 85015,
+    "px": 85015.0,
+    "qty": 12,
+    "amount": 1018139.64,
+    "realized": 91510.08
+   },
+   {
+    "day": "2026-11-13",
+    "k": 6,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 83125,
+    "px": 83125.0,
+    "qty": 12,
+    "amount": 999495.0,
+    "realized": null
+   },
+   {
+    "day": "2026-11-16",
+    "k": 7,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 81235,
+    "px": 81235.0,
+    "qty": 12,
+    "amount": 976769.64,
+    "realized": null
+   },
+   {
+    "day": "2026-11-17",
+    "k": 8,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 79350,
+    "px": 78510.0,
+    "qty": 12,
+    "amount": 944004.24,
+    "realized": null
+   },
+   {
+    "day": "2026-11-20",
+    "k": 9,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 77460,
+    "px": 77370.0,
+    "qty": 12,
+    "amount": 930296.88,
+    "realized": null
+   },
+   {
+    "day": "2026-11-23",
+    "k": 10,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 75570,
+    "px": 74200.0,
+    "qty": 13,
+    "amount": 966529.2,
+    "realized": null
+   },
+   {
+    "day": "2026-11-24",
+    "k": 9,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 79350,
+    "px": 79350.0,
+    "qty": 12,
+    "amount": 950295.6,
+    "realized": 19998.72
+   },
+   {
+    "day": "2026-11-24",
+    "k": 10,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 77460,
+    "px": 78760.0,
+    "qty": 13,
+    "amount": 1021832.24,
+    "realized": 55303.04
+   },
+   {
+    "day": "2026-11-25",
+    "k": 9,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 77460,
+    "px": 75295.0,
+    "qty": 12,
+    "amount": 905347.08,
+    "realized": null
+   },
+   {
+    "day": "2026-11-25",
+    "k": 10,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 75570,
+    "px": 75295.0,
+    "qty": 13,
+    "amount": 980792.67,
+    "realized": null
+   },
+   {
+    "day": "2026-11-30",
+    "k": 8,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 81235,
+    "px": 81235.0,
+    "qty": 12,
+    "amount": 972870.36,
+    "realized": 28866.12
+   },
+   {
+    "day": "2026-11-30",
+    "k": 9,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 79350,
+    "px": 79350.0,
+    "qty": 12,
+    "amount": 950295.6,
+    "realized": 44948.52
+   },
+   {
+    "day": "2026-11-30",
+    "k": 10,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "open",
+    "plan_px": 77460,
+    "px": 78410.0,
+    "qty": 13,
+    "amount": 1017291.34,
+    "realized": 36498.67
+   },
+   {
+    "day": "2026-12-01",
+    "k": 6,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 85015,
+    "px": 85015.0,
+    "qty": 12,
+    "amount": 1018139.64,
+    "realized": 18644.64
+   },
+   {
+    "day": "2026-12-01",
+    "k": 7,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 83125,
+    "px": 83125.0,
+    "qty": 12,
+    "amount": 995505.0,
+    "realized": 18735.36
+   },
+   {
+    "day": "2026-12-03",
+    "k": 5,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 86905,
+    "px": 86905.0,
+    "qty": 11,
+    "amount": 954043.09,
+    "realized": 17007.76
+   },
+   {
+    "day": "2026-12-04",
+    "k": 4,
+    "side": "sell",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 88795,
+    "px": 88795.0,
+    "qty": 11,
+    "amount": 974791.51,
+    "realized": 16924.6
+   },
+   {
+    "day": "2026-12-04",
+    "k": 5,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 85015,
+    "px": 85015.0,
+    "qty": 11,
+    "amount": 937035.33,
+    "realized": null
+   },
+   {
+    "day": "2026-12-04",
+    "k": 6,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 83125,
+    "px": 83125.0,
+    "qty": 12,
+    "amount": 999495.0,
+    "realized": null
+   }
+  ],
+  "notes": [
+   {
+    "day": "2026-10-30",
+    "k": 3,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 90685,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-02",
+    "k": 2,
+    "kind": "unknown_order",
+    "side": "buy",
+    "price": 90685,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-04",
+    "k": 2,
+    "kind": "unknown_order",
+    "side": "buy",
+    "price": 90685,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-04",
+    "k": 3,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 90685,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-04",
+    "k": 4,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 88795,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-05",
+    "k": 5,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 86905,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-06",
+    "k": 8,
+    "kind": "unknown_order",
+    "side": "buy",
+    "price": 79350,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-06",
+    "k": 9,
+    "kind": "unknown_order",
+    "side": "buy",
+    "price": 77460,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-10",
+    "k": 7,
+    "kind": "unknown_order",
+    "side": "buy",
+    "price": 81235,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-13",
+    "k": 6,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 85015,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-16",
+    "k": 7,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 83125,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-16",
+    "k": 8,
+    "kind": "price_touch",
+    "side": "buy",
+    "price": 79350,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-11-30",
+    "k": 8,
+    "kind": "unknown_order",
+    "side": "buy",
+    "price": 79350,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-12-01",
+    "k": 6,
+    "kind": "unknown_order",
+    "side": "buy",
+    "price": 83125,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-12-03",
+    "k": 5,
+    "kind": "unknown_order",
+    "side": "buy",
+    "price": 85015,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-12-04",
+    "k": 4,
+    "kind": "unknown_order",
+    "side": "buy",
+    "price": 86905,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-12-04",
+    "k": 5,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 86905,
+    "at": "intraday"
+   },
+   {
+    "day": "2026-12-04",
+    "k": 6,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 85015,
+    "at": "intraday"
+   }
+  ],
+  "unknown_count": 17,
+  "touch_count": 1,
+  "days": [
+   {
+    "day": "2026-10-30",
+    "open": 91495.0,
+    "high": 91885.0,
+    "low": 88590.0,
+    "close": 90800.0,
+    "held": 3,
+    "realized": 0.0,
+    "unrealized": 4780.34,
+    "total": 4780.34,
+    "hold_total": -115495.31,
+    "marks": []
+   },
+   {
+    "day": "2026-11-02",
+    "open": 89280.0,
+    "high": 93855.0,
+    "low": 88850.0,
+    "close": 92945.0,
+    "held": 1,
+    "realized": 33599.72,
+    "unrealized": 10811.2,
+    "total": 44410.92,
+    "hold_total": 117842.08,
+    "marks": []
+   },
+   {
+    "day": "2026-11-03",
+    "open": 90320.0,
+    "high": 90805.0,
+    "low": 88810.0,
+    "close": 89325.0,
+    "held": 2,
+    "realized": 33599.72,
+    "unrealized": -40213.59,
+    "total": -6613.87,
+    "hold_total": -275948.76,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-04",
+    "open": 91660.0,
+    "high": 92625.0,
+    "low": 85555.0,
+    "close": 89715.0,
+    "held": 3,
+    "realized": 54381.03,
+    "unrealized": 11792.94,
+    "total": 66173.97,
+    "hold_total": -233523.78,
+    "marks": []
+   },
+   {
+    "day": "2026-11-05",
+    "open": 87890.0,
+    "high": 87970.0,
+    "low": 83900.0,
+    "close": 84610.0,
+    "held": 5,
+    "realized": 54381.03,
+    "unrealized": -199302.09,
+    "total": -144921.06,
+    "hold_total": -788855.89,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-06",
+    "open": 77065.0,
+    "high": 81925.0,
+    "low": 76460.0,
+    "close": 79005.0,
+    "held": 7,
+    "realized": 124287.87,
+    "unrealized": -462298.11,
+    "total": -338010.24,
+    "hold_total": -1398579.0,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-09",
+    "open": 78715.0,
+    "high": 81145.0,
+    "low": 78000.0,
+    "close": 78490.0,
+    "held": 8,
+    "realized": 124287.87,
+    "unrealized": -508860.69,
+    "total": -384572.82,
+    "hold_total": -1454601.73,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-10",
+    "open": 82495.0,
+    "high": 83310.0,
+    "low": 81105.0,
+    "close": 82000.0,
+    "held": 6,
+    "realized": 234654.27,
+    "unrealized": -284557.77,
+    "total": -49903.5,
+    "hold_total": -1072776.91,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-11",
+    "open": 81835.0,
+    "high": 84650.0,
+    "low": 81510.0,
+    "close": 84540.0,
+    "held": 6,
+    "realized": 234654.27,
+    "unrealized": -117253.05,
+    "total": 117401.22,
+    "hold_total": -796470.63,
+    "marks": []
+   },
+   {
+    "day": "2026-11-12",
+    "open": 84745.0,
+    "high": 86140.0,
+    "low": 83375.0,
+    "close": 84240.0,
+    "held": 5,
+    "realized": 326164.35,
+    "unrealized": -219242.13,
+    "total": 106922.22,
+    "hold_total": -829105.23,
+    "marks": []
+   },
+   {
+    "day": "2026-11-13",
+    "open": 85800.0,
+    "high": 86835.0,
+    "low": 82680.0,
+    "close": 83115.0,
+    "held": 6,
+    "realized": 326164.35,
+    "unrealized": -283980.39,
+    "total": 42183.96,
+    "hold_total": -951484.98,
+    "marks": []
+   },
+   {
+    "day": "2026-11-16",
+    "open": 83350.0,
+    "high": 83770.0,
+    "low": 79350.0,
+    "close": 79900.0,
+    "held": 7,
+    "realized": 326164.35,
+    "unrealized": -515633.25,
+    "total": -189468.9,
+    "hold_total": -1301219.11,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-17",
+    "open": 78510.0,
+    "high": 79770.0,
+    "low": 77645.0,
+    "close": 77780.0,
+    "held": 8,
+    "realized": 326164.35,
+    "unrealized": -693173.49,
+    "total": -367009.14,
+    "hold_total": -1531836.95,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-18",
+    "open": 79725.0,
+    "high": 80680.0,
+    "low": 77465.0,
+    "close": 79400.0,
+    "held": 8,
+    "realized": 326164.35,
+    "unrealized": -547665.09,
+    "total": -221500.74,
+    "hold_total": -1355610.11,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-19",
+    "open": 80100.0,
+    "high": 80630.0,
+    "low": 77795.0,
+    "close": 80630.0,
+    "held": 8,
+    "realized": 326164.35,
+    "unrealized": -437186.49,
+    "total": -111022.14,
+    "hold_total": -1221808.25,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-20",
+    "open": 77370.0,
+    "high": 77900.0,
+    "low": 75585.0,
+    "close": 76210.0,
+    "held": 9,
+    "realized": 326164.35,
+    "unrealized": -851796.81,
+    "total": -525632.46,
+    "hold_total": -1702624.69,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-23",
+    "open": 74200.0,
+    "high": 74620.0,
+    "low": 71710.0,
+    "close": 73770.0,
+    "held": 10,
+    "realized": 326164.35,
+    "unrealized": -1109616.27,
+    "total": -783451.92,
+    "hold_total": -1968052.77,
+    "marks": [
+     "realized_plus_total_minus",
+     "full_then_down"
+    ]
+   },
+   {
+    "day": "2026-11-24",
+    "open": 78760.0,
+    "high": 79830.0,
+    "low": 77660.0,
+    "close": 78660.0,
+    "held": 8,
+    "realized": 401466.11,
+    "unrealized": -614131.89,
+    "total": -212665.78,
+    "hold_total": -1436108.79,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-25",
+    "open": 75295.0,
+    "high": 75565.0,
+    "low": 72745.0,
+    "close": 73140.0,
+    "held": 10,
+    "realized": 401466.11,
+    "unrealized": -1171235.04,
+    "total": -769768.93,
+    "hold_total": -2036585.43,
+    "marks": [
+     "realized_plus_total_minus",
+     "full_then_down"
+    ]
+   },
+   {
+    "day": "2026-11-26",
+    "open": 73870.0,
+    "high": 75235.0,
+    "low": 72245.0,
+    "close": 73395.0,
+    "held": 10,
+    "realized": 401466.11,
+    "unrealized": -1141968.69,
+    "total": -740502.58,
+    "hold_total": -2008846.02,
+    "marks": [
+     "realized_plus_total_minus",
+     "full_then_down"
+    ]
+   },
+   {
+    "day": "2026-11-27",
+    "open": 73620.0,
+    "high": 77045.0,
+    "low": 73010.0,
+    "close": 76705.0,
+    "held": 10,
+    "realized": 401466.11,
+    "unrealized": -762079.99,
+    "total": -360613.88,
+    "hold_total": -1648777.6,
+    "marks": [
+     "realized_plus_total_minus"
+    ]
+   },
+   {
+    "day": "2026-11-30",
+    "open": 78410.0,
+    "high": 81665.0,
+    "low": 78385.0,
+    "close": 81665.0,
+    "held": 7,
+    "realized": 511779.42,
+    "unrealized": -378238.59,
+    "total": 133540.83,
+    "hold_total": -1109218.88,
+    "marks": []
+   },
+   {
+    "day": "2026-12-01",
+    "open": 83075.0,
+    "high": 85175.0,
+    "low": 82000.0,
+    "close": 83095.0,
+    "held": 5,
+    "realized": 549159.42,
+    "unrealized": -280948.47,
+    "total": 268210.95,
+    "hold_total": -953660.62,
+    "marks": []
+   },
+   {
+    "day": "2026-12-02",
+    "open": 84840.0,
+    "high": 86120.0,
+    "low": 83575.0,
+    "close": 84135.0,
+    "held": 5,
+    "realized": 549159.42,
+    "unrealized": -224900.79,
+    "total": 324258.63,
+    "hold_total": -840527.34,
+    "marks": []
+   },
+   {
+    "day": "2026-12-03",
+    "open": 84135.0,
+    "high": 87490.0,
+    "low": 84135.0,
+    "close": 86900.0,
+    "held": 4,
+    "realized": 566167.18,
+    "unrealized": -92842.28,
+    "total": 473324.9,
+    "hold_total": -539745.11,
+    "marks": []
+   },
+   {
+    "day": "2026-12-04",
+    "open": 88755.0,
+    "high": 89940.0,
+    "low": 82170.0,
+    "close": 82330.0,
+    "held": 5,
+    "realized": 583091.78,
+    "unrealized": -281638.6,
+    "total": 301453.18,
+    "hold_total": -1036878.85,
+    "marks": []
+   }
+  ],
+  "marks": {
+   "realized_plus_total_minus": [
+    "2026-11-03",
+    "2026-11-05",
+    "2026-11-06",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-16",
+    "2026-11-17",
+    "2026-11-18",
+    "2026-11-19",
+    "2026-11-20",
+    "2026-11-23",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27"
+   ],
+   "full_then_down": [
+    "2026-11-23",
+    "2026-11-25",
+    "2026-11-26"
+   ]
+  },
+  "next": {
+   "observed": {
+    "day": "2026-12-04",
+    "close": 82330.0,
+    "fetched_at": "2026-12-05T14:41:58+09:00"
+   },
+   "sell": [
+    {
+     "k": 1,
+     "price": 94465,
+     "qty": 10
+    },
+    {
+     "k": 2,
+     "price": 92575,
+     "qty": 11
+    },
+    {
+     "k": 3,
+     "price": 90685,
+     "qty": 11
+    },
+    {
+     "k": 5,
+     "price": 86905,
+     "qty": 11
+    },
+    {
+     "k": 6,
+     "price": 85015,
+     "qty": 12
+    }
+   ],
+   "buy": [
+    {
+     "k": 4,
+     "price": 86905,
+     "above_close": true
+    },
+    {
+     "k": 7,
+     "price": 81235,
+     "above_close": false
+    },
+    {
+     "k": 8,
+     "price": 79350,
+     "above_close": false
+    },
+    {
+     "k": 9,
+     "price": 77460,
+     "above_close": false
+    },
+    {
+     "k": 10,
+     "price": 75570,
+     "above_close": false
+    }
+   ],
+   "next_open": {
+    "day": "2026-12-07",
+    "at": "2026-12-07T09:00:00+09:00"
+   }
+  },
+  "unknown_days": [
+   "2026-10-30",
+   "2026-11-02",
+   "2026-11-04",
+   "2026-11-05",
+   "2026-11-06",
+   "2026-11-10",
+   "2026-11-13",
+   "2026-11-16",
+   "2026-11-30",
+   "2026-12-01",
+   "2026-12-03",
+   "2026-12-04"
+  ]
+ },
+ "saved_state": {
+  "now": "2026-12-07T16:00:00+09:00",
+  "bundle_running": false,
+  "batch": "2026-12-05T05:41:58Z",
+  "batch_kst": "2026-12-05T14:41:58+09:00",
+  "latest": {
+   "day": "2026-12-04",
+   "open": 88755.0,
+   "high": 89940.0,
+   "low": 82170.0,
+   "close": 82330.0,
+   "fetched_at": "2026-12-05T14:41:58+09:00",
+   "raw": true
+  },
+  "next_open": {
+   "day": "2026-12-08",
+   "at": "2026-12-08T09:00:00+09:00"
+  },
+  "defaults": {
+   "base_price": 82330,
+   "base_date": "2026-12-04",
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": null
+  },
+  "cases": [
+   {
+    "id": "c1",
+    "title": "설계 사례 1 · 11/20 기준 2단계",
+    "base_date": "2026-11-20",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-11-24"
+   },
+   {
+    "id": "c2",
+    "title": "설계 사례 2 · 12/3 기준 2단계",
+    "base_date": "2026-12-03",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-12-04"
+   },
+   {
+    "id": "c3",
+    "title": "10/29 기준 10단계",
+    "base_date": "2026-10-29",
+    "levels": 10,
+    "budget": 10000000,
+    "end": "2026-12-04"
+   }
+  ],
+  "plans": [
+   {
+    "request_id": "11111111111111111111111111111111",
+    "confirmed_at": "2026-12-07T16:00:00+09:00",
+    "base_date": "2026-12-04",
+    "base_price": 82330,
+    "base_kind": "확정 종가",
+    "step_pct": "2.0",
+    "levels": 10,
+    "budget": 10000000,
+    "start_day": "2026-12-08",
+    "start_open_at": "2026-12-08T09:00:00+09:00",
+    "stop": {
+     "kind": "progress",
+     "day": "2026-12-08",
+     "reason": "12/8(화) 장 마감 뒤 확정 자료로 평가"
+    }
+   }
+  ],
+  "bad_plans": [],
+  "evidence": {
+   "records": 1,
+   "bad": [],
+   "basis_note": null,
+   "ex_through": "2026-12-04",
+   "needed": [],
+   "max_rows": 200
+  }
+ },
+ "waiting": {
+  "kind": "forward",
+  "title": "전향 모의",
+  "plan_id": "11111111111111111111111111111111",
+  "confirmed_at": "2026-12-07T16:00:00+09:00",
+  "data": {
+   "label": "지금 값",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "base": {
+   "date": "2026-12-04",
+   "price": 82330,
+   "kind": "확정 종가",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "window": {
+   "start_day": "2026-12-08",
+   "start_open_at": "2026-12-08T09:00:00+09:00",
+   "end": null,
+   "last_day": null
+  },
+  "batch": "2026-12-05T05:41:58Z",
+  "basis": "일봉 모의",
+  "plan": {
+   "base_price": 82330,
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": 10000000,
+   "per_level": 1000000.0,
+   "need_total": 9646629.75,
+   "lines": [
+    {
+     "k": 1,
+     "buy": 80680,
+     "sell": 82330,
+     "qty": 12,
+     "need": 970096.32
+    },
+    {
+     "k": 2,
+     "buy": 79035,
+     "sell": 80680,
+     "qty": 12,
+     "need": 950316.84
+    },
+    {
+     "k": 3,
+     "buy": 77390,
+     "sell": 79035,
+     "qty": 12,
+     "need": 930537.36
+    },
+    {
+     "k": 4,
+     "buy": 75740,
+     "sell": 77390,
+     "qty": 13,
+     "need": 986589.24
+    },
+    {
+     "k": 5,
+     "buy": 74095,
+     "sell": 75740,
+     "qty": 13,
+     "need": 965161.47
+    },
+    {
+     "k": 6,
+     "buy": 72450,
+     "sell": 74095,
+     "qty": 13,
+     "need": 943733.7
+    },
+    {
+     "k": 7,
+     "buy": 70800,
+     "sell": 72450,
+     "qty": 14,
+     "need": 993182.4
+    },
+    {
+     "k": 8,
+     "buy": 69155,
+     "sell": 70800,
+     "qty": 14,
+     "need": 970106.34
+    },
+    {
+     "k": 9,
+     "buy": 67510,
+     "sell": 69155,
+     "qty": 14,
+     "need": 947030.28
+    },
+    {
+     "k": 10,
+     "buy": 65860,
+     "sell": 67510,
+     "qty": 15,
+     "need": 989875.8
+    }
+   ]
+  },
+  "stop": {
+   "kind": "progress",
+   "day": "2026-12-08",
+   "reason": "12/8(화) 장 마감 뒤 확정 자료로 평가",
+   "needed": []
+  },
+  "status": "waiting",
+  "summary": null,
+  "tranches": [
+   {
+    "k": 1,
+    "buy": 80680,
+    "sell": 82330,
+    "qty": 12,
+    "need": 970096.32,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 2,
+    "buy": 79035,
+    "sell": 80680,
+    "qty": 12,
+    "need": 950316.84,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 3,
+    "buy": 77390,
+    "sell": 79035,
+    "qty": 12,
+    "need": 930537.36,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 4,
+    "buy": 75740,
+    "sell": 77390,
+    "qty": 13,
+    "need": 986589.24,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 5,
+    "buy": 74095,
+    "sell": 75740,
+    "qty": 13,
+    "need": 965161.47,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 6,
+    "buy": 72450,
+    "sell": 74095,
+    "qty": 13,
+    "need": 943733.7,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 7,
+    "buy": 70800,
+    "sell": 72450,
+    "qty": 14,
+    "need": 993182.4,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 8,
+    "buy": 69155,
+    "sell": 70800,
+    "qty": 14,
+    "need": 970106.34,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 9,
+    "buy": 67510,
+    "sell": 69155,
+    "qty": 14,
+    "need": 947030.28,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 10,
+    "buy": 65860,
+    "sell": 67510,
+    "qty": 15,
+    "need": 989875.8,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   }
+  ],
+  "fills": [],
+  "notes": [],
+  "unknown_count": 0,
+  "touch_count": 0,
+  "days": [],
+  "marks": {
+   "realized_plus_total_minus": [],
+   "full_then_down": []
+  },
+  "next": {
+   "observed": null,
+   "sell": [],
+   "buy": [
+    {
+     "k": 1,
+     "price": 80680,
+     "above_close": false
+    },
+    {
+     "k": 2,
+     "price": 79035,
+     "above_close": false
+    },
+    {
+     "k": 3,
+     "price": 77390,
+     "above_close": false
+    },
+    {
+     "k": 4,
+     "price": 75740,
+     "above_close": false
+    },
+    {
+     "k": 5,
+     "price": 74095,
+     "above_close": false
+    },
+    {
+     "k": 6,
+     "price": 72450,
+     "above_close": false
+    },
+    {
+     "k": 7,
+     "price": 70800,
+     "above_close": false
+    },
+    {
+     "k": 8,
+     "price": 69155,
+     "above_close": false
+    },
+    {
+     "k": 9,
+     "price": 67510,
+     "above_close": false
+    },
+    {
+     "k": 10,
+     "price": 65860,
+     "above_close": false
+    }
+   ],
+   "next_open": {
+    "day": "2026-12-08",
+    "at": "2026-12-08T09:00:00+09:00"
+   }
+  },
+  "unknown_days": []
+ },
+ "hold": {
+  "kind": "forward",
+  "title": "전향 모의",
+  "plan_id": "11111111111111111111111111111111",
+  "confirmed_at": "2026-12-07T16:00:00+09:00",
+  "data": {
+   "label": "지금 값",
+   "fetched_at": "2026-12-08T16:00:00+09:00"
+  },
+  "base": {
+   "date": "2026-12-04",
+   "price": 82330,
+   "kind": "확정 종가",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "window": {
+   "start_day": "2026-12-08",
+   "start_open_at": "2026-12-08T09:00:00+09:00",
+   "end": null,
+   "last_day": null
+  },
+  "batch": "2026-12-08T07:00:00Z",
+  "basis": "일봉 모의",
+  "plan": {
+   "base_price": 82330,
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": 10000000,
+   "per_level": 1000000.0,
+   "need_total": 9646629.75,
+   "lines": [
+    {
+     "k": 1,
+     "buy": 80680,
+     "sell": 82330,
+     "qty": 12,
+     "need": 970096.32
+    },
+    {
+     "k": 2,
+     "buy": 79035,
+     "sell": 80680,
+     "qty": 12,
+     "need": 950316.84
+    },
+    {
+     "k": 3,
+     "buy": 77390,
+     "sell": 79035,
+     "qty": 12,
+     "need": 930537.36
+    },
+    {
+     "k": 4,
+     "buy": 75740,
+     "sell": 77390,
+     "qty": 13,
+     "need": 986589.24
+    },
+    {
+     "k": 5,
+     "buy": 74095,
+     "sell": 75740,
+     "qty": 13,
+     "need": 965161.47
+    },
+    {
+     "k": 6,
+     "buy": 72450,
+     "sell": 74095,
+     "qty": 13,
+     "need": 943733.7
+    },
+    {
+     "k": 7,
+     "buy": 70800,
+     "sell": 72450,
+     "qty": 14,
+     "need": 993182.4
+    },
+    {
+     "k": 8,
+     "buy": 69155,
+     "sell": 70800,
+     "qty": 14,
+     "need": 970106.34
+    },
+    {
+     "k": 9,
+     "buy": 67510,
+     "sell": 69155,
+     "qty": 14,
+     "need": 947030.28
+    },
+    {
+     "k": 10,
+     "buy": 65860,
+     "sell": 67510,
+     "qty": 15,
+     "need": 989875.8
+    }
+   ]
+  },
+  "stop": {
+   "kind": "hold",
+   "day": "2026-12-07",
+   "reason": "12/7(월) 분배락 확인 기간 밖",
+   "needed": [
+    {
+     "day": "2026-12-07",
+     "open": 82100.0,
+     "high": 83600.0,
+     "low": 81500.0,
+     "close": 83000.0,
+     "fetched_at": "2026-12-08T16:00:00+09:00",
+     "source": "FinanceDataReader",
+     "next_day": "2026-12-08"
+    },
+    {
+     "day": "2026-12-08",
+     "open": 83200.0,
+     "high": 84000.0,
+     "low": 80500.0,
+     "close": 81000.0,
+     "fetched_at": "2026-12-08T16:00:00+09:00",
+     "source": "FinanceDataReader",
+     "next_day": "2026-12-09"
+    }
+   ]
+  },
+  "status": "hold",
+  "summary": null,
+  "tranches": [
+   {
+    "k": 1,
+    "buy": 80680,
+    "sell": 82330,
+    "qty": 12,
+    "need": 970096.32,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 2,
+    "buy": 79035,
+    "sell": 80680,
+    "qty": 12,
+    "need": 950316.84,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 3,
+    "buy": 77390,
+    "sell": 79035,
+    "qty": 12,
+    "need": 930537.36,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 4,
+    "buy": 75740,
+    "sell": 77390,
+    "qty": 13,
+    "need": 986589.24,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 5,
+    "buy": 74095,
+    "sell": 75740,
+    "qty": 13,
+    "need": 965161.47,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 6,
+    "buy": 72450,
+    "sell": 74095,
+    "qty": 13,
+    "need": 943733.7,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 7,
+    "buy": 70800,
+    "sell": 72450,
+    "qty": 14,
+    "need": 993182.4,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 8,
+    "buy": 69155,
+    "sell": 70800,
+    "qty": 14,
+    "need": 970106.34,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 9,
+    "buy": 67510,
+    "sell": 69155,
+    "qty": 14,
+    "need": 947030.28,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 10,
+    "buy": 65860,
+    "sell": 67510,
+    "qty": 15,
+    "need": 989875.8,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   }
+  ],
+  "fills": [],
+  "notes": [],
+  "unknown_count": 0,
+  "touch_count": 0,
+  "days": [],
+  "marks": {
+   "realized_plus_total_minus": [],
+   "full_then_down": []
+  },
+  "next": {
+   "observed": null,
+   "sell": [],
+   "buy": [
+    {
+     "k": 1,
+     "price": 80680,
+     "above_close": false
+    },
+    {
+     "k": 2,
+     "price": 79035,
+     "above_close": false
+    },
+    {
+     "k": 3,
+     "price": 77390,
+     "above_close": false
+    },
+    {
+     "k": 4,
+     "price": 75740,
+     "above_close": false
+    },
+    {
+     "k": 5,
+     "price": 74095,
+     "above_close": false
+    },
+    {
+     "k": 6,
+     "price": 72450,
+     "above_close": false
+    },
+    {
+     "k": 7,
+     "price": 70800,
+     "above_close": false
+    },
+    {
+     "k": 8,
+     "price": 69155,
+     "above_close": false
+    },
+    {
+     "k": 9,
+     "price": 67510,
+     "above_close": false
+    },
+    {
+     "k": 10,
+     "price": 65860,
+     "above_close": false
+    }
+   ],
+   "next_open": {
+    "day": "2026-12-08",
+    "at": "2026-12-08T09:00:00+09:00"
+   }
+  },
+  "unknown_days": []
+ },
+ "hold_state": {
+  "now": "2026-12-08T17:00:00+09:00",
+  "bundle_running": false,
+  "batch": "2026-12-08T07:00:00Z",
+  "batch_kst": "2026-12-08T16:00:00+09:00",
+  "latest": {
+   "day": "2026-12-08",
+   "open": 83200.0,
+   "high": 84000.0,
+   "low": 80500.0,
+   "close": 81000.0,
+   "fetched_at": "2026-12-08T16:00:00+09:00",
+   "raw": false
+  },
+  "next_open": {
+   "day": "2026-12-09",
+   "at": "2026-12-09T09:00:00+09:00"
+  },
+  "defaults": {
+   "base_price": 81000,
+   "base_date": "2026-12-08",
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": null
+  },
+  "cases": [
+   {
+    "id": "c1",
+    "title": "설계 사례 1 · 11/20 기준 2단계",
+    "base_date": "2026-11-20",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-11-24"
+   },
+   {
+    "id": "c2",
+    "title": "설계 사례 2 · 12/3 기준 2단계",
+    "base_date": "2026-12-03",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-12-04"
+   },
+   {
+    "id": "c3",
+    "title": "10/29 기준 10단계",
+    "base_date": "2026-10-29",
+    "levels": 10,
+    "budget": 10000000,
+    "end": "2026-12-04"
+   }
+  ],
+  "plans": [
+   {
+    "request_id": "11111111111111111111111111111111",
+    "confirmed_at": "2026-12-07T16:00:00+09:00",
+    "base_date": "2026-12-04",
+    "base_price": 82330,
+    "base_kind": "확정 종가",
+    "step_pct": "2.0",
+    "levels": 10,
+    "budget": 10000000,
+    "start_day": "2026-12-08",
+    "start_open_at": "2026-12-08T09:00:00+09:00",
+    "stop": {
+     "kind": "hold",
+     "day": "2026-12-07",
+     "reason": "12/7(월) 분배락 확인 기간 밖"
+    }
+   }
+  ],
+  "bad_plans": [],
+  "evidence": {
+   "records": 1,
+   "bad": [],
+   "basis_note": null,
+   "ex_through": "2026-12-04",
+   "needed": [
+    {
+     "day": "2026-12-07",
+     "open": 82100.0,
+     "high": 83600.0,
+     "low": 81500.0,
+     "close": 83000.0,
+     "fetched_at": "2026-12-08T16:00:00+09:00",
+     "source": "FinanceDataReader",
+     "next_day": "2026-12-08"
+    },
+    {
+     "day": "2026-12-08",
+     "open": 83200.0,
+     "high": 84000.0,
+     "low": 80500.0,
+     "close": 81000.0,
+     "fetched_at": "2026-12-08T16:00:00+09:00",
+     "source": "FinanceDataReader",
+     "next_day": "2026-12-09"
+    }
+   ],
+   "max_rows": 200
+  }
+ },
+ "plan_after_refresh": {
+  "plan": {
+   "base_price": 82330,
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": 10000000,
+   "per_level": 1000000.0,
+   "need_total": 9646629.75,
+   "lines": [
+    {
+     "k": 1,
+     "buy": 80680,
+     "sell": 82330,
+     "qty": 12,
+     "need": 970096.32
+    },
+    {
+     "k": 2,
+     "buy": 79035,
+     "sell": 80680,
+     "qty": 12,
+     "need": 950316.84
+    },
+    {
+     "k": 3,
+     "buy": 77390,
+     "sell": 79035,
+     "qty": 12,
+     "need": 930537.36
+    },
+    {
+     "k": 4,
+     "buy": 75740,
+     "sell": 77390,
+     "qty": 13,
+     "need": 986589.24
+    },
+    {
+     "k": 5,
+     "buy": 74095,
+     "sell": 75740,
+     "qty": 13,
+     "need": 965161.47
+    },
+    {
+     "k": 6,
+     "buy": 72450,
+     "sell": 74095,
+     "qty": 13,
+     "need": 943733.7
+    },
+    {
+     "k": 7,
+     "buy": 70800,
+     "sell": 72450,
+     "qty": 14,
+     "need": 993182.4
+    },
+    {
+     "k": 8,
+     "buy": 69155,
+     "sell": 70800,
+     "qty": 14,
+     "need": 970106.34
+    },
+    {
+     "k": 9,
+     "buy": 67510,
+     "sell": 69155,
+     "qty": 14,
+     "need": 947030.28
+    },
+    {
+     "k": 10,
+     "buy": 65860,
+     "sell": 67510,
+     "qty": 15,
+     "need": 989875.8
+    }
+   ]
+  },
+  "latest": {
+   "day": "2026-12-08",
+   "open": 83200.0,
+   "high": 84000.0,
+   "low": 80500.0,
+   "close": 81000.0,
+   "fetched_at": "2026-12-08T16:00:00+09:00",
+   "raw": false
+  },
+  "batch": "2026-12-08T07:00:00Z",
+  "next_open": {
+   "day": "2026-12-09",
+   "at": "2026-12-09T09:00:00+09:00"
+  },
+  "base_kind": "직접 입력"
+ },
+ "gap_state": {
+  "now": "2026-12-09T17:00:00+09:00",
+  "bundle_running": false,
+  "batch": "2026-12-09T07:00:00Z",
+  "batch_kst": "2026-12-09T16:00:00+09:00",
+  "latest": {
+   "day": "2026-12-09",
+   "open": 81000.0,
+   "high": 82000.0,
+   "low": 80000.0,
+   "close": 81500.0,
+   "fetched_at": "2026-12-09T16:00:00+09:00",
+   "raw": false
+  },
+  "next_open": {
+   "day": "2026-12-10",
+   "at": "2026-12-10T09:00:00+09:00"
+  },
+  "defaults": {
+   "base_price": 81500,
+   "base_date": "2026-12-09",
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": null
+  },
+  "cases": [
+   {
+    "id": "c1",
+    "title": "설계 사례 1 · 11/20 기준 2단계",
+    "base_date": "2026-11-20",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-11-24"
+   },
+   {
+    "id": "c2",
+    "title": "설계 사례 2 · 12/3 기준 2단계",
+    "base_date": "2026-12-03",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-12-04"
+   },
+   {
+    "id": "c3",
+    "title": "10/29 기준 10단계",
+    "base_date": "2026-10-29",
+    "levels": 10,
+    "budget": 10000000,
+    "end": "2026-12-04"
+   }
+  ],
+  "plans": [
+   {
+    "request_id": "11111111111111111111111111111111",
+    "confirmed_at": "2026-12-07T16:00:00+09:00",
+    "base_date": "2026-12-04",
+    "base_price": 82330,
+    "base_kind": "확정 종가",
+    "step_pct": "2.0",
+    "levels": 10,
+    "budget": 10000000,
+    "start_day": "2026-12-08",
+    "start_open_at": "2026-12-08T09:00:00+09:00",
+    "stop": {
+     "kind": "hold",
+     "day": "2026-12-07",
+     "reason": "12/7(월) 분배락 확인 기간 밖"
+    }
+   }
+  ],
+  "bad_plans": [],
+  "evidence": {
+   "records": 2,
+   "bad": [],
+   "basis_note": null,
+   "ex_through": "2026-12-08",
+   "needed": [
+    {
+     "day": "2026-12-07",
+     "open": 82100.0,
+     "high": 83600.0,
+     "low": 81500.0,
+     "close": 83000.0,
+     "fetched_at": "2026-12-08T16:00:00+09:00",
+     "source": "FinanceDataReader",
+     "next_day": "2026-12-08"
+    },
+    {
+     "day": "2026-12-09",
+     "open": 81000.0,
+     "high": 82000.0,
+     "low": 80000.0,
+     "close": 81500.0,
+     "fetched_at": "2026-12-09T16:00:00+09:00",
+     "source": "FinanceDataReader",
+     "next_day": "2026-12-10"
+    }
+   ],
+   "max_rows": 200
+  }
+ },
+ "retro_hold": {
+  "kind": "retro",
+  "title": "회고 검산",
+  "data": {
+   "label": "지금 값",
+   "fetched_at": "2026-12-09T16:00:00+09:00"
+  },
+  "base": {
+   "date": "2026-12-04",
+   "price": 82330,
+   "kind": "확정 종가",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "window": {
+   "start_day": "2026-12-07",
+   "start_open_at": "2026-12-07T09:00:00+09:00",
+   "end": null,
+   "last_day": null
+  },
+  "batch": "2026-12-09T07:00:00Z",
+  "basis": "일봉 모의",
+  "plan": {
+   "base_price": 82330,
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": 10000000,
+   "per_level": 1000000.0,
+   "need_total": 9646629.75,
+   "lines": [
+    {
+     "k": 1,
+     "buy": 80680,
+     "sell": 82330,
+     "qty": 12,
+     "need": 970096.32
+    },
+    {
+     "k": 2,
+     "buy": 79035,
+     "sell": 80680,
+     "qty": 12,
+     "need": 950316.84
+    },
+    {
+     "k": 3,
+     "buy": 77390,
+     "sell": 79035,
+     "qty": 12,
+     "need": 930537.36
+    },
+    {
+     "k": 4,
+     "buy": 75740,
+     "sell": 77390,
+     "qty": 13,
+     "need": 986589.24
+    },
+    {
+     "k": 5,
+     "buy": 74095,
+     "sell": 75740,
+     "qty": 13,
+     "need": 965161.47
+    },
+    {
+     "k": 6,
+     "buy": 72450,
+     "sell": 74095,
+     "qty": 13,
+     "need": 943733.7
+    },
+    {
+     "k": 7,
+     "buy": 70800,
+     "sell": 72450,
+     "qty": 14,
+     "need": 993182.4
+    },
+    {
+     "k": 8,
+     "buy": 69155,
+     "sell": 70800,
+     "qty": 14,
+     "need": 970106.34
+    },
+    {
+     "k": 9,
+     "buy": 67510,
+     "sell": 69155,
+     "qty": 14,
+     "need": 947030.28
+    },
+    {
+     "k": 10,
+     "buy": 65860,
+     "sell": 67510,
+     "qty": 15,
+     "need": 989875.8
+    }
+   ]
+  },
+  "stop": {
+   "kind": "hold",
+   "day": "2026-12-07",
+   "reason": "12/7(월) 분배락 확인 · 가격 근거 필요",
+   "needed": [
+    {
+     "day": "2026-12-07",
+     "open": 82100.0,
+     "high": 83600.0,
+     "low": 81500.0,
+     "close": 83000.0,
+     "fetched_at": "2026-12-08T16:00:00+09:00",
+     "source": "FinanceDataReader",
+     "next_day": "2026-12-08"
+    },
+    {
+     "day": "2026-12-09",
+     "open": 81000.0,
+     "high": 82000.0,
+     "low": 80000.0,
+     "close": 81500.0,
+     "fetched_at": "2026-12-09T16:00:00+09:00",
+     "source": "FinanceDataReader",
+     "next_day": "2026-12-10"
+    }
+   ]
+  },
+  "status": "hold",
+  "summary": null,
+  "tranches": [
+   {
+    "k": 1,
+    "buy": 80680,
+    "sell": 82330,
+    "qty": 12,
+    "need": 970096.32,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 2,
+    "buy": 79035,
+    "sell": 80680,
+    "qty": 12,
+    "need": 950316.84,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 3,
+    "buy": 77390,
+    "sell": 79035,
+    "qty": 12,
+    "need": 930537.36,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 4,
+    "buy": 75740,
+    "sell": 77390,
+    "qty": 13,
+    "need": 986589.24,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 5,
+    "buy": 74095,
+    "sell": 75740,
+    "qty": 13,
+    "need": 965161.47,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 6,
+    "buy": 72450,
+    "sell": 74095,
+    "qty": 13,
+    "need": 943733.7,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 7,
+    "buy": 70800,
+    "sell": 72450,
+    "qty": 14,
+    "need": 993182.4,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 8,
+    "buy": 69155,
+    "sell": 70800,
+    "qty": 14,
+    "need": 970106.34,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 9,
+    "buy": 67510,
+    "sell": 69155,
+    "qty": 14,
+    "need": 947030.28,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 10,
+    "buy": 65860,
+    "sell": 67510,
+    "qty": 15,
+    "need": 989875.8,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   }
+  ],
+  "fills": [],
+  "notes": [],
+  "unknown_count": 0,
+  "touch_count": 0,
+  "days": [],
+  "marks": {
+   "realized_plus_total_minus": [],
+   "full_then_down": []
+  },
+  "next": {
+   "observed": null,
+   "sell": [],
+   "buy": [
+    {
+     "k": 1,
+     "price": 80680,
+     "above_close": false
+    },
+    {
+     "k": 2,
+     "price": 79035,
+     "above_close": false
+    },
+    {
+     "k": 3,
+     "price": 77390,
+     "above_close": false
+    },
+    {
+     "k": 4,
+     "price": 75740,
+     "above_close": false
+    },
+    {
+     "k": 5,
+     "price": 74095,
+     "above_close": false
+    },
+    {
+     "k": 6,
+     "price": 72450,
+     "above_close": false
+    },
+    {
+     "k": 7,
+     "price": 70800,
+     "above_close": false
+    },
+    {
+     "k": 8,
+     "price": 69155,
+     "above_close": false
+    },
+    {
+     "k": 9,
+     "price": 67510,
+     "above_close": false
+    },
+    {
+     "k": 10,
+     "price": 65860,
+     "above_close": false
+    }
+   ],
+   "next_open": {
+    "day": "2026-12-07",
+    "at": "2026-12-07T09:00:00+09:00"
+   }
+  },
+  "unknown_days": []
+ },
+ "retro_mid": {
+  "kind": "retro",
+  "title": "회고 검산",
+  "data": {
+   "label": "지금 값",
+   "fetched_at": "2026-12-09T16:00:00+09:00"
+  },
+  "base": {
+   "date": "2026-12-04",
+   "price": 82330,
+   "kind": "확정 종가",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "window": {
+   "start_day": "2026-12-07",
+   "start_open_at": "2026-12-07T09:00:00+09:00",
+   "end": null,
+   "last_day": "2026-12-08"
+  },
+  "batch": "2026-12-09T07:00:00Z",
+  "basis": "일봉 모의",
+  "plan": {
+   "base_price": 82330,
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": 10000000,
+   "per_level": 1000000.0,
+   "need_total": 9646629.75,
+   "lines": [
+    {
+     "k": 1,
+     "buy": 80680,
+     "sell": 82330,
+     "qty": 12,
+     "need": 970096.32
+    },
+    {
+     "k": 2,
+     "buy": 79035,
+     "sell": 80680,
+     "qty": 12,
+     "need": 950316.84
+    },
+    {
+     "k": 3,
+     "buy": 77390,
+     "sell": 79035,
+     "qty": 12,
+     "need": 930537.36
+    },
+    {
+     "k": 4,
+     "buy": 75740,
+     "sell": 77390,
+     "qty": 13,
+     "need": 986589.24
+    },
+    {
+     "k": 5,
+     "buy": 74095,
+     "sell": 75740,
+     "qty": 13,
+     "need": 965161.47
+    },
+    {
+     "k": 6,
+     "buy": 72450,
+     "sell": 74095,
+     "qty": 13,
+     "need": 943733.7
+    },
+    {
+     "k": 7,
+     "buy": 70800,
+     "sell": 72450,
+     "qty": 14,
+     "need": 993182.4
+    },
+    {
+     "k": 8,
+     "buy": 69155,
+     "sell": 70800,
+     "qty": 14,
+     "need": 970106.34
+    },
+    {
+     "k": 9,
+     "buy": 67510,
+     "sell": 69155,
+     "qty": 14,
+     "need": 947030.28
+    },
+    {
+     "k": 10,
+     "buy": 65860,
+     "sell": 67510,
+     "qty": 15,
+     "need": 989875.8
+    }
+   ]
+  },
+  "stop": {
+   "kind": "hold",
+   "day": "2026-12-09",
+   "reason": "12/9(수) 분배락 확인 · 가격 근거 필요",
+   "needed": [
+    {
+     "day": "2026-12-09",
+     "open": 81000.0,
+     "high": 82000.0,
+     "low": 80000.0,
+     "close": 81500.0,
+     "fetched_at": "2026-12-09T16:00:00+09:00",
+     "source": "FinanceDataReader",
+     "next_day": "2026-12-10"
+    }
+   ]
+  },
+  "status": "hold",
+  "summary": {
+   "realized": 0.0,
+   "unrealized": -40.32,
+   "total": -40.32,
+   "cash": 9029903.68,
+   "held": 1,
+   "empty": 9,
+   "sells": 0,
+   "need_empty": 8676533.43,
+   "limit": false,
+   "close": 81000.0,
+   "hold": {
+    "day": "2026-12-07",
+    "px": 82100.0,
+    "qty": 121,
+    "total": -172570.2
+   }
+  },
+  "tranches": [
+   {
+    "k": 1,
+    "buy": 80680,
+    "sell": 82330,
+    "qty": 12,
+    "need": 970096.32,
+    "held": true,
+    "bought_day": "2026-12-08",
+    "px": 80680.0,
+    "cost": 970096.32,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": -40.32
+   },
+   {
+    "k": 2,
+    "buy": 79035,
+    "sell": 80680,
+    "qty": 12,
+    "need": 950316.84,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 3,
+    "buy": 77390,
+    "sell": 79035,
+    "qty": 12,
+    "need": 930537.36,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 4,
+    "buy": 75740,
+    "sell": 77390,
+    "qty": 13,
+    "need": 986589.24,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 5,
+    "buy": 74095,
+    "sell": 75740,
+    "qty": 13,
+    "need": 965161.47,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 6,
+    "buy": 72450,
+    "sell": 74095,
+    "qty": 13,
+    "need": 943733.7,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 7,
+    "buy": 70800,
+    "sell": 72450,
+    "qty": 14,
+    "need": 993182.4,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 8,
+    "buy": 69155,
+    "sell": 70800,
+    "qty": 14,
+    "need": 970106.34,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 9,
+    "buy": 67510,
+    "sell": 69155,
+    "qty": 14,
+    "need": 947030.28,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 10,
+    "buy": 65860,
+    "sell": 67510,
+    "qty": 15,
+    "need": 989875.8,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   }
+  ],
+  "fills": [
+   {
+    "day": "2026-12-08",
+    "k": 1,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 80680,
+    "px": 80680.0,
+    "qty": 12,
+    "amount": 970096.32,
+    "realized": null
+   }
+  ],
+  "notes": [
+   {
+    "day": "2026-12-08",
+    "k": 1,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 82330,
+    "at": "intraday"
+   }
+  ],
+  "unknown_count": 1,
+  "touch_count": 0,
+  "days": [
+   {
+    "day": "2026-12-07",
+    "open": 82100.0,
+    "high": 83600.0,
+    "low": 81500.0,
+    "close": 83000.0,
+    "held": 0,
+    "realized": 0.0,
+    "unrealized": 0.0,
+    "total": 0.0,
+    "hold_total": 68945.8,
+    "marks": []
+   },
+   {
+    "day": "2026-12-08",
+    "open": 83200.0,
+    "high": 84000.0,
+    "low": 80500.0,
+    "close": 81000.0,
+    "held": 1,
+    "realized": 0.0,
+    "unrealized": -40.32,
+    "total": -40.32,
+    "hold_total": -172570.2,
+    "marks": []
+   }
+  ],
+  "marks": {
+   "realized_plus_total_minus": [],
+   "full_then_down": []
+  },
+  "next": {
+   "observed": {
+    "day": "2026-12-08",
+    "close": 81000.0,
+    "fetched_at": "2026-12-08T16:00:00+09:00"
+   },
+   "sell": [
+    {
+     "k": 1,
+     "price": 82330,
+     "qty": 12
+    }
+   ],
+   "buy": [
+    {
+     "k": 2,
+     "price": 79035,
+     "above_close": false
+    },
+    {
+     "k": 3,
+     "price": 77390,
+     "above_close": false
+    },
+    {
+     "k": 4,
+     "price": 75740,
+     "above_close": false
+    },
+    {
+     "k": 5,
+     "price": 74095,
+     "above_close": false
+    },
+    {
+     "k": 6,
+     "price": 72450,
+     "above_close": false
+    },
+    {
+     "k": 7,
+     "price": 70800,
+     "above_close": false
+    },
+    {
+     "k": 8,
+     "price": 69155,
+     "above_close": false
+    },
+    {
+     "k": 9,
+     "price": 67510,
+     "above_close": false
+    },
+    {
+     "k": 10,
+     "price": 65860,
+     "above_close": false
+    }
+   ],
+   "next_open": {
+    "day": "2026-12-09",
+    "at": "2026-12-09T09:00:00+09:00"
+   }
+  },
+  "unknown_days": [
+   "2026-12-08"
+  ]
+ },
+ "retro_mid_state": {
+  "now": "2026-12-09T17:00:00+09:00",
+  "bundle_running": false,
+  "batch": "2026-12-09T07:00:00Z",
+  "batch_kst": "2026-12-09T16:00:00+09:00",
+  "latest": {
+   "day": "2026-12-09",
+   "open": 81000.0,
+   "high": 82000.0,
+   "low": 80000.0,
+   "close": 81500.0,
+   "fetched_at": "2026-12-09T16:00:00+09:00",
+   "raw": false
+  },
+  "next_open": {
+   "day": "2026-12-10",
+   "at": "2026-12-10T09:00:00+09:00"
+  },
+  "defaults": {
+   "base_price": 81500,
+   "base_date": "2026-12-09",
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": null
+  },
+  "cases": [
+   {
+    "id": "c1",
+    "title": "설계 사례 1 · 11/20 기준 2단계",
+    "base_date": "2026-11-20",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-11-24"
+   },
+   {
+    "id": "c2",
+    "title": "설계 사례 2 · 12/3 기준 2단계",
+    "base_date": "2026-12-03",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-12-04"
+   },
+   {
+    "id": "c3",
+    "title": "10/29 기준 10단계",
+    "base_date": "2026-10-29",
+    "levels": 10,
+    "budget": 10000000,
+    "end": "2026-12-04"
+   }
+  ],
+  "plans": [
+   {
+    "request_id": "11111111111111111111111111111111",
+    "confirmed_at": "2026-12-07T16:00:00+09:00",
+    "base_date": "2026-12-04",
+    "base_price": 82330,
+    "base_kind": "확정 종가",
+    "step_pct": "2.0",
+    "levels": 10,
+    "budget": 10000000,
+    "start_day": "2026-12-08",
+    "start_open_at": "2026-12-08T09:00:00+09:00",
+    "stop": {
+     "kind": "hold",
+     "day": "2026-12-09",
+     "reason": "12/9(수) 분배락 확인 · 가격 근거 필요"
+    }
+   }
+  ],
+  "bad_plans": [],
+  "evidence": {
+   "records": 3,
+   "bad": [],
+   "basis_note": null,
+   "ex_through": "2026-12-08",
+   "needed": [
+    {
+     "day": "2026-12-09",
+     "open": 81000.0,
+     "high": 82000.0,
+     "low": 80000.0,
+     "close": 81500.0,
+     "fetched_at": "2026-12-09T16:00:00+09:00",
+     "source": "FinanceDataReader",
+     "next_day": "2026-12-10"
+    }
+   ],
+   "max_rows": 200
+  }
+ },
+ "retro_done": {
+  "kind": "retro",
+  "title": "회고 검산",
+  "data": {
+   "label": "지금 값",
+   "fetched_at": "2026-12-09T16:00:00+09:00"
+  },
+  "base": {
+   "date": "2026-12-04",
+   "price": 82330,
+   "kind": "확정 종가",
+   "fetched_at": "2026-12-05T14:41:58+09:00"
+  },
+  "window": {
+   "start_day": "2026-12-07",
+   "start_open_at": "2026-12-07T09:00:00+09:00",
+   "end": null,
+   "last_day": "2026-12-09"
+  },
+  "batch": "2026-12-09T07:00:00Z",
+  "basis": "일봉 모의",
+  "plan": {
+   "base_price": 82330,
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": 10000000,
+   "per_level": 1000000.0,
+   "need_total": 9646629.75,
+   "lines": [
+    {
+     "k": 1,
+     "buy": 80680,
+     "sell": 82330,
+     "qty": 12,
+     "need": 970096.32
+    },
+    {
+     "k": 2,
+     "buy": 79035,
+     "sell": 80680,
+     "qty": 12,
+     "need": 950316.84
+    },
+    {
+     "k": 3,
+     "buy": 77390,
+     "sell": 79035,
+     "qty": 12,
+     "need": 930537.36
+    },
+    {
+     "k": 4,
+     "buy": 75740,
+     "sell": 77390,
+     "qty": 13,
+     "need": 986589.24
+    },
+    {
+     "k": 5,
+     "buy": 74095,
+     "sell": 75740,
+     "qty": 13,
+     "need": 965161.47
+    },
+    {
+     "k": 6,
+     "buy": 72450,
+     "sell": 74095,
+     "qty": 13,
+     "need": 943733.7
+    },
+    {
+     "k": 7,
+     "buy": 70800,
+     "sell": 72450,
+     "qty": 14,
+     "need": 993182.4
+    },
+    {
+     "k": 8,
+     "buy": 69155,
+     "sell": 70800,
+     "qty": 14,
+     "need": 970106.34
+    },
+    {
+     "k": 9,
+     "buy": 67510,
+     "sell": 69155,
+     "qty": 14,
+     "need": 947030.28
+    },
+    {
+     "k": 10,
+     "buy": 65860,
+     "sell": 67510,
+     "qty": 15,
+     "need": 989875.8
+    }
+   ]
+  },
+  "stop": {
+   "kind": "progress",
+   "day": "2026-12-10",
+   "reason": "12/10(목) 장 마감 뒤 확정 자료로 평가",
+   "needed": []
+  },
+  "status": "running",
+  "summary": {
+   "realized": 0.0,
+   "unrealized": 5947.68,
+   "total": 5947.68,
+   "cash": 9029903.68,
+   "held": 1,
+   "empty": 9,
+   "sells": 0,
+   "need_empty": 8676533.43,
+   "limit": false,
+   "close": 81500.0,
+   "hold": {
+    "day": "2026-12-07",
+    "px": 82100.0,
+    "qty": 121,
+    "total": -112191.2
+   }
+  },
+  "tranches": [
+   {
+    "k": 1,
+    "buy": 80680,
+    "sell": 82330,
+    "qty": 12,
+    "need": 970096.32,
+    "held": true,
+    "bought_day": "2026-12-08",
+    "px": 80680.0,
+    "cost": 970096.32,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": 5947.68
+   },
+   {
+    "k": 2,
+    "buy": 79035,
+    "sell": 80680,
+    "qty": 12,
+    "need": 950316.84,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 3,
+    "buy": 77390,
+    "sell": 79035,
+    "qty": 12,
+    "need": 930537.36,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 4,
+    "buy": 75740,
+    "sell": 77390,
+    "qty": 13,
+    "need": 986589.24,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 5,
+    "buy": 74095,
+    "sell": 75740,
+    "qty": 13,
+    "need": 965161.47,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 6,
+    "buy": 72450,
+    "sell": 74095,
+    "qty": 13,
+    "need": 943733.7,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 7,
+    "buy": 70800,
+    "sell": 72450,
+    "qty": 14,
+    "need": 993182.4,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 8,
+    "buy": 69155,
+    "sell": 70800,
+    "qty": 14,
+    "need": 970106.34,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 9,
+    "buy": 67510,
+    "sell": 69155,
+    "qty": 14,
+    "need": 947030.28,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   },
+   {
+    "k": 10,
+    "buy": 65860,
+    "sell": 67510,
+    "qty": 15,
+    "need": 989875.8,
+    "held": false,
+    "bought_day": null,
+    "px": null,
+    "cost": null,
+    "realized": 0.0,
+    "trips": 0,
+    "unrealized": null
+   }
+  ],
+  "fills": [
+   {
+    "day": "2026-12-08",
+    "k": 1,
+    "side": "buy",
+    "order": "pre_open",
+    "at": "intraday",
+    "plan_px": 80680,
+    "px": 80680.0,
+    "qty": 12,
+    "amount": 970096.32,
+    "realized": null
+   }
+  ],
+  "notes": [
+   {
+    "day": "2026-12-08",
+    "k": 1,
+    "kind": "unknown_order",
+    "side": "sell",
+    "price": 82330,
+    "at": "intraday"
+   }
+  ],
+  "unknown_count": 1,
+  "touch_count": 0,
+  "days": [
+   {
+    "day": "2026-12-07",
+    "open": 82100.0,
+    "high": 83600.0,
+    "low": 81500.0,
+    "close": 83000.0,
+    "held": 0,
+    "realized": 0.0,
+    "unrealized": 0.0,
+    "total": 0.0,
+    "hold_total": 68945.8,
+    "marks": []
+   },
+   {
+    "day": "2026-12-08",
+    "open": 83200.0,
+    "high": 84000.0,
+    "low": 80500.0,
+    "close": 81000.0,
+    "held": 1,
+    "realized": 0.0,
+    "unrealized": -40.32,
+    "total": -40.32,
+    "hold_total": -172570.2,
+    "marks": []
+   },
+   {
+    "day": "2026-12-09",
+    "open": 81000.0,
+    "high": 82000.0,
+    "low": 80000.0,
+    "close": 81500.0,
+    "held": 1,
+    "realized": 0.0,
+    "unrealized": 5947.68,
+    "total": 5947.68,
+    "hold_total": -112191.2,
+    "marks": []
+   }
+  ],
+  "marks": {
+   "realized_plus_total_minus": [],
+   "full_then_down": []
+  },
+  "next": {
+   "observed": {
+    "day": "2026-12-09",
+    "close": 81500.0,
+    "fetched_at": "2026-12-09T16:00:00+09:00"
+   },
+   "sell": [
+    {
+     "k": 1,
+     "price": 82330,
+     "qty": 12
+    }
+   ],
+   "buy": [
+    {
+     "k": 2,
+     "price": 79035,
+     "above_close": false
+    },
+    {
+     "k": 3,
+     "price": 77390,
+     "above_close": false
+    },
+    {
+     "k": 4,
+     "price": 75740,
+     "above_close": false
+    },
+    {
+     "k": 5,
+     "price": 74095,
+     "above_close": false
+    },
+    {
+     "k": 6,
+     "price": 72450,
+     "above_close": false
+    },
+    {
+     "k": 7,
+     "price": 70800,
+     "above_close": false
+    },
+    {
+     "k": 8,
+     "price": 69155,
+     "above_close": false
+    },
+    {
+     "k": 9,
+     "price": 67510,
+     "above_close": false
+    },
+    {
+     "k": 10,
+     "price": 65860,
+     "above_close": false
+    }
+   ],
+   "next_open": {
+    "day": "2026-12-10",
+    "at": "2026-12-10T09:00:00+09:00"
+   }
+  },
+  "unknown_days": [
+   "2026-12-08"
+  ]
+ },
+ "retro_done_state": {
+  "now": "2026-12-09T17:00:00+09:00",
+  "bundle_running": false,
+  "batch": "2026-12-09T07:00:00Z",
+  "batch_kst": "2026-12-09T16:00:00+09:00",
+  "latest": {
+   "day": "2026-12-09",
+   "open": 81000.0,
+   "high": 82000.0,
+   "low": 80000.0,
+   "close": 81500.0,
+   "fetched_at": "2026-12-09T16:00:00+09:00",
+   "raw": true
+  },
+  "next_open": {
+   "day": "2026-12-10",
+   "at": "2026-12-10T09:00:00+09:00"
+  },
+  "defaults": {
+   "base_price": 81500,
+   "base_date": "2026-12-09",
+   "step_pct": "2.0",
+   "levels": 10,
+   "budget": null
+  },
+  "cases": [
+   {
+    "id": "c1",
+    "title": "설계 사례 1 · 11/20 기준 2단계",
+    "base_date": "2026-11-20",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-11-24"
+   },
+   {
+    "id": "c2",
+    "title": "설계 사례 2 · 12/3 기준 2단계",
+    "base_date": "2026-12-03",
+    "levels": 2,
+    "budget": 2000000,
+    "end": "2026-12-04"
+   },
+   {
+    "id": "c3",
+    "title": "10/29 기준 10단계",
+    "base_date": "2026-10-29",
+    "levels": 10,
+    "budget": 10000000,
+    "end": "2026-12-04"
+   }
+  ],
+  "plans": [
+   {
+    "request_id": "11111111111111111111111111111111",
+    "confirmed_at": "2026-12-07T16:00:00+09:00",
+    "base_date": "2026-12-04",
+    "base_price": 82330,
+    "base_kind": "확정 종가",
+    "step_pct": "2.0",
+    "levels": 10,
+    "budget": 10000000,
+    "start_day": "2026-12-08",
+    "start_open_at": "2026-12-08T09:00:00+09:00",
+    "stop": {
+     "kind": "progress",
+     "day": "2026-12-10",
+     "reason": "12/10(목) 장 마감 뒤 확정 자료로 평가"
+    }
+   }
+  ],
+  "bad_plans": [],
+  "evidence": {
+   "records": 4,
+   "bad": [],
+   "basis_note": null,
+   "ex_through": "2026-12-09",
+   "needed": [],
+   "max_rows": 200
+  }
+ }
+}

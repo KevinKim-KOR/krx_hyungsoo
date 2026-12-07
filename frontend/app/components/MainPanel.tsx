@@ -26,6 +26,7 @@ import MLView from "./MLView";
 import DataStatusView from "./DataStatusView";
 import TodayInvestmentCheckView from "./TodayInvestmentCheckView";
 import WeeklyEtfCheckView from "./WeeklyEtfCheckView";
+import GridPaperView from "./grid_paper/GridPaperView";
 import JudgmentWorkbenchView from "./JudgmentWorkbenchView";
 import WorkbenchHoldingsView from "./WorkbenchHoldingsView";
 import ETFExposureView from "./ETFExposureView";
@@ -62,6 +63,9 @@ function renderView(
     case "weekly_etf_check":
       // 2026-11-17 POC6-32 V2 — 「오늘 확인 › 주간 ETF 점검」(메뉴로 열 때마다 새로 그려 주간 자료를 새로 읽음).
       return <WeeklyEtfCheckView onNavigate={onNavigate} />;
+    case "grid_paper":
+      // 2026-12-07 POC7-17 — 「오늘 확인 › 사팔 모의 점검」(KODEX 200 지정가 분할 사팔 · 일봉 모의 · 메뉴로 열 때마다 새로 읽음).
+      return <GridPaperView />;
     case "workbench":
       return <JudgmentWorkbenchView onNavigate={onNavigate} />;
     case "workbench_holdings":

@@ -41,12 +41,15 @@
 //     (PC 실행 기록 = 2026-08-12 ~ 09-22 시험 실패 기록 156건뿐 · 실제 수동 초안 · 발송 없음 · 정상 화면에서 이 화면으로 가는 길 없음).
 //   - 「진단·상태」에는 「ETF NAV·괴리율 조회」 하나만 남는다.
 //   - 폴더 틀(MenuFolder · renderFolder · 폴더 자동 펼침)은 그대로 둔다. 지금 MENU_GROUPS 에는 폴더가 없다.
+// 2026-12-07 POC7-17(설계 V2 §4 · 형수님 지시 '메뉴는 별도로' · PLAN V2 §1): 「오늘 확인」의 「주간 ETF 점검」 바로 아래
+//   「사팔 모의 점검」(`grid_paper` · KODEX 200 지정가 분할 사팔 일봉 모의) · 메뉴 key 16 → 17.
 
 import { useEffect, useState } from "react";
 
 export type MenuKey =
   | "today_check"
   | "weekly_etf_check"
+  | "grid_paper"
   | "workbench"
   | "workbench_holdings"
   | "etf_sector"
@@ -105,6 +108,8 @@ export const MENU_GROUPS: MenuGroup[] = [
       { key: "today_check", label: "오늘의 투자 점검", hint: "코스피 위치 · 오늘 확인할 것 · 자료 상태" },
       // 2026-11-17 POC6-32 V2 — 형제 메뉴(힌트에 '후보'를 쓰지 않음).
       { key: "weekly_etf_check", label: "주간 ETF 점검", hint: "1개월 상위 ETF 흐름 · 고른 ETF 근거 · 보유 겹침 · 검토 기록" },
+      // 2026-12-07 POC7-17 — KODEX 200 지정가 분할 사팔 모의(일봉).
+      { key: "grid_paper", label: "사팔 모의 점검", hint: "KODEX 200 단계별 매수 · 매도 가격 · 모의 손익 · 추가 매수 여력" },
     ],
   },
   {
@@ -224,6 +229,7 @@ export function screenLabelOf(key: MenuKey): string {
 const ALL_MENU_KEYS: MenuKey[] = [
   "today_check",
   "weekly_etf_check",
+  "grid_paper",
   "workbench",
   "workbench_holdings",
   "etf_sector",

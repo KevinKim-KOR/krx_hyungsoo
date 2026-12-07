@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POC7-17 사팔 모의 점검 화면 목업 V2</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1d2430; --sub:#5b6472; --line:#dde1e7; --muted:#eceff3;
+          --new:#e8a500; --newbg:#fffaf0; --ok:#1f7a4d; --warn:#9a6400; --bad:#b3261e; --chip:#eef2f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.6 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
+  .doc { max-width:1180px; margin:0 auto; padding:24px 16px 64px; }
+  .doc > h1 { font-size:20px; margin:0 0 4px; }
+  .note { color:var(--sub); font-size:13px; }
+  .legend { display:inline-block; border:2px dashed var(--new); background:var(--newbg); padding:0 6px; border-radius:4px; }
+  h2.part { margin:36px 0 10px; font-size:17px; border-bottom:2px solid var(--ink); padding-bottom:4px; }
+  .frame { display:flex; border:1px solid var(--line); background:var(--bg); border-radius:8px; overflow:hidden; }
+  .side { width:220px; flex:none; background:#26303d; color:#cfd6df; padding:14px 12px; font-size:13px; }
+  .side b { color:#fff; display:block; margin:10px 0 4px; font-size:12px; letter-spacing:.04em; }
+  .side div { padding:2px 0; }
+  .side .on { background:#3a4757; color:#fff; border-radius:4px; padding:2px 6px; margin-left:-6px; }
+  .side .newmenu { border:2px dashed var(--new); border-radius:4px; padding:1px 5px; margin-left:-7px; color:#fff; background:#3a4757; }
+  .main { flex:1; min-width:0; padding:18px 20px; }
+  .main h1 { font-size:22px; margin:0; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .btn { border:1px solid #b9c2cf; background:#fff; border-radius:6px; padding:4px 12px; font-size:13px; white-space:nowrap; }
+  .btn.primary { background:#25467a; color:#fff; border-color:#25467a; }
+  .btn.off { color:#9aa3af; border-color:#d6dbe2; background:#f3f4f6; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-top:14px; }
+  .card.new { border:2px dashed var(--new); background:var(--newbg); }
+  .card h3 { margin:0 0 6px; font-size:16px; }
+  .sub { color:var(--sub); font-size:13px; }
+  .state { font-size:18px; font-weight:700; margin:0; }
+  .state.ok { color:var(--ok); } .state.warn { color:var(--warn); } .state.bad { color:var(--bad); }
+  .why { margin:2px 0 10px; }
+  .tag { display:inline-block; font-size:12px; padding:0 8px; border-radius:10px; background:var(--chip); color:#33415a; white-space:nowrap; }
+  .tag.mock { background:#e8eefb; color:#24427a; font-weight:600; }
+  .tag.ex { background:#fdeedd; color:#8a4b00; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-top:6px; }
+  .cell { border:1px solid var(--line); border-radius:6px; padding:6px 10px; background:#fff; min-width:0; }
+  .cell .k { color:var(--sub); font-size:12px; }
+  .cell .v { font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .cell .s { color:var(--sub); font-size:12px; }
+  ul.lines { margin:6px 0 0; padding-left:18px; } ul.lines li { margin:2px 0; }
+  table.t { border-collapse:collapse; width:100%; margin-top:6px; font-size:13px; font-variant-numeric:tabular-nums; }
+  table.t th, table.t td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; }
+  table.t td.n, table.t th.n { text-align:right; }
+  table.t td, table.t th { white-space:nowrap; overflow-wrap:normal; }
+  .tw { overflow-x:auto; }
+  details { margin-top:8px; } summary { cursor:pointer; color:#25467a; }
+  .form { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px 14px; margin-top:8px; }
+  .form label { display:block; font-size:12px; color:var(--sub); }
+  .inp { border:1px solid #b9c2cf; border-radius:6px; padding:4px 8px; background:#fff; min-height:30px; }
+  .radio { display:inline-flex; gap:14px; }
+  .q { font-size:12px; color:#8a4b00; background:#fff3dd; border-radius:4px; padding:0 6px; white-space:nowrap; }
+  .gallery { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:12px; }
+  .gallery .card { margin-top:0; }
+  .num { font-weight:700; font-size:12px; color:#fff; background:#5b6472; border-radius:4px; padding:0 6px; margin-right:6px; }
+  @media (max-width:700px) { .frame { display:block; } .side { width:auto; } }
+</style>
+</head>
+<body>
+<div class="doc">
+<h1>POC7-17 사팔 모의 점검 화면 · 목업 V2(지정가 분할 사팔)</h1>
+<div class="note">개발 PLAN V2 의 화면안이다(설계자 판정 전). <span class="legend">노란 점선</span> = 새로 생기는 부분. 질문 번호(<span class="q">Q1</span>)는 PLAN §10.</div>
+<div class="note"><b>숫자 출처</b>: A ~ D 는 PC 시세 DB 의 실제 KODEX 200 일봉(10/29 ~ 12/4 · 12/5 14:41 받은 시세)을 PLAN §3 규칙 · 계획 가격 체결 · 편도 0.2% 로 재생한 PLAN 조사용 임시 계산이다. 질문 판정에 따라 바뀔 수 있다. E 이후 시각은 <span class="tag ex">예시 값</span>.</div>
+
+<h2 class="part">A. 메뉴와 첫 화면 — 실제 검산 사례 열기: 10/29 기준 · 2% · 10단계 · 1,000만 원</h2>
+<div class="frame">
+  <nav class="side" aria-label="왼쪽 메뉴">
+    <b>오늘 확인</b>
+    <div>오늘의 투자 점검</div>
+    <div>주간 ETF 점검</div>
+    <div class="newmenu">사팔 모의 점검</div>
+    <b>ETF보유 및 후보 선정</b>
+    <div>보유</div><div>섹터요약</div><div>후보리스트</div><div>AI 투자 세션</div>
+    <b>보유·자료 관리</b>
+    <div>보유 현황</div><div>종목 관리</div><div>확인 근거</div>
+    <b>진단·상태</b><div>ETF NAV·괴리율 조회</div>
+    <b>승인·운영</b><div>OCI 운영·적용</div><div>받은 알림 기록</div>
+    <b>ML 연구</b><div>예측과 결과 비교</div><div>이전 자료·실험</div>
+    <b>미사용 기능</b><div>신규 ETF 관찰 점검</div><div>개발·실험용</div>
+  </nav>
+  <main class="main">
+    <div class="row" style="justify-content:space-between">
+      <div class="row"><h1>사팔 모의 점검</h1><span class="tag mock">KODEX 200 · 모의</span></div>
+      <div class="row"><span class="btn">다시 읽기</span><span class="btn primary">최신 자료 갱신</span></div>
+    </div>
+    <div class="sub">실제 돈은 쓰지 않는다. 내려가면 정한 가격에서 나눠 사고, 오르면 그 차수를 정한 가격에 판다고 놓고 계좌 손익을 계산한다.</div>
+    <div class="row" style="margin-top:8px"><span class="sub">실제 검산 사례 <span class="q">Q10</span></span><span class="btn">설계 사례 1 · 11/20 기준 2단계</span><span class="btn">설계 사례 2 · 12/3 기준 2단계</span><span class="btn primary">10/29 기준 10단계</span></div>
+
+    <section class="card new">
+      <p class="state bad">전체 −9,986원 · 12/4 종가 기준</p>
+      <p class="why">팔아서 확정한 이익 +313,280원보다 남은 5단계 평가손실 −323,267원이 크다. 같은 원금으로 계속 보유했다면 −1,036,879원 — 그보다 1,026,893원 덜 잃었다.</p>
+      <div class="row"><span class="tag">회고 검산</span><span class="tag ex">체결 순서 미확인 18건 <span class="q">Q3</span></span><span class="sub">원금 10,000,000원 · 편도 0.2% · 일봉 재생</span></div>
+      <div class="grid" style="margin-top:10px">
+        <div class="cell"><div class="k">팔아서 확정한 이익</div><div class="v" style="color:var(--ok)">+313,280원</div><div class="s">17번 매도</div></div>
+        <div class="cell"><div class="k">남은 보유 평가손익</div><div class="v" style="color:var(--bad)">−323,267원</div><div class="s">5단계(1 · 2 · 3 · 5 · 6차) · 종가 82,330</div></div>
+        <div class="cell"><div class="k">전체 모의손익</div><div class="v" style="color:var(--bad)">−9,986원</div><div class="s">현금 + 보유 평가액 − 원금</div></div>
+        <div class="cell"><div class="k">추가 매수 여력</div><div class="v">빈 5단계</div><div class="s">예정 자금 4,804,495원 · 현금 5,470,920원</div></div>
+      </div>
+    </section>
+
+    <section class="card new">
+      <h3>다음 가격</h3>
+      <ul class="lines">
+        <li>가장 가까운 매도: <b>6차 85,015원</b>(12/4 에 83,125원에 산 12주)</li>
+        <li>가장 가까운 매수: <b>4차 86,905원은 지금 가격보다 위</b> → 다음 시가에 체결 예정(체결 가격 <span class="q">Q2</span>)</li>
+        <li>그 아래 매수: 7차 81,235원 · 8차 79,350원 · 9차 77,460원 · 10차 75,570원</li>
+      </ul>
+    </section>
+
+    <section class="card new">
+      <h3>계획</h3>
+      <div class="form">
+        <div><label>기준일</label><div class="inp">2026-10-29(목)</div></div>
+        <div><label>기준가(그날 종가 · 바꿀 수 있음)</label><div class="inp">94,465원</div></div>
+        <div><label>간격(기준가의 %)</label><div class="inp">2%</div></div>
+        <div><label>단계 수(최대 10)</label><div class="inp">10</div></div>
+        <div><label>모의 예산 <span class="q">Q9</span></label><div class="inp">10,000,000원</div></div>
+        <div><label>끝 날짜(회고 검산 · 선택 <span class="q">Q5</span>)</label><div class="inp">마지막 확정 종가(12/4)</div></div>
+      </div>
+      <div class="row" style="margin-top:8px"><span class="btn primary">다시 계산</span><span class="btn off">이 계획으로 모의 시작</span><span class="sub">기준일이 지난 날이라 회고 검산 · 모의 시작은 오늘 기준 계획에서(E)</span></div>
+      <div class="tw"><table class="t">
+        <tr><th>차수</th><th class="n">매수 가격</th><th class="n">매도 가격</th><th class="n">예정 수량</th><th class="n">필요 자금</th><th>지금</th><th class="n">판 횟수 · 확정 이익</th><th class="n">평가손익</th></tr>
+        <tr><td>1</td><td class="n">92,575</td><td class="n">94,465</td><td class="n">10</td><td class="n">927,602</td><td>보유(10/30 매수)</td><td class="n">0 · 0</td><td class="n">−105,948</td></tr>
+        <tr><td>2</td><td class="n">90,685</td><td class="n">92,575</td><td class="n">11</td><td class="n">999,530</td><td>보유(11/5)</td><td class="n">2 · +33,516</td><td class="n">−95,711</td></tr>
+        <tr><td>3</td><td class="n">88,795</td><td class="n">90,685</td><td class="n">11</td><td class="n">978,698</td><td>보유(11/4)</td><td class="n">1 · +16,841</td><td class="n">−74,880</td></tr>
+        <tr><td>4</td><td class="n">86,905</td><td class="n">88,795</td><td class="n">11</td><td class="n">957,867</td><td>비어 있음</td><td class="n">1 · +16,925</td><td class="n">—</td></tr>
+        <tr><td>5</td><td class="n">85,015</td><td class="n">86,905</td><td class="n">11</td><td class="n">937,035</td><td>보유(12/4)</td><td class="n">1 · +17,008</td><td class="n">−33,217</td></tr>
+        <tr><td>6</td><td class="n">83,125</td><td class="n">85,015</td><td class="n">12</td><td class="n">999,495</td><td>보유(12/4)</td><td class="n">2 · +37,290</td><td class="n">−13,511</td></tr>
+        <tr><td>7</td><td class="n">81,235</td><td class="n">83,125</td><td class="n">12</td><td class="n">976,770</td><td>비어 있음</td><td class="n">2 · +37,470</td><td class="n">—</td></tr>
+        <tr><td>8</td><td class="n">79,350</td><td class="n">81,235</td><td class="n">12</td><td class="n">954,104</td><td>비어 있음</td><td class="n">3 · +56,298</td><td class="n">—</td></tr>
+        <tr><td>9</td><td class="n">77,460</td><td class="n">79,350</td><td class="n">12</td><td class="n">931,379</td><td>비어 있음</td><td class="n">3 · +56,751</td><td class="n">—</td></tr>
+        <tr><td>10</td><td class="n">75,570</td><td class="n">77,460</td><td class="n">13</td><td class="n">984,375</td><td>비어 있음</td><td class="n">2 · +41,182</td><td class="n">—</td></tr>
+        <tr><th>합계</th><th></th><th></th><th></th><th class="n">9,646,855</th><th>보유 5</th><th class="n">17 · +313,280</th><th class="n">−323,267</th></tr>
+      </table></div>
+      <div class="sub">차수별 확정 이익은 원 단위로 반올림해 더하면 1원 차이가 난다(합계는 계좌 기준).</div>
+    </section>
+
+    <section class="card new">
+      <h3>흐름</h3>
+      <div class="tw"><table class="t">
+        <tr><th>날짜</th><th class="n">종가</th><th class="n">보유 단계</th><th class="n">확정 이익</th><th class="n">남은 보유 평가</th><th class="n">전체</th></tr>
+        <tr><td>10/30(금)</td><td class="n">90,800</td><td class="n">3</td><td class="n">0</td><td class="n">−6,041</td><td class="n">−6,041</td></tr>
+        <tr><td>11/6(금)</td><td class="n">79,005</td><td class="n">7</td><td class="n">+88,041</td><td class="n">−626,932</td><td class="n">−538,891</td></tr>
+        <tr><td>11/23(월)</td><td class="n">73,770</td><td class="n">10 · 모두 참</td><td class="n">+144,186</td><td class="n">−1,180,272</td><td class="n">−1,036,086</td></tr>
+        <tr><td>11/25(수)</td><td class="n">73,140</td><td class="n">10 · 한도 도달</td><td class="n">+183,694</td><td class="n">−1,252,577</td><td class="n">−1,068,883</td></tr>
+        <tr><td>12/3(목)</td><td class="n">86,900</td><td class="n">4</td><td class="n">+296,356</td><td class="n">−134,470</td><td class="n">+161,885</td></tr>
+        <tr><td>12/4(금)</td><td class="n">82,330</td><td class="n">5</td><td class="n">+313,280</td><td class="n">−323,267</td><td class="n">−9,986</td></tr>
+      </table></div>
+      <div class="row" style="margin-top:6px"><span class="btn">26거래일 전체 · 체결 내역 보기</span></div>
+      <details><summary>체결 순서 미확인 18건 — 그 체결은 하지 않고 보유 · 빈칸을 그대로 둠 <span class="q">Q3</span></summary>
+        <ul class="lines">
+          <li>10/30 3차 — 산 뒤 같은 날 매도 가격에도 닿음</li>
+          <li>11/2 2차 · 11/4 2차 — 판 뒤 같은 날 매수 가격에도 닿음</li>
+          <li>11/4 3 · 4차 · 11/5 5차 · 11/13 6차 · 11/16 7 · 8차 — 산 뒤 같은 날 매도 가격에도 닿음</li>
+          <li>11/6 8 · 9차 · 11/10 7차 · 11/30 8차 · 12/1 6차 · 12/3 5차 · 12/4 4차 — 판 뒤 같은 날 매수 가격에도 닿음</li>
+          <li>12/4 5 · 6차 — 산 뒤 같은 날 매도 가격에도 닿음</li>
+          <li class="sub">일봉에는 하루 안의 순서가 없다. 장중 자료는 PC 에 없다 <span class="q">Q1</span>.</li>
+        </ul>
+      </details>
+      <details><summary>시가 체결로 보면 <span class="q">Q2</span></summary>
+        <div class="sub">시가가 매수 가격보다 낮게(매도 가격보다 높게) 열린 날을 시가로 체결하면 12/4 전체 +291,353원(확정 +572,992 · 남은 보유 평가 −281,639).</div>
+      </details>
+    </section>
+  </main>
+</div>
+
+<h2 class="part">B. 모든 단계가 찬 뒤 더 내린 날 — 같은 계획 · 끝 날짜 11/25</h2>
+<section class="card new">
+  <p class="state bad">추가 매수 한도 도달 · 10단계 모두 보유</p>
+  <p class="why">11/23 에 10차까지 모두 샀고 11/25 종가 73,140원으로 더 내렸다. 남은 보유 손실이 확정 이익보다 훨씬 크다.</p>
+  <div class="grid">
+    <div class="cell"><div class="k">팔아서 확정한 이익</div><div class="v" style="color:var(--ok)">+183,694원</div></div>
+    <div class="cell"><div class="k">남은 보유 평가손익</div><div class="v" style="color:var(--bad)">−1,252,577원</div><div class="s">10단계</div></div>
+    <div class="cell"><div class="k">전체 모의손익</div><div class="v" style="color:var(--bad)">−1,068,883원</div><div class="s">계속 보유 −2,036,585원</div></div>
+    <div class="cell"><div class="k">추가 매수 여력</div><div class="v">0</div><div class="s">현금 536,839원(배정액 자투리 · 확정 이익)</div></div>
+  </div>
+</section>
+
+<h2 class="part">C. 설계 사례 1 — 11/20 기준 · 2단계 · 200만 원(끝 날짜 11/24)</h2>
+<section class="card new">
+  <p class="state ok">모두 매도 · 확정 이익 +31,883원</p>
+  <p class="why">11/23 에 두 차수를 사고 11/24 시가 78,760원에 두 차수를 팔았다. 같은 원금 계속 보유 +108,011원.</p>
+  <div class="tw"><table class="t">
+    <tr><th>차수</th><th class="n">매수 가격</th><th class="n">매도 가격</th><th class="n">수량</th><th>산 날</th><th>판 날</th><th class="n">확정 이익</th><th class="n">회차 수익률</th></tr>
+    <tr><td>1</td><td class="n">74,685</td><td class="n">76,210</td><td class="n">13</td><td>11/23 시가(74,200 으로 열림)</td><td>11/24 시가(78,760)</td><td class="n">+15,902</td><td class="n">+1.63%</td></tr>
+    <tr><td>2</td><td class="n">73,160</td><td class="n">74,685</td><td class="n">13</td><td>11/23 장중(저가 71,710)</td><td>11/24 시가(78,760)</td><td class="n">+15,981</td><td class="n">+1.68%</td></tr>
+  </table></div>
+  <ul class="lines">
+    <li>11/23 고가 74,620원은 두 매도 가격보다 낮아 그날은 팔지 않았다 — 산 날과 판 날이 달라 순서가 확인된다</li>
+    <li>시가 체결로 보면 <span class="q">Q2</span>: 1차 74,200원에 사서 두 차수 78,760원에 팜 → +55,303원 · +68,850원</li>
+  </ul>
+</section>
+
+<h2 class="part">D. 설계 사례 2 — 12/3 기준 · 2단계 · 200만 원</h2>
+<section class="card new">
+  <p class="state warn">가격 도달 · 체결 순서 미확인</p>
+  <p class="why">12/4 저가 82,170원이 1차 85,160원 · 2차 83,420원에 닿았고, 고가 89,940원도 두 매도 가격(86,900 · 85,160) 위였다. 산 뒤에 다시 올랐는지 일봉으로는 알 수 없다.</p>
+  <ul class="lines">
+    <li>두 차수는 산 것으로 두고 그날 매도는 하지 않았다 <span class="q">Q3</span> — 12/4 종가 82,330원 평가 −50,451원(각 11주)</li>
+    <li>같은 원금 계속 보유(12/4 시가 88,755원에 삼) −148,878원</li>
+  </ul>
+</section>
+
+<h2 class="part">E. 전향 모의 시작 — 오늘 기준 계획(12/4 종가 82,330원 · 2% · 10단계 · 1,000만 원)</h2>
+<div class="gallery">
+  <section class="card new">
+    <div class="sub">① 계획을 보고 [이 계획으로 모의 시작]</div>
+    <div class="tw"><table class="t">
+      <tr><th>차수</th><th class="n">매수 가격</th><th class="n">매도 가격</th><th class="n">수량</th><th class="n">필요 자금</th></tr>
+      <tr><td>1</td><td class="n">80,680</td><td class="n">82,330</td><td class="n">12</td><td class="n">970,096</td></tr>
+      <tr><td>2</td><td class="n">79,035</td><td class="n">80,680</td><td class="n">12</td><td class="n">950,317</td></tr>
+      <tr><td>3</td><td class="n">77,390</td><td class="n">79,035</td><td class="n">12</td><td class="n">930,537</td></tr>
+      <tr><td>4</td><td class="n">75,740</td><td class="n">77,390</td><td class="n">13</td><td class="n">986,589</td></tr>
+      <tr><td>5</td><td class="n">74,095</td><td class="n">75,740</td><td class="n">13</td><td class="n">965,161</td></tr>
+      <tr><td>6</td><td class="n">72,450</td><td class="n">74,095</td><td class="n">13</td><td class="n">943,734</td></tr>
+      <tr><td>7</td><td class="n">70,800</td><td class="n">72,450</td><td class="n">14</td><td class="n">993,182</td></tr>
+      <tr><td>8</td><td class="n">69,155</td><td class="n">70,800</td><td class="n">14</td><td class="n">970,106</td></tr>
+      <tr><td>9</td><td class="n">67,510</td><td class="n">69,155</td><td class="n">14</td><td class="n">947,030</td></tr>
+      <tr><td>10</td><td class="n">65,860</td><td class="n">67,510</td><td class="n">15</td><td class="n">989,876</td></tr>
+      <tr><th>합계</th><th></th><th></th><th></th><th class="n">9,646,630</th></tr>
+    </table></div>
+    <div class="row" style="margin-top:8px"><span class="btn primary">이 계획으로 모의 시작</span></div>
+  </section>
+  <section class="card new">
+    <div class="sub">② 저장한 뒤</div>
+    <p class="state ok">시작 대기 · 12/8(화) 09:00 시가부터 적용</p>
+    <p class="why">12/7(월) 20:10 저장 <span class="tag ex">예시 값</span> · 그 뒤 장마다 [최신 자료 갱신]하면 A 화면처럼 네 칸 · 다음 가격 · 흐름이 이어진다</p>
+    <ul class="lines">
+      <li>전향 모의 — 저장한 뒤의 가격만 쓴다</li>
+      <li>저장한 계획은 바꾸지 않는다 · 새 계획은 새로 시작 <span class="q">Q7</span></li>
+      <li class="sub">저장한 모의: 12/7 20:10 · 82,330원 · 2% · 10단계 · 1,000만 원</li>
+    </ul>
+    <div class="row" style="margin-top:8px"><span class="btn">다시 읽기</span></div>
+  </section>
+</div>
+
+<h2 class="part">F. 그 밖의 상태 카드</h2>
+<div class="note">시각은 모양을 보이기 위한 예시다.</div>
+<div class="gallery">
+  <section class="card new"><p class="state bad">보류 · 원가격 근거 없음</p><p class="why">12/8 16:05 에 받은 시세를 쓰려면 분배락 확인 기간을 12/8 까지 늘려야 한다 <span class="q">Q8</span></p><div class="row"><span class="btn primary">분배락 확인 기간 늘리기</span></div></section>
+  <section class="card new"><p class="state bad">보류 · 고가 · 저가 없는 날</p><p class="why">2026-03-05 이전 시세에는 고가 · 저가가 없어 장중 가격 도달을 판정할 수 없다</p></section>
+  <section class="card new"><p class="state ok">모두 매도</p><p class="why">보유 0 · 확정 이익만 남음 · 매수 가격에 다시 닿으면 그 차수부터 다시 산다</p><div class="row"><span class="btn">다시 읽기</span></div></section>
+  <section class="card new"><p class="state warn">최신 자료 갱신 중</p><p class="why">끝나면 저절로 다시 읽는다 · 그동안 모의 시작은 잠근다</p><div class="row"><span class="btn off">이 계획으로 모의 시작</span></div></section>
+  <section class="card new"><p class="state warn">화면을 연 뒤 새 시세를 받음</p><p class="why">12/8 16:05 에 받은 시세로 바뀌었다 · 다시 읽어 손익을 새로 본다</p><div class="row"><span class="btn primary">다시 읽기</span></div></section>
+</div>
+
+<h2 class="part">G. 원가격 근거 — 분배락 확인 기록(Q8 (b) 안)</h2>
+<section class="card new">
+  <h3>분배락 확인 기록 · KODEX 200</h3>
+  <div class="grid">
+    <div class="cell"><div class="k">확인한 분배락</div><div class="v">10/29</div><div class="s">분배금 136원 · POC7-12 가격 기준 판정</div></div>
+    <div class="cell"><div class="k">확인 기간</div><div class="v">10/29 ~ 12/4</div><div class="s">12/4 거래일까지 새 분배락 없음</div></div>
+    <div class="cell"><div class="k">지금 쓰는 시세</div><div class="v">12/5 14:41 받음</div><div class="s">12/4 까지의 값 · 10/29 이후는 원가격으로 사용</div></div>
+  </div>
+  <div class="form">
+    <div><label>늘릴 끝 날짜</label><div class="inp">2026-12-08 <span class="tag ex">예시 값</span></div></div>
+    <div><label>그 사이 분배락(없으면 비움)</label><div class="inp">&nbsp;</div></div>
+    <div><label>확인한 곳</label><div class="inp">운용사 분배금 공지 · 12/8 확인</div></div>
+  </div>
+  <div class="row" style="margin-top:8px"><span class="btn primary">분배락 확인 기간 늘리기</span><span class="sub">시세를 받을 때마다가 아니라 확인 기간을 늘릴 때만 입력한다</span></div>
+</section>
+</div>
+</body>
+</html>
