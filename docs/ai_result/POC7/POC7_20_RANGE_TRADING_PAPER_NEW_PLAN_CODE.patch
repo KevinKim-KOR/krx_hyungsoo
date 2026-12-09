@@ -1,0 +1,1048 @@
+diff --git a/frontend/app/components/grid_paper/GridPaperView.test.tsx b/frontend/app/components/grid_paper/GridPaperView.test.tsx
+index bc7fef54..5e102a14 100644
+--- a/frontend/app/components/grid_paper/GridPaperView.test.tsx
++++ b/frontend/app/components/grid_paper/GridPaperView.test.tsx
+@@ -1,6 +1,8 @@
+ // POC7-17(PLAN V2 §0 · §5 · §8 · AC1 ~ AC3) — 「사팔 모의 점검」 화면 흐름. API 는 가짜(백엔드 실제 출력 고정본) ·
+ // 갱신 hook 도 가짜.
+ import { describe, it, expect, beforeEach, vi } from "vitest";
++import { readFileSync } from "node:fs";
++import path from "node:path";
+ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+ import fx from "./gridPaperFixtures.json";
+ 
+@@ -30,6 +32,7 @@ import GridPaperView from "./GridPaperView";
+ import { evidenceGroups, type NeedRow } from "./GridEvidencePanel";
+ 
+ const text = (id: string) => screen.getByTestId(id).textContent ?? "";
++const DAY_MOVED_128 = "최신 확정일이 12/8(화)로 바뀌었습니다 — 이 기준의 단계표는 쓰지 않습니다. [새 모의 계획]으로 새 기준 시세를 확인해 주세요";
+ 
+ async function open(state: unknown = fx.state) {
+   fetchState.mockResolvedValue(state);
+@@ -56,6 +59,8 @@ describe("첫 화면", () => {
+     expect((screen.getByTestId("gp-in-price") as HTMLInputElement).value).toBe("82,330");
+     expect((screen.getByTestId("gp-in-date") as HTMLInputElement).value).toBe("2026-12-04");
+     expect(screen.getByTestId("gp-calc").textContent).toBe("단계표 계산");
++    expect(text("gp-mode")).toBe("새 모의 계획 · 기준일 12/4(금) · 기준가 82,330원(확정 종가)");
++    expect(text("gp-price-label")).toBe("기준가(원)");
+     expect(screen.queryByTestId("gp-result")).toBeNull();
+   });
+ 
+@@ -63,15 +68,21 @@ describe("첫 화면", () => {
+     fetchState.mockRejectedValue(new Error("네트워크 호출 실패"));
+     render(<GridPaperView />);
+     await waitFor(() => expect(text("gp-state-error")).toContain("네트워크 호출 실패"));
++    // POC7-20 — 첫 진입도 새 계획 시세 확인과 같은 길: 카드에 실패 · [시세 다시 읽기] · 계산 막힘
++    expect(text("gp-mode")).toBe("새 모의 계획 · 최신 확정 시세를 확인하지 못했습니다");
++    expect(text("gp-check-why")).toBe("불러오지 못했습니다: 네트워크 호출 실패");
++    expect((screen.getByTestId("gp-calc") as HTMLButtonElement).disabled).toBe(true);
+   });
+ });
+ 
+ describe("AC1 — 새 계획 단계표 · 모의 시작", () => {
+-  it("예산이 비면 서버 안내 · 넣으면 단계별 가격 · 수량 · 필요 자금 · 다음 시가 문구", async () => {
++  // POC7-20 판정 Q2 — 예산이 비면 서버에 묻지 않고 버튼이 막힘(옛: 눌러서 서버 안내)
++  it("예산이 비면 [단계표 계산]이 막히고 옆에 이유(서버 요청 0) · 넣으면 단계별 가격 · 수량 · 필요 자금 · 다음 시가 문구", async () => {
+     await open();
+-    fetchPlan.mockResolvedValueOnce({ input_error: "모의 예산을 넣어 주세요" });
++    expect((screen.getByTestId("gp-calc") as HTMLButtonElement).disabled).toBe(true);
++    expect(text("gp-calc-why")).toBe("모의 예산을 넣어 주세요");
+     fireEvent.click(screen.getByTestId("gp-calc"));
+-    await waitFor(() => expect(text("gp-msg")).toBe("모의 예산을 넣어 주세요"));
++    expect(fetchPlan).not.toHaveBeenCalled();
+     fireEvent.change(screen.getByTestId("gp-in-budget"), { target: { value: "10,000,000" } });
+     fetchPlan.mockResolvedValueOnce(fx.plan);
+     fireEvent.click(screen.getByTestId("gp-calc"));
+@@ -215,35 +226,92 @@ describe("검증자 r1 F1 — 화면에 보인 값 = 저장하는 값", () => {
+     await waitFor(() => expect(screen.getByTestId("gp-newplan").textContent).toContain("기준가 82,330원(확정 종가)"));
+   }
+ 
+-  it("[다시 읽기] → 단계표도 지금 자료판으로 다시 계산 · 저장은 그 단계표 응답의 자료판", async () => {
++  // POC7-20 판정 §2-2 — 같은 날 자료판만 바뀐 경우에만 다시 계산(날짜가 바뀌면 옛 기준가가 새 날짜의 직접 입력이 되므로 뺌)
++  const sameBatch = "2026-12-05T06:10:00Z";
++  const sameDayState = { ...fx.state, batch: sameBatch };
++  const sameDayPlan = { ...fx.plan, batch: sameBatch };
++
++  it("[다시 읽기] · 같은 날 자료판만 바뀌면 → 단계표도 지금 자료판으로 다시 계산 · 저장은 그 단계표 응답의 자료판", async () => {
+     await showPlan();
+-    fetchState.mockResolvedValue(fx.hold_state);
+-    fetchPlan.mockResolvedValueOnce(fx.plan_after_refresh);
++    fetchState.mockResolvedValue(sameDayState);
++    fetchPlan.mockResolvedValueOnce(sameDayPlan);
+     fireEvent.click(screen.getByTestId("gp-reload"));
+-    await waitFor(() => expect(screen.getByTestId("gp-newplan").textContent).toContain("기준가 82,330원(직접 입력)"));
++    await waitFor(() => expect(fetchPlan).toHaveBeenCalledTimes(2));
++    await waitFor(() => expect(screen.queryByText("계산하는 중...")).toBeNull());
+     expect(fetchPlan).toHaveBeenLastCalledWith(planIn);
+-    expect(text("gp-next")).toContain("관찰: 12/8(화) 종가 81,000원");
+-    postPlan.mockResolvedValueOnce({ outcome: "recorded", code: "RECORDED", message: "모의 계획을 저장했습니다 — 12/9 09:00 시가부터 적용", request_id: "1".repeat(32), state: fx.hold_state });
++    expect(screen.getByTestId("gp-newplan").textContent).toContain("기준가 82,330원(확정 종가)");
++    postPlan.mockResolvedValueOnce({ outcome: "recorded", code: "RECORDED", message: "모의 계획을 저장했습니다 — 12/8 09:00 시가부터 적용", request_id: "1".repeat(32), state: sameDayState });
+     fetchReplay.mockResolvedValueOnce(fx.waiting);
+     fireEvent.click(screen.getByTestId("gp-start"));
+     await waitFor(() => expect(postPlan).toHaveBeenCalled());
+-    expect(postPlan.mock.calls[0][0].batch).toBe(fx.plan_after_refresh.batch);
++    expect(postPlan.mock.calls[0][0].batch).toBe(sameBatch);
++    expect(sameBatch).not.toBe(fx.plan.batch);
+   });
+ 
+-  it("단계표를 다시 계산하지 못한 채 시작하면 그 단계표의 자료판을 보내고 · stale 답이면 단계표를 다시 계산", async () => {
++  it("판정 §2-2 — [다시 읽기]로 최신 확정일이 바뀌면 단계표를 다시 계산하지 않고 뺀다 · 입력 보존 · 다시 확인 필요", async () => {
+     await showPlan();
+     fetchState.mockResolvedValue(fx.hold_state);
++    fireEvent.click(screen.getByTestId("gp-reload"));
++    await waitFor(() => expect(screen.queryByTestId("gp-newplan")).toBeNull());
++    expect(fetchPlan).toHaveBeenCalledTimes(1);
++    expect(text("gp-msg")).toBe(DAY_MOVED_128);
++    expect(text("gp-mode")).toBe("새 모의 계획 · 기준 시세 다시 확인 필요");
++    expect((screen.getByTestId("gp-calc") as HTMLButtonElement).disabled).toBe(true);
++    expect((screen.getByTestId("gp-in-budget") as HTMLInputElement).value).toBe("10,000,000");
++    expect(postPlan).not.toHaveBeenCalled();
++  });
++
++  it("판정 §2-2 — 상태를 못 읽은 채 다시 계산했는데 응답의 관찰일이 바뀌었으면 보이지 않고 상태를 다시 읽는다", async () => {
++    await showPlan();
++    fetchState.mockRejectedValueOnce(new Error("네트워크 호출 실패"));
++    fetchPlan.mockResolvedValueOnce(fx.plan_after_refresh);
++    fetchState.mockResolvedValue(fx.hold_state);
++    fireEvent.click(screen.getByTestId("gp-reload"));
++    await waitFor(() => expect(screen.queryByTestId("gp-newplan")).toBeNull());
++    expect(fetchPlan).toHaveBeenCalledTimes(2);
++    expect(text("gp-msg")).toBe(DAY_MOVED_128);
++    await waitFor(() => expect(text("gp-mode")).toBe("새 모의 계획 · 기준 시세 다시 확인 필요"));
++    expect(text("gp-latest")).toContain("12/8(화) 종가 81,000원");
++  });
++
++  it("단계표를 다시 계산하지 못한 채 시작하면 그 단계표의 자료판을 보내고 · 같은 날 stale 답이면 단계표를 다시 계산", async () => {
++    await showPlan();
++    fetchState.mockResolvedValue(sameDayState);
+     fetchPlan.mockRejectedValueOnce(new Error("요청 시간 초과"));
+     fireEvent.click(screen.getByTestId("gp-reload"));
+     await waitFor(() => expect(text("gp-msg")).toContain("요청 시간 초과"));
+     expect(screen.getByTestId("gp-newplan").textContent).toContain("기준가 82,330원(확정 종가)");
+-    postPlan.mockResolvedValueOnce({ outcome: "stale", code: "STALE_VIEW", message: "화면을 연 뒤 시세가 새로 들어왔습니다 — 새 값으로 다시 확인해 주세요", request_id: "1".repeat(32), state: fx.hold_state });
+-    fetchPlan.mockResolvedValueOnce(fx.plan_after_refresh);
++    postPlan.mockResolvedValueOnce({ outcome: "stale", code: "STALE_VIEW", message: "화면을 연 뒤 시세가 새로 들어왔습니다 — 새 값으로 다시 확인해 주세요", request_id: "1".repeat(32), state: sameDayState });
++    fetchPlan.mockResolvedValueOnce(sameDayPlan);
+     fireEvent.click(screen.getByTestId("gp-start"));
+-    await waitFor(() => expect(screen.getByTestId("gp-newplan").textContent).toContain("기준가 82,330원(직접 입력)"));
++    await waitFor(() => expect(fetchPlan).toHaveBeenCalledTimes(3));
++    expect(fetchPlan).toHaveBeenLastCalledWith(planIn);
+     expect(postPlan.mock.calls[0][0].batch).toBe(fx.plan.batch);
+-    expect(fx.plan.batch).not.toBe(fx.hold_state.batch);
++    await waitFor(() => expect(screen.queryByText("계산하는 중...")).toBeNull());
+     expect(text("gp-msg")).toBe("화면을 연 뒤 시세가 새로 들어왔습니다 — 새 값으로 다시 확인해 주세요");
++    expect(screen.getByTestId("gp-newplan")).toBeTruthy();
++  });
++
++  it("판정 §2-2 — 모의 시작 stale 답의 최신 확정일이 바뀌었으면 단계표를 다시 계산하지 않고 뺀다", async () => {
++    await showPlan();
++    postPlan.mockResolvedValueOnce({ outcome: "stale", code: "STALE_VIEW", message: "화면을 연 뒤 시세가 새로 들어왔습니다 — 새 값으로 다시 확인해 주세요", request_id: "1".repeat(32), state: fx.hold_state });
++    fireEvent.click(screen.getByTestId("gp-start"));
++    await waitFor(() => expect(screen.queryByTestId("gp-newplan")).toBeNull());
++    expect(fetchPlan).toHaveBeenCalledTimes(1);
++    expect(text("gp-msg")).toBe(DAY_MOVED_128);
++    expect(text("gp-mode")).toBe("새 모의 계획 · 기준 시세 다시 확인 필요");
++  });
++
++  it("판정 §2-2 — [단계표 계산] 응답의 관찰일이 입력 기준일과 다르면(화면 상태가 낡음) 표를 보이지 않고 상태를 다시 읽는다", async () => {
++    await open();
++    fireEvent.change(screen.getByTestId("gp-in-budget"), { target: { value: "10000000" } });
++    fetchState.mockResolvedValue(fx.hold_state);
++    fetchPlan.mockResolvedValueOnce(fx.plan_after_refresh);
++    fireEvent.click(screen.getByTestId("gp-calc"));
++    await waitFor(() => expect(text("gp-msg")).toBe(DAY_MOVED_128));
++    expect(screen.queryByTestId("gp-newplan")).toBeNull();
++    await waitFor(() => expect(text("gp-mode")).toBe("새 모의 계획 · 기준 시세 다시 확인 필요"));
++    expect(text("gp-latest")).toContain("12/8(화) 종가 81,000원");
+   });
+ 
+   it("가격 근거 — 같은 날짜의 값이 바뀌면 출처 · 두 확인 칸을 비운다(값이 같으면 그대로)", async () => {
+@@ -460,3 +528,360 @@ describe("검증자 r2 F6 — 보이는 결과는 그 결과를 연 요청으로
+     expect(fetchReplay.mock.calls.map((c) => c[0])).toEqual([{ case: "c1" }, { case: "c1" }]);
+   });
+ });
++
++// POC7-20(PLAN V1 §10 · 판정 2026-12-09) — [새 모의 계획] · 시세 확인 · 늦은 응답 · 저장 중 · 기준 시세 다시 확인 필요
++describe("POC7-20 — [새 모의 계획]", () => {
++  const PLAN_1204 = "새 모의 계획 · 기준일 12/4(금) · 기준가 82,330원(확정 종가)";
++  const RETRO_C1 = "회고 검산 · 기준일 11/20(금) · 끝 날짜 11/24(화)";
++  const FAILED = "새 모의 계획 · 최신 확정 시세를 확인하지 못했습니다";
++  const STALE = "새 모의 계획 · 기준 시세 다시 확인 필요";
++  const val = (id: string) => (screen.getByTestId(id) as HTMLInputElement).value;
++  const off = (id: string) => (screen.getByTestId(id) as HTMLButtonElement).disabled;
++  const inputs = () => ["gp-in-date", "gp-in-price", "gp-in-step", "gp-in-levels", "gp-in-budget", "gp-in-end"].map(val);
++  const sleep = () => new Promise((r) => setTimeout(r, 30));
++  const later = <T,>() => {
++    let res: (v: T) => void = () => undefined;
++    const p = new Promise<T>((r) => (res = r));
++    return { p, res: (v: T) => res(v) };
++  };
++  const budget = (v: string) => fireEvent.change(screen.getByTestId("gp-in-budget"), { target: { value: v } });
++
++  async function openCase1() {
++    await open();
++    fetchReplay.mockResolvedValueOnce(fx.c1);
++    fireEvent.click(screen.getByTestId("gp-case-c1"));
++    await waitFor(() => expect(screen.getByTestId("gp-result")).toBeTruthy());
++  }
++
++  it("T1 · 사례 1을 본 뒤 [새 모의 계획] → 결과 · 사례 값을 걷고 같은 상태 응답의 날짜 · 종가 · 2.0 · 10 · 예산 · 끝 빈칸 · 요청 = 상태 조회 1", async () => {
++    await openCase1();
++    expect(text("gp-mode")).toBe(RETRO_C1);
++    expect(text("gp-price-label")).toBe("기준가(원 · 비우면 그날 종가)");
++    expect(text("gp-calc")).toBe("회고 검산");
++    const n = [fetchState, fetchPlan, fetchReplay, postPlan, postEvidence].map((f) => f.mock.calls.length);
++    fireEvent.click(screen.getByTestId("gp-new"));
++    await waitFor(() => expect(text("gp-mode")).toBe(PLAN_1204));
++    expect(screen.queryByTestId("gp-result")).toBeNull();
++    expect(inputs()).toEqual(["2026-12-04", "82,330", "2.0", "10", "", ""]);
++    expect(text("gp-latest")).toContain("12/4(금) 종가 82,330원");
++    expect(text("gp-calc")).toBe("단계표 계산");
++    expect(off("gp-calc")).toBe(true);
++    expect(text("gp-calc-why")).toBe("모의 예산을 넣어 주세요");
++    expect(text("gp-price-label")).toBe("기준가(원)");
++    const d = [fetchState, fetchPlan, fetchReplay, postPlan, postEvidence].map((f, i) => f.mock.calls.length - n[i]);
++    expect(d).toEqual([1, 0, 0, 0, 0]);
++  });
++
++  it("T2 · AC3 — 전환 뒤 예산을 넣으면 첫 진입과 같은 단계표 요청 · 같은 단계표", async () => {
++    await open();
++    budget("10000000");
++    fetchPlan.mockResolvedValueOnce(fx.plan);
++    fireEvent.click(screen.getByTestId("gp-calc"));
++    await waitFor(() => expect(screen.getByTestId("gp-levels")).toBeTruthy());
++    const first = text("gp-levels");
++    fetchReplay.mockResolvedValueOnce(fx.c1);
++    fireEvent.click(screen.getByTestId("gp-case-c1"));
++    await waitFor(() => expect(screen.getByTestId("gp-result")).toBeTruthy());
++    fireEvent.click(screen.getByTestId("gp-new"));
++    await waitFor(() => expect(text("gp-mode")).toBe(PLAN_1204));
++    budget("10000000");
++    expect(off("gp-calc")).toBe(false);
++    fetchPlan.mockResolvedValueOnce(fx.plan);
++    fireEvent.click(screen.getByTestId("gp-calc"));
++    await waitFor(() => expect(screen.getByTestId("gp-newplan")).toBeTruthy());
++    expect(fetchPlan.mock.calls[1][0]).toEqual(fetchPlan.mock.calls[0][0]);
++    expect(text("gp-levels")).toBe(first);
++  });
++
++  it("T3 · 확인 중 — 상태 줄 · 계산 · 사례 · [결과 보기] · 기준일 · 기준가 · 끝 날짜 막힘 · [새 모의 계획]은 누를 수 있음", async () => {
++    await open(fx.saved_state);
++    const a = later<unknown>();
++    fetchState.mockReturnValueOnce(a.p);
++    fireEvent.click(screen.getByTestId("gp-new"));
++    expect(text("gp-mode")).toBe("새 모의 계획 · 최신 확정 시세 확인 중");
++    expect(off("gp-calc")).toBe(true);
++    expect(text("gp-calc-why")).toBe("최신 확정 시세를 확인하는 중입니다");
++    expect(off("gp-case-c1")).toBe(true);
++    expect((within(screen.getByTestId("gp-plans")).getByRole("button", { name: "결과 보기" }) as HTMLButtonElement).disabled).toBe(true);
++    expect(["gp-in-date", "gp-in-price", "gp-in-end"].map((id) => (screen.getByTestId(id) as HTMLInputElement).disabled)).toEqual([true, true, true]);
++    expect(off("gp-new")).toBe(false);
++    a.res(fx.saved_state);
++    await waitFor(() => expect(text("gp-mode")).toBe(PLAN_1204));
++    expect(off("gp-case-c1")).toBe(false);
++  });
++
++  it.each([
++    ["통신 실패", () => fetchState.mockRejectedValueOnce(new Error("네트워크 호출 실패")), "불러오지 못했습니다: 네트워크 호출 실패"],
++    ["서버 오류", () => fetchState.mockResolvedValueOnce({ error: "상태 응답을 만들지 못함" }), "불러오지 못했습니다: 상태 응답을 만들지 못함"],
++    ["입력 오류", () => fetchState.mockResolvedValueOnce({ input_error: "가격 자료를 읽지 못함" }), "불러오지 못했습니다: 가격 자료를 읽지 못함"],
++    [
++      "확정 종가 없음",
++      () => fetchState.mockResolvedValueOnce({ ...fx.state, latest: null, defaults: { ...fx.state.defaults, base_price: null, base_date: null } }),
++      "확정 종가가 아직 없습니다 — [최신 자료 갱신] 뒤 [시세 다시 읽기]를 눌러 주세요",
++    ],
++  ])("T4 · 확인 실패(%s) → 사유 · [시세 다시 읽기] · 계산 막힘 · 사례는 열 수 있음 → 다시 읽기 성공이면 채움(넣어 둔 예산 그대로)", async (_n, arrange, why) => {
++    await open();
++    arrange();
++    fireEvent.click(screen.getByTestId("gp-new"));
++    await waitFor(() => expect(text("gp-check-why")).toBe(why));
++    expect(text("gp-mode")).toBe(FAILED);
++    expect(off("gp-calc")).toBe(true);
++    expect(text("gp-calc-why")).toBe("기준일 · 기준가를 확인한 뒤 계산할 수 있습니다");
++    expect(off("gp-case-c1")).toBe(false);
++    budget("1000000");
++    expect(text("gp-mode")).toBe(FAILED);
++    fireEvent.click(screen.getByTestId("gp-recheck"));
++    await waitFor(() => expect(text("gp-mode")).toBe(PLAN_1204));
++    expect(val("gp-in-budget")).toBe("1,000,000");
++    expect(off("gp-calc")).toBe(false);
++  });
++
++  it("T5 · AC2 — 사례 응답이 [새 모의 계획] 뒤에 늦게 와도 결과 · 입력은 새 계획 그대로(조회 중에도 누를 수 있음)", async () => {
++    await open();
++    const c = later<unknown>();
++    fetchReplay.mockReturnValueOnce(c.p);
++    fireEvent.click(screen.getByTestId("gp-case-c1"));
++    expect(off("gp-new")).toBe(false);
++    fireEvent.click(screen.getByTestId("gp-new"));
++    await waitFor(() => expect(text("gp-mode")).toBe(PLAN_1204));
++    c.res(fx.c1);
++    await sleep();
++    expect(screen.queryByTestId("gp-result")).toBeNull();
++    expect(inputs()).toEqual(["2026-12-04", "82,330", "2.0", "10", "", ""]);
++    expect(screen.queryByText("계산하는 중...")).toBeNull();
++  });
++
++  it("T5b · AC2 — 회고 다시 계산 응답이 [새 모의 계획] 뒤에 늦게 와도 덮지 않는다", async () => {
++    await open(fx.gap_state);
++    fireEvent.change(screen.getByTestId("gp-in-date"), { target: { value: "2026-12-04" } });
++    fireEvent.change(screen.getByTestId("gp-in-price"), { target: { value: "82330" } });
++    budget("10000000");
++    fetchReplay.mockResolvedValueOnce(fx.retro_hold);
++    fireEvent.click(screen.getByTestId("gp-calc"));
++    await waitFor(() => expect(screen.getByTestId("gp-result")).toBeTruthy());
++    const r = later<unknown>();
++    fetchReplay.mockReturnValueOnce(r.p);
++    fireEvent.click(screen.getByTestId("gp-reload"));
++    await waitFor(() => expect(fetchReplay).toHaveBeenCalledTimes(2));
++    fireEvent.click(screen.getByTestId("gp-new"));
++    await waitFor(() => expect(text("gp-mode")).toBe("새 모의 계획 · 기준일 12/9(수) · 기준가 81,500원(확정 종가)"));
++    r.res(fx.retro_done);
++    await sleep();
++    expect(screen.queryByTestId("gp-result")).toBeNull();
++    expect(val("gp-in-date")).toBe("2026-12-09");
++  });
++
++  it("T6 · [새 모의 계획]을 연달아 누르면 가장 나중 조회의 응답으로 채운다(앞 응답이 늦게 와도)", async () => {
++    await open();
++    const a = later<unknown>();
++    const b = later<unknown>();
++    fetchState.mockReturnValueOnce(a.p).mockReturnValueOnce(b.p);
++    fireEvent.click(screen.getByTestId("gp-new"));
++    fireEvent.click(screen.getByTestId("gp-new"));
++    b.res(fx.hold_state);
++    await waitFor(() => expect(text("gp-mode")).toBe("새 모의 계획 · 기준일 12/8(화) · 기준가 81,000원(확정 종가)"));
++    a.res(fx.state);
++    await sleep();
++    expect(text("gp-mode")).toBe("새 모의 계획 · 기준일 12/8(화) · 기준가 81,000원(확정 종가)");
++    expect(text("gp-latest")).toContain("12/8(화) 종가 81,000원");
++  });
++
++  it("T12 · 판정 §2-3 — [새 모의 계획] 조회 중 머리 [다시 읽기]의 더 새 응답이 오면 '최근 확인 가격'과 기준일 · 기준가가 그 응답", async () => {
++    await open();
++    const a = later<unknown>();
++    const b = later<unknown>();
++    fetchState.mockReturnValueOnce(a.p).mockReturnValueOnce(b.p);
++    fireEvent.click(screen.getByTestId("gp-new"));
++    fireEvent.click(screen.getByTestId("gp-reload"));
++    b.res(fx.hold_state);
++    await waitFor(() => expect(text("gp-mode")).toBe("새 모의 계획 · 기준일 12/8(화) · 기준가 81,000원(확정 종가)"));
++    a.res(fx.state);
++    await sleep();
++    expect(text("gp-latest")).toContain("12/8(화) 종가 81,000원");
++    expect([val("gp-in-date"), val("gp-in-price")]).toEqual(["2026-12-08", "81,000"]);
++  });
++
++  it("T7 · 판정 Q3 — 모의 계획 저장 중에는 [새 모의 계획]을 막고 저장 중 표시 · 응답 처리 뒤 다시 누를 수 있음", async () => {
++    await open();
++    budget("10000000");
++    fetchPlan.mockResolvedValueOnce(fx.plan);
++    fireEvent.click(screen.getByTestId("gp-calc"));
++    await waitFor(() => expect(screen.getByTestId("gp-start")).toBeTruthy());
++    const s = later<unknown>();
++    postPlan.mockReturnValueOnce(s.p);
++    fireEvent.click(screen.getByTestId("gp-start"));
++    expect(off("gp-new")).toBe(true);
++    expect(screen.getByText("저장하는 중 — 끝나면 누를 수 있습니다")).toBeTruthy();
++    fetchReplay.mockResolvedValueOnce(fx.waiting);
++    s.res({ outcome: "recorded", code: "RECORDED", message: "모의 계획을 저장했습니다 — 12/8 09:00 시가부터 적용", request_id: "1".repeat(32), state: fx.saved_state });
++    await waitFor(() => expect(off("gp-new")).toBe(false));
++    expect(text("gp-msg")).toBe("모의 계획을 저장했습니다 — 12/8 09:00 시가부터 적용");
++  });
++
++  it("T18 · 판정 Q3 — 가격 근거 저장 중에도 [새 모의 계획]을 막는다", async () => {
++    await open(fx.hold_state);
++    const card = screen.getAllByTestId("gp-evidence")[0];
++    fireEvent.change(within(card).getByTestId("gp-ev-source"), { target: { value: "증권사 앱 일별 시세" } });
++    fireEvent.click(within(card).getByTestId("gp-ev-price"));
++    fireEvent.click(within(card).getByTestId("gp-ev-ex"));
++    const s = later<unknown>();
++    postEvidence.mockReturnValueOnce(s.p);
++    fireEvent.click(within(card).getByTestId("gp-ev-save"));
++    expect(off("gp-new")).toBe(true);
++    s.res({ outcome: "recorded", code: "RECORDED", message: "가격 근거 1일을 저장했습니다", request_id: "4".repeat(32), state: fx.hold_state });
++    await waitFor(() => expect(off("gp-new")).toBe(false));
++  });
++
++  it("T19 · 판정 §2-2 — 단계표가 보이는 채 가격 근거를 저장했는데 응답 상태의 최신 확정일이 바뀌었으면 다시 계산하지 않고 뺀다", async () => {
++    await open(fx.hold_state);
++    budget("10000000");
++    fetchPlan.mockResolvedValueOnce(fx.plan_after_refresh);
++    fireEvent.click(screen.getByTestId("gp-calc"));
++    await waitFor(() => expect(screen.getByTestId("gp-newplan")).toBeTruthy());
++    const card = screen.getAllByTestId("gp-evidence")[0];
++    fireEvent.change(within(card).getByTestId("gp-ev-source"), { target: { value: "증권사 앱 일별 시세" } });
++    fireEvent.click(within(card).getByTestId("gp-ev-price"));
++    fireEvent.click(within(card).getByTestId("gp-ev-ex"));
++    postEvidence.mockResolvedValueOnce({ outcome: "recorded", code: "RECORDED", message: "가격 근거 1일을 저장했습니다", request_id: "4".repeat(32), state: fx.gap_state });
++    fireEvent.click(within(card).getByTestId("gp-ev-save"));
++    await waitFor(() => expect(screen.queryByTestId("gp-newplan")).toBeNull());
++    expect(fetchPlan).toHaveBeenCalledTimes(1);
++    expect(text("gp-msg")).toBe("최신 확정일이 12/9(수)로 바뀌었습니다 — 이 기준의 단계표는 쓰지 않습니다. [새 모의 계획]으로 새 기준 시세를 확인해 주세요");
++    expect(text("gp-mode")).toBe(STALE);
++  });
++
++  it("T20 · 판정 §2-3 — 저장 응답의 상태도 같은 순번: 저장 전에 보낸 머리 [다시 읽기] 응답이 저장 응답 뒤에 늦게 와도 저장 결과(저장한 계획 목록)를 덮지 않는다", async () => {
++    await open();
++    budget("10000000");
++    fetchPlan.mockResolvedValueOnce(fx.plan);
++    fireEvent.click(screen.getByTestId("gp-calc"));
++    await waitFor(() => expect(screen.getByTestId("gp-start")).toBeTruthy());
++    const late = later<unknown>();
++    fetchState.mockReturnValueOnce(late.p);
++    fireEvent.click(screen.getByTestId("gp-reload"));
++    fetchReplay.mockResolvedValueOnce(fx.waiting);
++    postPlan.mockResolvedValueOnce({ outcome: "recorded", code: "RECORDED", message: "모의 계획을 저장했습니다 — 12/8 09:00 시가부터 적용", request_id: "1".repeat(32), state: fx.saved_state });
++    fireEvent.click(screen.getByTestId("gp-start"));
++    await waitFor(() => expect(text("gp-plans")).toContain("저장한 전향 모의 1개"));
++    late.res(fx.state);
++    await sleep();
++    expect(text("gp-plans")).toContain("저장한 전향 모의 1개");
++    expect(fetchReplay).toHaveBeenCalledTimes(1);
++  });
++
++  it("T8 · 전환 뒤 끝 날짜를 넣거나 지난 기준일을 고르면 [회고 검산] · 회고 요청 인자는 기존 그대로", async () => {
++    await openCase1();
++    fireEvent.click(screen.getByTestId("gp-new"));
++    await waitFor(() => expect(text("gp-mode")).toBe(PLAN_1204));
++    fireEvent.change(screen.getByTestId("gp-in-end"), { target: { value: "2026-12-04" } });
++    expect(text("gp-calc")).toBe("회고 검산");
++    expect(text("gp-mode")).toBe("회고 검산 · 기준일 12/4(금) · 끝 날짜 12/4(금)");
++    fireEvent.change(screen.getByTestId("gp-in-end"), { target: { value: "" } });
++    fireEvent.change(screen.getByTestId("gp-in-date"), { target: { value: "2026-12-03" } });
++    expect(text("gp-mode")).toBe("회고 검산 · 기준일 12/3(목) · 끝 날짜 없음(마지막 확정일까지)");
++    expect(text("gp-price-label")).toBe("기준가(원 · 비우면 그날 종가)");
++    budget("2000000");
++    fetchReplay.mockResolvedValueOnce(fx.c2);
++    fireEvent.click(screen.getByTestId("gp-calc"));
++    await waitFor(() => expect(fetchReplay).toHaveBeenCalledTimes(2));
++    expect(fetchReplay).toHaveBeenLastCalledWith({ base_date: "2026-12-03", end: null, base_price: "", step_pct: "2.0", levels: "10", budget: "2000000" });
++  });
++
++  it("T9 · AC3 — 전환 뒤 사례 1을 다시 열면 같은 사례 요청 · 같은 결론 · 사례 값", async () => {
++    await openCase1();
++    const before = text("gp-conclusion");
++    fireEvent.click(screen.getByTestId("gp-new"));
++    await waitFor(() => expect(text("gp-mode")).toBe(PLAN_1204));
++    fetchReplay.mockResolvedValueOnce(fx.c1);
++    fireEvent.click(screen.getByTestId("gp-case-c1"));
++    await waitFor(() => expect(screen.getByTestId("gp-result")).toBeTruthy());
++    expect(fetchReplay.mock.calls.map((c) => c[0])).toEqual([{ case: "c1" }, { case: "c1" }]);
++    expect(text("gp-conclusion")).toBe(before);
++    expect(text("gp-mode")).toBe(RETRO_C1);
++    expect(val("gp-in-date")).toBe("2026-11-20");
++  });
++
++  it.each([
++    ["기준가 빈칸", "gp-in-price", "", "기준가를 넣어 주세요"],
++    ["간격 0", "gp-in-step", "0", "간격은 0보다 큰 숫자로 넣어 주세요"],
++    ["간격 숫자 아님", "gp-in-step", ".", "간격은 0보다 큰 숫자로 넣어 주세요"],
++    ["단계 수 빈칸", "gp-in-levels", "", "단계 수를 넣어 주세요"],
++    ["단계 수 0", "gp-in-levels", "0", "단계 수는 0보다 큰 숫자로 넣어 주세요"],
++    ["예산 0", "gp-in-budget", "0", "모의 예산은 0보다 큰 숫자로 넣어 주세요"],
++  ])("T10 · 판정 Q2 — %s → [단계표 계산] 막힘 · 버튼 옆 이유(서버 요청 0)", async (_n, id, v, why) => {
++    await open();
++    budget("10000000");
++    expect(off("gp-calc")).toBe(false);
++    fireEvent.change(screen.getByTestId(id), { target: { value: v } });
++    expect(off("gp-calc")).toBe(true);
++    expect(text("gp-calc-why")).toBe(why);
++    expect(text("gp-calc")).toBe("단계표 계산");
++    fireEvent.click(screen.getByTestId("gp-calc"));
++    expect(fetchPlan).not.toHaveBeenCalled();
++  });
++
++  it("T17 · 새 계획 기준가를 바꾸면 상태 줄 '직접 입력' · 칸 이름 '기준가(원)'", async () => {
++    await open();
++    fireEvent.change(screen.getByTestId("gp-in-price"), { target: { value: "80000" } });
++    expect(text("gp-mode")).toBe("새 모의 계획 · 기준일 12/4(금) · 기준가 80,000원(직접 입력)");
++    expect(text("gp-price-label")).toBe("기준가(원)");
++  });
++
++  it("T11 · 판정 Q4 — 갱신 끝에 최신 확정일이 바뀌면 입력 보존 · 단계표 걷음(다시 계산 0) · 다시 확인 필요 · 끝 날짜를 고르면 회고 · [새 모의 계획]으로 새 기준", async () => {
++    fetchState.mockResolvedValue(fx.state);
++    const { rerender } = render(<GridPaperView />);
++    await waitFor(() => expect(text("gp-mode")).toBe(PLAN_1204));
++    budget("10000000");
++    fetchPlan.mockResolvedValueOnce(fx.plan);
++    fireEvent.click(screen.getByTestId("gp-calc"));
++    await waitFor(() => expect(screen.getByTestId("gp-newplan")).toBeTruthy());
++    hookBusy = true;
++    rerender(<GridPaperView />);
++    fetchState.mockResolvedValue(fx.hold_state);
++    hookBusy = false;
++    rerender(<GridPaperView />);
++    await waitFor(() => expect(screen.queryByTestId("gp-newplan")).toBeNull());
++    expect(fetchPlan).toHaveBeenCalledTimes(1);
++    expect(text("gp-msg")).toBe(DAY_MOVED_128);
++    expect(text("gp-mode")).toBe(STALE);
++    expect(text("gp-stale")).toBe("최신 확정일이 12/8(화)로 바뀌었습니다 — 새 기준으로 시작하려면 [새 모의 계획]을 눌러 주세요");
++    expect(inputs()).toEqual(["2026-12-04", "82,330", "2.0", "10", "10,000,000", ""]);
++    expect(off("gp-calc")).toBe(true);
++    expect(text("gp-calc")).toBe("단계표 계산");
++    expect(text("gp-calc-why")).toBe("기준 시세를 다시 확인한 뒤 계산할 수 있습니다");
++    fireEvent.change(screen.getByTestId("gp-in-end"), { target: { value: "2026-12-08" } });
++    expect(text("gp-calc")).toBe("회고 검산");
++    expect(off("gp-calc")).toBe(false);
++    fireEvent.change(screen.getByTestId("gp-in-end"), { target: { value: "" } });
++    expect(text("gp-mode")).toBe(STALE);
++    fireEvent.click(screen.getByTestId("gp-new"));
++    await waitFor(() => expect(text("gp-mode")).toBe("새 모의 계획 · 기준일 12/8(화) · 기준가 81,000원(확정 종가)"));
++    expect(val("gp-in-budget")).toBe("");
++    expect(screen.queryByTestId("gp-msg")).toBeNull();
++  });
++
++  it("T16 · 판정 Q5 — 확인 실패 뒤 사례를 열면 그 사례 화면 · 실패 표시 걷힘 / 끝 날짜를 직접 고르면 기존 회고", async () => {
++    await open();
++    fetchState.mockRejectedValueOnce(new Error("네트워크 호출 실패"));
++    fireEvent.click(screen.getByTestId("gp-new"));
++    await waitFor(() => expect(text("gp-mode")).toBe(FAILED));
++    fireEvent.change(screen.getByTestId("gp-in-end"), { target: { value: "2026-12-04" } });
++    expect(text("gp-mode")).toBe("회고 검산 · 기준일 비어 있음 · 끝 날짜 12/4(금)");
++    fireEvent.click(screen.getByTestId("gp-new"));
++    fetchState.mockRejectedValueOnce(new Error("네트워크 호출 실패"));
++    fireEvent.click(screen.getByTestId("gp-new"));
++    await waitFor(() => expect(text("gp-mode")).toBe(FAILED));
++    fetchReplay.mockResolvedValueOnce(fx.c1);
++    fireEvent.click(screen.getByTestId("gp-case-c1"));
++    await waitFor(() => expect(screen.getByTestId("gp-result")).toBeTruthy());
++    expect(text("gp-mode")).toBe(RETRO_C1);
++    expect(screen.queryByTestId("gp-recheck")).toBeNull();
++  });
++
++  it("좁은 폭 CSS — 카드 머리는 줄을 나누고(판정 Q1) · 상태 줄 · 계산 이유는 낱말 단위로 꺾고 넘치지 않게(실화면 420 캡처로 확인한 규칙)", () => {
++    const css = readFileSync(path.join(__dirname, "..", "..", "globals.css"), "utf8");
++    expect(css).toMatch(/\.gp-form-head \{[^}]*flex-wrap: wrap;/);
++    expect(css).toMatch(/\.gp-mode \{[^}]*min-width: 0;[^}]*word-break: keep-all; overflow-wrap: anywhere;/);
++    expect(css).toMatch(/\.gp-hint \{[^}]*word-break: keep-all; overflow-wrap: anywhere;/);
++  });
++});
+diff --git a/frontend/app/components/grid_paper/GridPaperView.tsx b/frontend/app/components/grid_paper/GridPaperView.tsx
+index 465120a4..d1298064 100644
+--- a/frontend/app/components/grid_paper/GridPaperView.tsx
++++ b/frontend/app/components/grid_paper/GridPaperView.tsx
+@@ -7,6 +7,9 @@
+ // - 저장 요청의 자료판 = 그 값을 그린 응답의 자료판(단계표 = 단계표 응답 · 근거 = 그 행을 준 응답).
+ // - 보이는 결과(단계표 · 사례 · 전향 · 회고)는 그 결과를 연 요청 값을 함께 갖고, [다시 읽기] · 갱신 끝 · 저장 성공 ·
+ //   stale 답이면 같은 요청으로 다시 계산한다(화면에 보인 값 = 지금 자료 · 저장하는 값).
++// POC7-20(PLAN V1 §10 · 판정 2026-12-09) — [새 모의 계획] = 결과 순번을 올려 앞 응답을 버리고 입력을 비운 뒤 상태 조회 한 번으로
++//   기준일 · 기준가를 채운다(저장 · 단계표 요청 0). 상태 조회는 한 순번 — 가장 나중에 보낸 조회의 응답만 화면 상태 · 채우기에 쓴다.
++//   최신 확정일이 바뀌면 보이던 단계표는 다시 계산하지 않고 뺀다(단계표 요청에 기준일이 없어 옛 기준가가 새 날짜의 직접 입력이 됨).
+ import { useCallback, useEffect, useRef, useState } from "react";
+ import {
+   fetchGridPlan,
+@@ -24,21 +27,28 @@ import { newSaveId } from "../holdings_manage/format";
+ import { useTodayRefresh } from "../today/useTodayRefresh";
+ import GridEvidencePanel, { evidenceGroups, groupKey, type EvidenceSave, type NeedRow } from "./GridEvidencePanel";
+ import GridNewPlan from "./GridNewPlan";
+-import GridPlanForm, { isRetro, type PlanFormValue } from "./GridPlanForm";
++import GridPlanForm, { BLANK_FORM, isRetro, planMode, type Check, type PlanFormValue } from "./GridPlanForm";
+ import GridResult from "./GridResult";
+ 
+ type ReplayQuery = Record<string, string | null>;
+-type RunOpts = { keep?: boolean; again?: boolean; onShow?: (s: Shown) => void };
++// day = 보일 단계표의 관찰일이 이 날이어야 함(입력 기준일 · 보이던 단계표의 관찰일)
++type RunOpts = { keep?: boolean; again?: boolean; day?: string; onShow?: (s: Shown) => void };
+ type Shown = { type: "none" } | { type: "plan"; v: GridPlanView; q: GridPlanInput } | { type: "replay"; r: GridReplay; q: ReplayQuery };
+ 
+ const noop = () => undefined;
+ const rid = () => newSaveId().replaceAll("-", "");
+ const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
++const NONE: Check = { kind: "none" };
++const NO_CLOSE = "확정 종가가 아직 없습니다 — [최신 자료 갱신] 뒤 [시세 다시 읽기]를 눌러 주세요";
++const dayMoved = (day: string | null | undefined) =>
++  `${day ? `최신 확정일이 ${md(day)}로 바뀌었습니다` : "최신 확정 시세가 바뀌었습니다"} — 이 기준의 단계표는 쓰지 않습니다. [새 모의 계획]으로 새 기준 시세를 확인해 주세요`;
+ 
+ export default function GridPaperView() {
+   const [st, setSt] = useState<GridState | null>(null);
+   const [stErr, setStErr] = useState<string | null>(null);
+-  const [form, setForm] = useState<PlanFormValue>({ base_date: "", base_price: "", step_pct: "2.0", levels: "10", budget: "", end: "" });
++  const [form, setForm] = useState<PlanFormValue>(BLANK_FORM);
++  const [check, setCheck] = useState<Check>({ kind: "checking" });
++  const [filled, setFilled] = useState<string | null>(null); // 첫 진입 · [새 모의 계획]이 상태 응답에서 채운 기준일
+   const [shown, setShown] = useState<Shown>({ type: "none" });
+   const [msg, setMsg] = useState<{ text: string; warn: boolean } | null>(null);
+   const [loading, setLoading] = useState(false);
+@@ -46,31 +56,68 @@ export default function GridPaperView() {
+   const saveKey = useRef<{ key: string; id: string } | null>(null);
+   const evKey = useRef(new Map<string, string>());
+   const seq = useRef(0);
++  const stSeq = useRef(0);
++  const fillWait = useRef(true);
+   const shownRef = useRef(shown);
+   shownRef.current = shown;
+ 
+-  const loadState = useCallback(async (initForm: boolean) => {
+-    try {
+-      const s = await fetchGridState();
+-      if (s.error || s.input_error) throw new Error(s.error ?? s.input_error);
++  // 화면 상태 넣기 — 상태 조회 · 저장 응답이 같은 길. 기다리는 채우기는 화면 상태와 같은 응답으로(판정 §2-1 · §2-3).
++  const putState = useCallback((s: GridState | null, why: string | null) => {
++    if (s) {
+       setSt(s);
+       setStErr(null);
+-      if (initForm) {
+-        setForm((f) => ({ ...f, base_date: s.defaults.base_date ?? "", base_price: s.defaults.base_price ? String(s.defaults.base_price) : "" }));
+-      }
+-      return s;
++    } else setStErr(why ?? "원인 미상");
++    if (!fillWait.current) return;
++    fillWait.current = false;
++    const d = s && s.latest ? s.defaults : null;
++    if (d && d.base_date && d.base_price) {
++      const day = d.base_date;
++      const price = String(d.base_price);
++      setForm((f) => ({ ...f, base_date: day, base_price: price }));
++      setFilled(day);
++      setCheck(NONE);
++    } else setCheck({ kind: "failed", why: s ? NO_CLOSE : `불러오지 못했습니다: ${why ?? "원인 미상"}` });
++  }, []);
++
++  // 상태 조회 — undefined = 뒤에 보낸 조회(또는 저장 응답 상태)가 있어 이 응답은 버림 · null = 실패
++  const readState = useCallback(async (): Promise<GridState | null | undefined> => {
++    const my = ++stSeq.current;
++    let s: GridState | null = null;
++    let why: string | null = null;
++    try {
++      const r = await fetchGridState();
++      if (r.error || r.input_error) why = r.error ?? r.input_error ?? null;
++      else s = r;
+     } catch (e) {
+-      setStErr(errText(e));
+-      return null;
++      why = errText(e);
+     }
+-  }, []);
++    if (my !== stSeq.current) return undefined;
++    putState(s, why);
++    return s;
++  }, [putState]);
++
++  // 저장 응답에 실려 온 상태 — 같은 순번을 올려 그 앞에 보낸 상태 조회의 늦은 응답이 덮지 못하게 한다
++  const putSaved = (s: GridState | null | undefined): GridState | null => {
++    if (!s || s.error) return null;
++    ++stSeq.current;
++    putState(s, null);
++    return s;
++  };
++
++  // 새 계획 시세 확인(첫 진입 · [새 모의 계획] · [시세 다시 읽기])
++  const beginCheck = useCallback(() => {
++    fillWait.current = true;
++    setFilled(null);
++    setCheck({ kind: "checking" });
++    void readState();
++  }, [readState]);
+ 
+   useEffect(() => {
+-    void loadState(true);
+-  }, [loadState]);
++    void readState();
++  }, [readState]);
+ 
+   // keep = 저장 결과 문구를 남긴 채 연다 · again = 보이던 결과를 같은 요청으로 다시 계산 · onShow = 이 결과가 실제로 보일 때만
+-  const run = useCallback(async (fn: () => Promise<Shown | string>, o: RunOpts = {}) => {
++  const run = useCallback(async (fn: () => Promise<Shown | string | { drop: string }>, o: RunOpts = {}) => {
+     const my = ++seq.current;
+     setLoading(true);
+     if (!o.keep) setMsg(null);
+@@ -81,6 +128,9 @@ export default function GridPaperView() {
+         // 서버가 같은 요청을 지금 자료로는 거절 = 보이던 결과는 더 이상 지금 값이 아님 → 화면에서 뺀다
+         if (o.again) setShown({ type: "none" });
+         setMsg({ text: o.again ? `${out} — 보이던 결과는 지금 자료로 다시 계산되지 않아 화면에서 뺐습니다` : out, warn: true });
++      } else if ("drop" in out) {
++        setShown({ type: "none" });
++        setMsg({ text: out.drop, warn: true });
+       } else {
+         setShown(out);
+         o.onShow?.(out);
+@@ -105,9 +155,16 @@ export default function GridPaperView() {
+     (q: GridPlanInput, o: RunOpts = {}) =>
+       run(async () => {
+         const v = await fetchGridPlan(q);
+-        return v.input_error ?? v.error ?? { type: "plan", v, q };
++        const bad = v.input_error ?? v.error;
++        if (bad !== undefined && bad !== null) return bad;
++        // 관찰일이 다르면 서버가 옛 기준가를 새 날짜의 직접 입력으로 계산한 표 → 보이지 않고 상태를 다시 읽는다
++        if (o.day !== undefined && v.latest?.day !== o.day) {
++          void readState();
++          return { drop: dayMoved(v.latest?.day) };
++        }
++        return { type: "plan", v, q };
+       }, o),
+-    [run],
++    [run, readState],
+   );
+ 
+   // 지금 보이는 결과를 그 결과를 연 요청 그대로 다시 계산(사례 · 전향 · 회고 · 단계표 모두)
+@@ -115,23 +172,40 @@ export default function GridPaperView() {
+     (keep = false) => {
+       const s = shownRef.current;
+       if (s.type === "replay") void openReplay(s.q, { keep, again: true });
+-      else if (s.type === "plan") void openPlan(s.q, { keep, again: true });
++      else if (s.type === "plan") void openPlan(s.q, { keep, again: true, day: s.v.latest?.day });
+     },
+     [openReplay, openPlan],
+   );
+ 
++  // 상태를 다시 읽은 뒤 — 최신 확정일이 보이던 단계표의 관찰일과 다르면 다시 계산하지 않고 뺀다(판정 §2-2)
++  const afterState = useCallback(
++    (s: GridState | null | undefined, keep = false) => {
++      if (s === undefined) return;
++      const cur = shownRef.current;
++      if (cur.type === "plan" && s && cur.v.latest?.day !== s.latest?.day) {
++        setShown({ type: "none" });
++        setMsg({ text: dayMoved(s.latest?.day), warn: true });
++        return;
++      }
++      reopen(keep);
++    },
++    [reopen],
++  );
++
+   const onMarketCompleted = useCallback(() => {
+-    void loadState(false).then(() => reopen());
+-  }, [loadState, reopen]);
++    void readState().then((s) => afterState(s));
++  }, [readState, afterState]);
+   const refresh = useTodayRefresh({ onMarketCompleted, onHoldingsDone: noop, onVixDone: noop });
+   const busy = refresh.all.busy || refresh.marketRefresh.busy;
+   const wasBusy = useRef(busy);
+   useEffect(() => {
+-    if (wasBusy.current && !busy) void loadState(false).then(() => reopen());
++    if (wasBusy.current && !busy) void readState().then((s) => afterState(s));
+     wasBusy.current = busy;
+-  }, [busy, loadState, reopen]);
++  }, [busy, readState, afterState]);
+ 
+   const locked = busy || st?.bundle_running ? "최신 자료 갱신 중에는 저장하지 않습니다 — 끝난 뒤 다시 확인해 주세요" : null;
++  const mode = planMode(form, st?.latest?.day ?? null, check, filled);
++  const checking = check.kind === "checking";
+ 
+   const calc = () => {
+     const latest = st?.latest?.day ?? null;
+@@ -140,7 +214,23 @@ export default function GridPaperView() {
+       void openReplay({ base_date: form.base_date, end: form.end || null, ...input });
+       return;
+     }
+-    void openPlan(input);
++    void openPlan(input, { day: form.base_date });
++  };
++
++  // [새 모의 계획] — 앞 결과 요청의 늦은 응답 · 사례 입력 채우기를 버리고(순번) 결과 · 안내 · 입력을 비운 뒤 시세 확인
++  const newPlan = () => {
++    ++seq.current;
++    setShown({ type: "none" });
++    setMsg(null);
++    setLoading(false);
++    setForm(BLANK_FORM);
++    beginCheck();
++  };
++
++  // 실패 표시는 사용자가 기준일 · 끝 날짜를 직접 고르면 걷는다(그 뒤 기존 규칙)
++  const editForm = (v: PlanFormValue) => {
++    if (check.kind === "failed" && (v.base_date !== form.base_date || v.end !== form.end)) setCheck(NONE);
++    setForm(v);
+   };
+ 
+   // 사례 값을 계획 입력에 채우는 것은 그 사례 결과가 실제로 화면에 보일 때만(뒤 요청에 밀리면 입력도 그대로)
+@@ -152,6 +242,8 @@ export default function GridPaperView() {
+           if (s.type !== "replay") return;
+           const r = s.r;
+           setForm({ base_date: r.base.date, base_price: String(r.base.price), step_pct: r.plan.step_pct, levels: String(r.plan.levels), budget: String(r.plan.budget), end: r.window.end ?? "" });
++          setFilled(null);
++          setCheck((c) => (c.kind === "failed" ? NONE : c));
+         },
+       },
+     );
+@@ -164,13 +256,13 @@ export default function GridPaperView() {
+     setSaving(true);
+     try {
+       const res = await postGridPlan({ ...body, request_id: saveKey.current.id, batch: v.batch });
+-      if (res.state && !res.state.error) setSt(res.state);
++      const s = putSaved(res.state);
+       const ok = res.outcome === "recorded" || res.outcome === "already";
+       setMsg({ text: res.message, warn: !ok });
+       if (ok && res.request_id) {
+         saveKey.current = null;
+         void openReplay({ plan: res.request_id }, { keep: true });
+-      } else if (res.outcome === "stale") reopen(true);
++      } else if (res.outcome === "stale") afterState(s, true);
+     } catch (e) {
+       setMsg({ text: `저장 결과를 받지 못했습니다(${errText(e)}) — 같은 버튼을 다시 누르면 같은 요청으로 확인합니다`, warn: true });
+     } finally {
+@@ -194,11 +286,11 @@ export default function GridPaperView() {
+         confirm_ex: v.confirm_ex,
+         request_id: id,
+       });
+-      if (res.state && !res.state.error) setSt(res.state);
++      const s = putSaved(res.state);
+       const ok = res.outcome === "recorded" || res.outcome === "already";
+       setMsg({ text: res.message, warn: !ok });
+       if (ok) evKey.current.delete(key);
+-      if (ok || res.outcome === "stale") reopen(true);
++      if (ok || res.outcome === "stale") afterState(s, true);
+     } catch (e) {
+       setMsg({ text: `저장 결과를 받지 못했습니다(${errText(e)}) — 같은 버튼을 다시 누르면 같은 요청으로 확인합니다`, warn: true });
+     } finally {
+@@ -220,7 +312,7 @@ export default function GridPaperView() {
+       <div className="ec-head">
+         <h1 id="gp-h">사팔 모의 점검</h1>
+         <span className="gp-tag gp-tag-mock">KODEX 200 · 일봉 모의</span>
+-        <button type="button" className="wb-btn btn-md" onClick={() => void loadState(false).then(() => reopen())} data-testid="gp-reload">
++        <button type="button" className="wb-btn btn-md" onClick={() => void readState().then((s) => afterState(s))} data-testid="gp-reload">
+           다시 읽기
+         </button>
+         <button type="button" className="btn-md tc-fold-btn" onClick={() => void refresh.startAll()} disabled={busy || refresh.vixRetryRunning} data-testid="gp-refresh">
+@@ -249,7 +341,7 @@ export default function GridPaperView() {
+         <div className="wr-actions" data-testid="gp-cases">
+           <span className="gp-sub">실제 검산 사례</span>
+           {st.cases.map((c) => (
+-            <button key={c.id} type="button" className="wb-btn btn-md" onClick={() => openCase(c.id)} disabled={loading} data-testid={`gp-case-${c.id}`}>
++            <button key={c.id} type="button" className="wb-btn btn-md" onClick={() => openCase(c.id)} disabled={loading || checking} data-testid={`gp-case-${c.id}`}>
+               {c.title} · {won(c.budget / 10000)}만 원
+             </button>
+           ))}
+@@ -265,7 +357,7 @@ export default function GridPaperView() {
+                   {mdHmKst(p.confirmed_at)} 저장 · 기준가 {won(p.base_price)}원 · {p.step_pct}% · {p.levels}단계 · {won(p.budget)}원 ·{" "}
+                   {md(p.start_day)} 시가부터 · <span className={p.stop.kind === "hold" ? "tc-warn" : "tc-muted"}>{p.stop.reason}</span>
+                 </span>
+-                <button type="button" className="wb-btn btn-md" onClick={() => void openReplay({ plan: p.request_id })} disabled={loading}>
++                <button type="button" className="wb-btn btn-md" onClick={() => void openReplay({ plan: p.request_id })} disabled={loading || checking}>
+                   결과 보기
+                 </button>
+               </li>
+@@ -285,7 +377,17 @@ export default function GridPaperView() {
+       {groups.map((g, i) => (
+         <GridEvidencePanel key={groupKey(g)} rows={g} part={{ i: i + 1, n: groups.length }} busy={saving} locked={locked} onSave={(v) => void saveEvidence(v)} />
+       ))}
+-      <GridPlanForm value={form} latestDay={st?.latest?.day ?? null} busy={loading} onChange={setForm} onCalc={calc} />
++      <GridPlanForm
++        value={form}
++        latest={st?.latest ? { day: st.latest.day, close: st.latest.close } : null}
++        mode={mode}
++        busy={loading}
++        saving={saving}
++        onChange={editForm}
++        onCalc={calc}
++        onNew={newPlan}
++        onRecheck={beginCheck}
++      />
+       {st && (st.evidence.bad.length || st.evidence.basis_note) ? (
+         <p className="tc-warn tc-small">
+           {st.evidence.basis_note ?? ""}
+diff --git a/frontend/app/components/grid_paper/GridPlanForm.tsx b/frontend/app/components/grid_paper/GridPlanForm.tsx
+index b523b829..9fc566c9 100644
+--- a/frontend/app/components/grid_paper/GridPlanForm.tsx
++++ b/frontend/app/components/grid_paper/GridPlanForm.tsx
+@@ -1,8 +1,12 @@
+ "use client";
+ 
+ // POC7-17(PLAN V2 §0 C4 · C8 · 목업 V2 A · E) — 계획 입력.
+-// - 새 계획 = 기준일은 마지막 확정 종가 날 · 기준가 기본 = 그 종가 · 간격 2% · 10단계 · 예산은 빈칸(판정 Q9 (b)).
+-// - 기준일을 앞 날짜로 바꾸면 '회고 검산'(끝 날짜 선택 · 쓰기 0). 기준가를 비우면 그날 종가.
++// POC7-20(PLAN V1 §10 · 판정 2026-12-09 · 목업 V1) — 카드 머리 상태 줄 · [새 모의 계획] · 시세 확인 중 · 실패 ·
++// 기준 시세 다시 확인 필요 · [단계표 계산] 필수 입력(첫 진입 · 전환 뒤 같음).
++// - 새 계획 = 기준일은 마지막 확정 종가 날 · 기준가 = 그 종가 · 간격 2% · 10단계 · 예산 · 끝 날짜는 빈칸.
++// - 기준일을 앞 날짜로 바꾸거나 끝 날짜를 넣으면 '회고 검산'(쓰기 0). 회고에서만 기준가를 비우면 그날 종가.
++import { md, won } from "@/lib/gridPaperText";
++
+ export interface PlanFormValue {
+   base_date: string;
+   base_price: string;
+@@ -12,27 +16,112 @@ export interface PlanFormValue {
+   end: string;
+ }
+ 
++export const BLANK_FORM: PlanFormValue = { base_date: "", base_price: "", step_pct: "2.0", levels: "10", budget: "", end: "" };
++
++// 새 계획의 시세 확인(첫 진입 · [새 모의 계획] · [시세 다시 읽기])
++export type Check = { kind: "none" } | { kind: "checking" } | { kind: "failed"; why: string };
++export type Mode = { kind: "checking" } | { kind: "failed"; why: string } | { kind: "stale"; day: string } | { kind: "retro" } | { kind: "plan" };
++
++export function isRetro(v: PlanFormValue, latestDay: string | null): boolean {
++  return !!latestDay && (v.base_date !== latestDay || v.end !== "");
++}
++
++// 판정 Q4 — 자동으로 채운 기준일(filled) 그대로 · 끝 날짜 빈칸 · 그 뒤 최신 확정일이 바뀜 = 기준 시세 다시 확인 필요.
++// 사용자가 기준일 · 끝 날짜를 직접 고르면 기존 규칙(회고 · 새 계획).
++export function planMode(v: PlanFormValue, latestDay: string | null, check: Check, filled: string | null): Mode {
++  if (check.kind !== "none") return check;
++  if (filled && latestDay && latestDay !== filled && v.base_date === filled && v.end === "") return { kind: "stale", day: latestDay };
++  return isRetro(v, latestDay) ? { kind: "retro" } : { kind: "plan" };
++}
++
++const FIELDS: { key: "base_price" | "step_pct" | "levels" | "budget"; obj: string; topic: string }[] = [
++  { key: "base_price", obj: "기준가를", topic: "기준가는" },
++  { key: "step_pct", obj: "간격을", topic: "간격은" },
++  { key: "levels", obj: "단계 수를", topic: "단계 수는" },
++  { key: "budget", obj: "모의 예산을", topic: "모의 예산은" },
++];
++
++// 판정 Q2 — [단계표 계산]을 막는 이유(빈 배열 = 누를 수 있음). 호가 단위 · 허용 범위 · 정수 수량은 서버 규칙 · 문구.
++export function calcBlocks(v: PlanFormValue, mode: Mode, latestDay: string | null): string[] {
++  if (mode.kind === "checking") return ["최신 확정 시세를 확인하는 중입니다"];
++  if (mode.kind === "failed") return ["기준일 · 기준가를 확인한 뒤 계산할 수 있습니다"];
++  if (mode.kind === "stale") return ["기준 시세를 다시 확인한 뒤 계산할 수 있습니다"];
++  if (mode.kind === "retro") return [];
++  const out: string[] = [];
++  if (!latestDay || v.base_date !== latestDay) out.push("기준 시세를 확인한 뒤 계산할 수 있습니다 — [새 모의 계획]을 눌러 주세요");
++  for (const f of FIELDS) {
++    const s = v[f.key].trim();
++    const n = Number(s);
++    if (s === "") out.push(`${f.obj} 넣어 주세요`);
++    else if (!Number.isFinite(n) || n <= 0) out.push(`${f.topic} 0보다 큰 숫자로 넣어 주세요`);
++  }
++  return out;
++}
++
++export function modeText(mode: Mode, v: PlanFormValue, latest: { day: string; close: number | null } | null): string {
++  if (mode.kind === "checking") return "새 모의 계획 · 최신 확정 시세 확인 중";
++  if (mode.kind === "failed") return "새 모의 계획 · 최신 확정 시세를 확인하지 못했습니다";
++  if (mode.kind === "stale") return "새 모의 계획 · 기준 시세 다시 확인 필요";
++  if (mode.kind === "retro") {
++    const end = v.end ? `끝 날짜 ${md(v.end)}` : "끝 날짜 없음(마지막 확정일까지)";
++    return `회고 검산 · 기준일 ${md(v.base_date) || "비어 있음"} · ${end}`;
++  }
++  if (!latest || v.base_date !== latest.day) return "새 모의 계획 · 기준 시세 확인 전";
++  const p = Number(v.base_price);
++  const price = v.base_price ? `${won(p)}원(${p === latest.close ? "확정 종가" : "직접 입력"})` : "비어 있음";
++  return `새 모의 계획 · 기준일 ${md(latest.day)} · 기준가 ${price}`;
++}
++
+ interface Props {
+   value: PlanFormValue;
+-  latestDay: string | null;
++  latest: { day: string; close: number | null } | null;
++  mode: Mode;
+   busy: boolean;
++  saving: boolean;
+   onChange: (v: PlanFormValue) => void;
+   onCalc: () => void;
+-}
+-
+-export function isRetro(v: PlanFormValue, latestDay: string | null): boolean {
+-  return !!latestDay && (v.base_date !== latestDay || v.end !== "");
++  onNew: () => void;
++  onRecheck: () => void;
+ }
+ 
+ const digits = (s: string) => s.replace(/[^\d]/g, "");
+ const comma = (s: string) => (s ? Number(digits(s)).toLocaleString("ko-KR") : "");
+ 
+-export default function GridPlanForm({ value, latestDay, busy, onChange, onCalc }: Props) {
++export default function GridPlanForm({ value, latest, mode, busy, saving, onChange, onCalc, onNew, onRecheck }: Props) {
+   const set = (k: keyof PlanFormValue, v: string) => onChange({ ...value, [k]: v });
+-  const retro = isRetro(value, latestDay);
++  const latestDay = latest?.day ?? null;
++  const retro = mode.kind === "retro";
++  const checking = mode.kind === "checking";
++  const blocks = calcBlocks(value, mode, latestDay);
+   return (
+     <section className="tc-card gp-card" aria-label="계획" data-testid="gp-form">
+-      <h2 className="gp-h2">계획</h2>
++      <div className="gp-form-head">
++        <h2 className="gp-h2">계획</h2>
++        <span className={`gp-mode gp-mode-${mode.kind}`} data-testid="gp-mode">
++          {modeText(mode, value, latest)}
++        </span>
++        <span className="wr-actions">
++          <button type="button" className="wb-btn btn-md" onClick={onNew} disabled={saving} data-testid="gp-new">
++            새 모의 계획
++          </button>
++          {saving ? <span className="tc-muted tc-small">저장하는 중 — 끝나면 누를 수 있습니다</span> : null}
++        </span>
++      </div>
++      {mode.kind === "failed" ? (
++        <div className="wr-actions">
++          <span className="tc-warn" data-testid="gp-check-why">
++            {mode.why}
++          </span>
++          <button type="button" className="wb-btn btn-md" onClick={onRecheck} data-testid="gp-recheck">
++            시세 다시 읽기
++          </button>
++        </div>
++      ) : null}
++      {mode.kind === "stale" ? (
++        <p className="tc-warn" data-testid="gp-stale">
++          최신 확정일이 {md(mode.day)}로 바뀌었습니다 — 새 기준으로 시작하려면 [새 모의 계획]을 눌러 주세요
++        </p>
++      ) : null}
+       <div className="gp-form">
+         <label>
+           <span>기준일</span>
+@@ -40,17 +129,19 @@ export default function GridPlanForm({ value, latestDay, busy, onChange, onCalc
+             type="date"
+             value={value.base_date}
+             max={latestDay ?? undefined}
++            disabled={checking}
+             onChange={(e) => onChange({ ...value, base_date: e.target.value, base_price: "" })}
+             data-testid="gp-in-date"
+           />
+         </label>
+         <label>
+-          <span>기준가(원 · 비우면 그날 종가)</span>
++          <span data-testid="gp-price-label">{retro ? "기준가(원 · 비우면 그날 종가)" : "기준가(원)"}</span>
+           <input
+             inputMode="numeric"
+             value={comma(value.base_price)}
++            disabled={checking}
+             onChange={(e) => set("base_price", digits(e.target.value))}
+-            placeholder="그날 종가"
++            placeholder={checking ? "확인 중" : retro ? "그날 종가" : "기준가를 넣어 주세요"}
+             data-testid="gp-in-price"
+           />
+         </label>
+@@ -89,20 +180,29 @@ export default function GridPlanForm({ value, latestDay, busy, onChange, onCalc
+             value={value.end}
+             min={value.base_date || undefined}
+             max={latestDay ?? undefined}
++            disabled={checking}
+             onChange={(e) => set("end", e.target.value)}
+             data-testid="gp-in-end"
+           />
+         </label>
+       </div>
+       <div className="wr-actions">
+-        <button type="button" className="ec-primary" onClick={onCalc} disabled={busy} data-testid="gp-calc">
++        <button type="button" className="ec-primary" onClick={onCalc} disabled={busy || blocks.length > 0} data-testid="gp-calc">
+           {retro ? "회고 검산" : "단계표 계산"}
+         </button>
+-        <span className="tc-muted tc-small">
+-          {retro
+-            ? "기준일이 지난 날이라 그 다음 거래일 시가부터 지금 자료로 다시 계산합니다(저장 없음)"
+-            : "마지막 확정 종가 날 기준 새 계획 — 단계표를 확인한 뒤 모의를 시작합니다"}
+-        </span>
++        {blocks.length ? (
++          <span className="gp-hint tc-small" data-testid="gp-calc-why">
++            {blocks.map((b) => (
++              <span key={b}>{b}</span>
++            ))}
++          </span>
++        ) : (
++          <span className="tc-muted tc-small">
++            {retro
++              ? "기준일이 지난 날이라 그 다음 거래일 시가부터 지금 자료로 다시 계산합니다(저장 없음)"
++              : "마지막 확정 종가 날 기준 새 계획 — 단계표를 확인한 뒤 모의를 시작합니다"}
++          </span>
++        )}
+       </div>
+     </section>
+   );
+diff --git a/frontend/app/globals.css b/frontend/app/globals.css
+index 8fbd6467..628213c8 100644
+--- a/frontend/app/globals.css
++++ b/frontend/app/globals.css
+@@ -4750,3 +4750,10 @@ details.gp-card:not([open]) { gap: 0; }
+ .gp-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+ .gp-form input { min-height: 40px; border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 15px; color: var(--fg); background: #fff; min-width: 0; }
+ .gp-evidence { border-color: #fdba74; }
++/* POC7-20(PLAN V1 §10) — 계획 카드 머리: 제목 · 상태 줄 · [새 모의 계획]. 좁은 폭에서는 줄을 나눈다. */
++.gp-form-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
++.gp-mode { flex: 1 1 280px; min-width: 0; font-size: 15px; font-weight: 600; padding: 2px 10px; border-radius: 8px; background: #eef2f7; color: #33415a; word-break: keep-all; overflow-wrap: anywhere; }
++.gp-mode-plan { background: #e8f1ff; color: #1d4ed8; }
++.gp-mode-retro { background: #fdeedd; color: #8a4b00; }
++.gp-mode-stale, .gp-mode-failed { background: #fdecea; color: #b42318; }
++.gp-hint { display: grid; gap: 2px; color: var(--warn); word-break: keep-all; overflow-wrap: anywhere; }
