@@ -107,6 +107,23 @@ def _restore_sigint(old: Any) -> None:
         signal.signal(signal.SIGINT, old)
 
 
+def _trial_sigint(hits: list[int], live: dict[str, bool]) -> Any:
+    """합성 점검 — Ctrl+C 는 모델 호출 중에만 지금처럼 바로 끊고(한 번), 표본 시작 · 기록 · 멈춤 사이에는 미뤘다가
+    정리 뒤에 멈춘다(시작 · 멈춤이 끊겨 표본 스레드가 남지 않게 · POC7-02-MAINT-01 r1)."""
+
+    def on_int(*_: Any) -> None:
+        # 끊는 것은 한 번 — 그 뒤 Ctrl+C 는 정리를 마친 뒤로
+        if live.pop("call", False):
+            raise KeyboardInterrupt
+        hits.append(1)
+
+    try:
+        return signal.signal(signal.SIGINT, on_int)
+    # 주 스레드가 아니면 Ctrl+C 가 이 스레드를 끊지 않는다
+    except (ValueError, OSError):
+        return None
+
+
 def _diag(rec: dict[str, Any], name: str, fn: Any) -> Any:
     """진단 하나 — 실패해도(중단 제외) 기록만 하고 계속한다(받은 원문을 잃지 않게 · 검증자 r1 F1)."""
     try:
@@ -136,12 +153,19 @@ def generate(
     )
     start = io.log_size(tools["log"])
     smp = io.Sampler(tools["smi"])
-    _diag(rec, "gpu_sampler", smp.start)  # 표본을 못 떠도 본 호출은 한다(기록만)
-    t0 = time.monotonic()
     got: dict[str, Any] = {}
+    live: dict[str, bool] = {}  # 합성 점검 모델 호출 중(이때만 Ctrl+C 로 바로 끊음)
     hits, old = deferred if deferred is not None else ([], None)
+    if deferred is None:  # 본 요약은 부르는 쪽이 이미 다 미뤘다
+        old = _trial_sigint(hits, live)
     try:
+        _diag(rec, "gpu_sampler", smp.start)  # 표본을 못 떠도 본 호출은 한다(기록만)
+        t0 = time.monotonic()
         try:
+            # 합성 점검 — 호출 중 표시 먼저(이 뒤 Ctrl+C 는 바로 끊음) · 그 전에 미룬 Ctrl+C 면 부르지 않음(r2 F3)
+            live["call"] = deferred is None
+            if hits and deferred is None:
+                raise KeyboardInterrupt
             r = ol.chat(
                 {
                     "model": model,
@@ -156,6 +180,8 @@ def generate(
         # 끊긴 응답(IncompleteRead 등)도 기술 실패로 남긴다(진단 보존)
         except Exception as e:  # noqa: BLE001
             got = {"call_error": io.describe(e)}
+        finally:
+            live.pop("call", None)
         if raw is not None:  # 다른 무엇보다 먼저 — 받은 원문을 디스크에(검증자 r1 F1)
             body = {"run_id": raw["run_id"], "received_at": now(), **got}
             try:
@@ -165,7 +191,16 @@ def generate(
         rec["gpu_samples"] = _diag(rec, "gpu_samples", smp.finish)
         _received(rec, got, t0)
     finally:
-        _restore_sigint(old)
+        # 중단 · 예외로 위 finish 를 건너뛰었을 때만 — 정지 신호부터(아직 시작 중인 스레드도 첫 확인에서
+        # 멈춤) · 살아 있으면 기다린다. 표본은 기록하지 않고 실패는 진단만 · 그사이 Ctrl+C 는 미뤄 둔 채라
+        # 원래 중단 · 예외가 그대로다 · 다 멈춘 뒤에 Ctrl+C 처리를 되돌린다(POC7-02-MAINT-01)
+        try:
+            if not smp.halt.is_set():
+                smp.halt.set()
+                if smp.is_alive():
+                    _diag(rec, "gpu_samples", smp.finish)
+        finally:
+            _restore_sigint(old)
     # 기다리는 동안 누른 Ctrl+C — 원문 · 받은 값을 다 쓴 뒤에 멈춘다(진단은 건너뜀)
     if hits:
         raise KeyboardInterrupt
