@@ -8,6 +8,7 @@
 import { request } from "./core";
 import type { DecisionCandidateSnapshot, DecisionFilters, DecisionUserVerdict } from "./decisionSessions";
 import type { MarketCommonEvidence } from "./marketCommonEvidence";
+import type { DrawdownEntry } from "./drawdownEntry";
 
 export const WEEKLY_REVIEW_KEY_PREFIX = "today:weekly-review?";
 // AI 세션 기록의 출처 값(글자 칸 · 표 변경 없음 · 판정 Q7 · Q8)
@@ -258,6 +259,8 @@ export interface WeeklyReviewOk {
   evidence: WeeklyEvidence[];
   answer_targets: { ticker: string; evidence: number[] }[];
   copy_text: string;
+  // POC8-06 「하락장 신규 진입 점검」(주간 기준일 규칙 · 판정 Q2) — 복사 글의 [근거 n] 이어 번호와 같은 칸
+  drawdown_entry?: DrawdownEntry | null;
   // 공통 시장 근거(일일 복사와 같은 칸 · 일일 글 제외) — 화면 ① · 복사 글의 시장 [근거 n] · 저장 시장 칸이 같은 칸
   market_evidence: WeeklyMarketEvidence;
   candidate_snapshot: DecisionCandidateSnapshot[];

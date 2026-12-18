@@ -45,6 +45,7 @@ from app import (
     weekly_candidate_review as wcr,
     weekly_review as wr,
 )
+from app.drawdown_entry import current as drawdown_current
 from app.pc_etf_compare_summary import build_summary
 from app.weekly_review_answers import last_record_view
 from app.weekly_review_text import build_copy
@@ -106,6 +107,8 @@ def assemble(
         if sel_row
         else None
     )
+    # POC8-06 하락장 신규 진입 점검 = 공통 시장 근거 안 주간 기준일 칸(같은 응답 · 같은 now)
+    drawdown = ((market_evidence or {}).get("fields") or {}).get("drawdown_entry")
     copy = build_copy(
         condition=cond,
         flows=flows,
@@ -114,6 +117,7 @@ def assemble(
         summary=summary,
         market_evidence=market_evidence,
         review=review,
+        drawdown_entry=drawdown,
     )
     dq = wcr.data_quality_snapshot(
         summary=summary, condition=cond, selected=sel, flows=flows, review=review
@@ -135,6 +139,7 @@ def assemble(
         "evidence": copy["evidence"],
         "answer_targets": copy["targets"],
         "copy_text": copy["text"],
+        "drawdown_entry": drawdown,
         # 공통 시장 근거(일일 글 제외 · 화면 ① · 복사 글의 시장 [근거 n] 과 같은 줄)
         "market_evidence": wr.common_snapshot(market_evidence),
         "candidate_snapshot": wr.candidate_snapshot(summary),
@@ -237,7 +242,9 @@ def get_weekly_review(
     now = datetime.now(KST)
     # 공통 시장 근거 — 읽기 실패는 그 칸만 '확인 불가'(빌더가 칸마다 잡음) · 검토일 = 이 응답 생성일 KST(I-24)
     mev = (
-        market_evidence.build_market_evidence(now=now)
+        market_evidence.build_market_evidence(
+            now=now, drawdown=drawdown_current.weekly_basis(summary)
+        )
         if summary.get("status") == "ok"
         else None
     )

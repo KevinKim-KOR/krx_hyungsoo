@@ -33,6 +33,7 @@ from typing import Any, Optional
 from fastapi import APIRouter
 
 from app import market_refresh_service as svc
+from app.drawdown_entry import current as drawdown_entry
 from app.market_benchmark_store import KOSPI_ID, KOSPI_SOURCE
 from app.market_data_store import (
     DEFAULT_DB_PATH,
@@ -544,6 +545,7 @@ def build_morning_basis(
             "kospi_detail": None,
             "score_rule": SCORE_RULE,
             "full_refresh": None,
+            "drawdown_entry": drawdown_entry.build(db_path, None, now),
         }
     missing = [i["key"] for i in items if i["required"] and not i["met"]]
     return {
@@ -562,6 +564,10 @@ def build_morning_basis(
             "cooldown_remaining_seconds": cd,
             "next_available_at": cooldown_next,
         },
+        # POC8-06 하락장 신규 진입 점검(기준 = 기대 거래일 · 실패해도 이 칸만 확인 필요)
+        "drawdown_entry": drawdown_entry.build(
+            db_path, expected, now, calendar_dir=calendar_dir
+        ),
     }
 
 

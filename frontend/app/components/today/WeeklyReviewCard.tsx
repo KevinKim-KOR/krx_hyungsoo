@@ -30,6 +30,8 @@ import { md, weeklyDraft, weeklyMarketView } from "@/lib/weeklyReview";
 import type { MenuKey } from "../LeftSidebar";
 import { presetCompareCandidate } from "../workbench/compareSelection";
 import WeeklyCandidateReview from "./WeeklyCandidateReview";
+import DrawdownEntryCard from "./DrawdownEntryCard";
+import type { CardRefresh } from "./drawdownEntryText";
 import WeeklyFlowTable from "./WeeklyFlowTable";
 import { WeeklyAnswers, WeeklyLast } from "./WeeklyRecord";
 
@@ -82,7 +84,15 @@ function AiSummary({ last }: { last: WeeklyLastRecord }) {
   );
 }
 
-export default function WeeklyReviewCard({ onNavigate, gen }: { onNavigate: (key: MenuKey) => void; gen: number }) {
+export default function WeeklyReviewCard({
+  onNavigate,
+  gen,
+  refresh = { busy: false, failed: null },
+}: {
+  onNavigate: (key: MenuKey) => void;
+  gen: number;
+  refresh?: CardRefresh; // POC8-06 — 화면 머리 [최신 자료 갱신] 진행 · 실패(하락 점검 칸 머리)
+}) {
   // 그려질 때 한 번 — 전에 받아 둔 응답(모든 ETF 키)을 비우고 새로 읽는다(조회 훅보다 먼저 · 한 번만 부름).
   useState(() => invalidateQueries(WEEKLY_REVIEW_KEY_PREFIX));
   const [selected, setSelected] = useState<string | null>(null);
@@ -246,6 +256,12 @@ export default function WeeklyReviewCard({ onNavigate, gen }: { onNavigate: (key
           ) : null}
 
           <MarketLine r={shown} />
+          <DrawdownEntryCard
+            entry={shown.drawdown_entry ?? null}
+            stale={q.phase === "success" && q.stale}
+            refresh={refresh}
+            variant="section"
+          />
           <WeeklyFlowTable
             flows={shown.flows}
             firstRows={shown.first_rows}

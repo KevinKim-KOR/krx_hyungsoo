@@ -24,6 +24,7 @@ import SelectionCompareCard from "./today/SelectionCompareCard";
 import { mdHm } from "./today/OciScheduleCard";
 import { useTodayRefresh } from "./today/useTodayRefresh";
 import WeeklyReviewCard from "./today/WeeklyReviewCard";
+import { refreshState } from "./today/drawdownEntryText";
 
 interface Props {
   onNavigate: (key: MenuKey) => void;
@@ -166,7 +167,7 @@ export default function WeeklyEtfCheckView({ onNavigate }: Props) {
       )}
       <ForwardRecordCard gen={gen + cardGen} refreshBusy={busy} onLoad={onCardLoad} />
       <SelectionCompareCard gen={fwDone} start={fwDone > 0} epoch={fwEpoch} waiting={fwBusy} refreshBusy={busy} />
-      <WeeklyReviewCard onNavigate={onNavigate} gen={gen} />
+      <WeeklyReviewCard onNavigate={onNavigate} gen={gen} refresh={refreshState(refresh)} />
     </section>
   );
 }

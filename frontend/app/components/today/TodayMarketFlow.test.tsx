@@ -23,6 +23,8 @@ import { detailResponse, summaryOk } from "@/lib/etfCompareTestFixtures";
 import { quickOk } from "@/lib/quickQuotesTestFixtures";
 import type { MorningBasisResponse } from "@/lib/api/morningBasis";
 import { MORNING_CTX, morningOk, shortOk } from "@/lib/morningTestFixtures";
+import DD from "@/lib/drawdownEntryTestFixtures.json";
+import type { DrawdownEntry } from "@/lib/api/drawdownEntry";
 
 const fetchMarketTopnLatest = vi.fn();
 const fetchEnrichedHoldings = vi.fn();
@@ -472,6 +474,23 @@ describe("[AI용 시장 정보 복사](설계 §6 · 판정 §4 · POC6-32 V2 PL
     expect(copyMsg()?.startsWith("화면과 복사 근거가 다릅니다 — [요약 다시 읽기] 뒤 다시 누르세요")).toBe(true);
     expect(writeText).not.toHaveBeenCalled();
     expect(screen.queryByTestId("tc-stale-dialog")).toBeNull();
+  });
+
+  it("POC8-06 판정 Q3 · Q6 — 하락 점검 카드(시장 흐름 다음 · 보유 점검 앞) · 그 기준일 · 근거 지문이 복사 근거와 같을 때만 복사", async () => {
+    const e = DD.weak as unknown as DrawdownEntry;
+    fetchMorningBasis.mockResolvedValue({ ...morningOk(), drawdown_entry: e });
+    fetchMarketCommonEvidence.mockResolvedValue(commonEv({ drawdown_j: e.j, drawdown_fingerprint: e.fingerprint }));
+    await renderView();
+    const card = await screen.findByTestId("dd-card");
+    await waitFor(() => expect(within(card).getByTestId("dd-badge")).toHaveTextContent("연구 참고"));
+    expect(flowCard().compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.compareDocumentPosition(screen.getByLabelText("보유 점검")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(copyBtn());
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    fetchMarketCommonEvidence.mockResolvedValue(commonEv({ drawdown_j: e.j, drawdown_fingerprint: "ffffffffffffffff" }));
+    fireEvent.click(copyBtn());
+    await waitFor(() => expect(copyMsg()).toBe(`${COPY_BASIS_DIFFERS}(다른 항목: 하락 점검 근거 지문)`));
+    expect(writeText).toHaveBeenCalledTimes(1);
   });
 
   it("화면 수급 기준일 = 시장 흐름 응답의 수급 시계열 끝(E) — 같으면 복사 · 다르면 안 함", async () => {

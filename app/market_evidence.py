@@ -21,6 +21,7 @@ from typing import Any, Callable, Mapping, Optional
 from app import market_data_store
 from app import market_evidence_reads as reads
 from app import market_evidence_text as text
+from app.drawdown_entry import current as drawdown_current
 from app.market_freshness_rows import _kr_item
 from app.market_risk_reference_service import _build_vix_card
 from app.pc_morning_basis import build_morning_basis
@@ -458,6 +459,8 @@ def _basis(f: Mapping[str, Any], flow: Obj) -> dict[str, Any]:
         "kospi_date": _get(f, "kospi", "date"),
         "flow_date": _get(f, "flows", "latest_date"),
         "common_end_date": _get(flow, "D"),
+        "drawdown_j": _get(f, "drawdown_entry", "j"),
+        "drawdown_fingerprint": _get(f, "drawdown_entry", "fingerprint"),
     }
 
 
@@ -507,6 +510,8 @@ def assemble(
         "quick": quick_block(quick, review_date),
         "read_errors": list(read_errors or []),
     }
+    if morning and "drawdown_entry" in morning:  # 하락장 신규 진입 점검(POC8-06)
+        f["drawdown_entry"] = morning["drawdown_entry"]
     f["data_status"] = data_status_block(
         review_date=review_date, expected=expected, f=f, flow=flow
     )
@@ -530,7 +535,10 @@ def _kospi_dates(flow: Obj) -> list[str]:
 
 
 def build_market_evidence(
-    *, now: Optional[datetime] = None, db_path: Optional[Path] = None
+    *,
+    now: Optional[datetime] = None,
+    db_path: Optional[Path] = None,
+    drawdown: Optional[Mapping[str, Any]] = None,
 ) -> dict[str, Any]:
     """`GET /market/evidence` — 기존 조회를 같은 `now` 로 읽어 `assemble` 에 넘긴다(읽기 실패는 그 칸만)."""
     now = now or datetime.now(timezone.utc)
@@ -568,6 +576,7 @@ def build_market_evidence(
         keys = tuple(k for k, _ in FLOW60) + (NATION,)
         sums = lambda: reads.investor_sums(*win, keys, db_path=db)  # noqa: E731
         flow60, f60_failed = read("60거래일 수급 다시 읽기 실패", sums)
+    morning = drawdown_current.with_basis(morning, db, now, drawdown)  # 주간 기준일
     try:
         return assemble(
             morning=morning,

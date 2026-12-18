@@ -12,6 +12,9 @@
   (`- 항목: … · 값: … · 기준일: … · 출처: … · 확인 시각: … · 달라지는 해석: …` · I-15) ·
   ETF 마다 `[ETF 코드]` · 상태 · 인용 근거 · 이유 · 다음 확인. `weekly_review_answers` 가 이 모듈의 상수로 같은 형식을 읽는다.
 - 금액 · 보유 종목 이름은 넣지 않는다(비율 · 개수만). 고른 ETF 의 주요 편입 이름은 그 ETF 자기 구성 행의 이름이다.
+  예외: POC8-06 하락장 신규 진입 점검 묶음의 '모의 원금 100만 원' 장부 값 · 주수 예시(판정 Q6 · 실제 보유 금액 아님).
+- POC8-06 — 하락장 신규 진입 점검 묶음은 보유 겹침 뒤 · 답 형식 앞에 이어지는 번호로 붙는다(KODEX 200 평가 ·
+  ETF 마다의 관련 근거에는 넣지 않음 · 기존 번호 불변).
 """
 
 from __future__ import annotations
@@ -19,12 +22,14 @@ from __future__ import annotations
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Optional, Sequence
 
+from app.drawdown_entry import current as drawdown_current
 from app.market_evidence_text import LATEST_CHECK
 from app.weekly_review import FIRST_ROWS, ranks_text
 
 STATES = ("근거 확인", "추가 확인", "자료 부족")
 FIELDS = ("상태", "인용 근거", "이유", "다음 확인")
 TARGETS_HEAD = "대상 ETF: "
+DRAWDOWN_HEAD = "[하락장 신규 진입 점검 — 평가 대상 KODEX 200 · 연구 참고 · 매수 신호 아님 · ETF 마다의 관련 근거 아님]"
 LATEST_HEAD = "최신 확인"
 LATEST_STATES = ("같음", "새 값 있음", "확인 불가")
 # 확인 항목 줄의 이름 붙은 칸(I-15) — (글 속 칸 이름, 응답 키)
@@ -255,6 +260,7 @@ def build_copy(
     summary: Mapping[str, Any],
     market_evidence: Optional[Mapping[str, Any]] = None,
     review: Optional[Mapping[str, Any]] = None,
+    drawdown_entry: Optional[Mapping[str, Any]] = None,
 ) -> dict[str, Any]:
     """근거 목록 · 답 받을 ETF · 복사 글. 근거 = [{no, group, key, text, tickers}].
 
@@ -304,6 +310,9 @@ def build_copy(
         for i, line in enumerate(lines or ["보유 겹침 확인 불가"]):
             text = f"{head} — {line}" if i == 0 else line
             add("overlap", f"overlap_{i + 1}", text, [selected["ticker"]])
+    if drawdown_entry is not None:  # POC8-06 · 이어지는 번호 · ETF 관련 근거 아님
+        for i, x in enumerate(drawdown_current.copy_items(drawdown_entry), start=1):
+            add("drawdown", f"drawdown_{i}", x)
 
     targets: list[str] = [r["rep"] for r in first]
     if selected is not None and selected["ticker"] not in targets:
@@ -343,6 +352,10 @@ def build_copy(
         "",
         "[고른 ETF와 내 보유의 겹침 — 금액 · 보유 종목 이름 없음 · 범위 먼저]",
         *sect("overlap"),
+    ]
+    if drawdown_entry is not None:
+        L += ["", DRAWDOWN_HEAD, *sect("drawdown")]
+    L += [
         "",
         "[답 형식 — 이 형식으로만 · 답은 AI 의견으로 기록됩니다(투자 권유 아님)]",
         "첫 줄(셋 중 하나만 남김 · 같음 = 저장값과 같음 · 새 값 있음 = 더 최신 값이나 "

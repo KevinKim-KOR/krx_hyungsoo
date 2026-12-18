@@ -19,6 +19,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Mapping, Optional
 
+from app.drawdown_entry import current as drawdown_current
 from app.supply_fx_oil_calc import num, pct, signed, won
 
 # 재설계 판정 V2 §3 인용 문단 그대로(일일 · 주간 복사 공통 첫머리).
@@ -556,4 +557,6 @@ def evidence_items(fields: Mapping[str, Any]) -> list[dict[str, str]]:
 def daily_text(fields: Mapping[str, Any]) -> str:
     """일일 [AI용 시장 정보 복사] 글 — 첫머리 두 문단 + 시장 근거 줄(evidence_items 와 같은 줄)."""
     lines = [i["text"] for i in evidence_items(fields)]
+    if "drawdown_entry" in fields:  # POC8-06 — 근거 줄(evidence_items) 밖 · 글 끝 블록
+        lines += ["", *drawdown_current.copy_lines(fields["drawdown_entry"])]
     return f"{LATEST_CHECK}\n\n{DAILY_ANSWER}\n\n" + "\n".join(lines) + "\n"

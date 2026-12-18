@@ -14,6 +14,12 @@ vi.mock("@/lib/api/weeklyReview", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   fetchWeeklyReview: (...a: unknown[]) => fetchWeeklyReview(...a),
 }));
+// POC8-06 — 화면 머리 [최신 자료 갱신] 결과가 하락 점검 칸 머리로 가는지 보려고 묶음 시작만 바꿔 끼움(다른 시험은 누르지 않음)
+const postRefreshAll = vi.fn();
+vi.mock("@/lib/api/refreshAll", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  postRefreshAll: (...a: unknown[]) => postRefreshAll(...a),
+}));
 vi.mock("./TodayInvestmentCheckView", () => ({ default: () => <h1>오늘의 투자 점검</h1> }));
 vi.mock("./HoldingCandidateCompareView", async () => {
   const R = await import("react");
@@ -62,6 +68,15 @@ const pickSecondRow = async () => {
 };
 
 describe("「주간 ETF 점검」 화면 틀", () => {
+  it("POC8-06 — [최신 자료 갱신] 실패 = 하락 점검 칸 머리 '갱신 실패' · 사유", async () => {
+    postRefreshAll.mockRejectedValue(new Error("x"));
+    render(<WeeklyEtfCheckView onNavigate={vi.fn()} />);
+    await screen.findByTestId("wr-flows");
+    fireEvent.click(screen.getByTestId("wk-refresh"));
+    await waitFor(() => expect(screen.getByTestId("dd-badge")).toHaveTextContent("갱신 실패"));
+    expect(screen.getByTestId("dd-card")).toHaveTextContent("사유자료 갱신 상태 확인 실패");
+  });
+
   it("제목 한 개 · [다시 읽기](중간 버튼) · 열 때 주간 자료를 읽음 · [다시 읽기] = 한 번 더 읽음", async () => {
     render(<WeeklyEtfCheckView onNavigate={vi.fn()} />);
     expect(screen.getByRole("heading", { level: 1, name: "주간 ETF 점검" })).toBeInTheDocument();

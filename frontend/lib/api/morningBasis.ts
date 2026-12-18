@@ -2,6 +2,7 @@
 // 아침 요약 · 갱신 끝 줄 · 근거 접기 ③ 은 이 응답 하나로 준비 상태를 판단한다(화면 곳곳에서 따로 조합하지 않음).
 import { request } from "./core";
 import type { MarketContext } from "./marketEvidence";
+import type { DrawdownEntry } from "./drawdownEntry";
 
 export type MorningKey = "kospi" | "kodex200" | "flows" | "vix" | "usdkrw" | "wti";
 
@@ -79,6 +80,8 @@ export interface MorningBasisResponse {
   score_rule?: { return_20d_pct: number; return_60d_pct: number; bull_min: number; bear_max: number } | null;
   // 칸 없음(옛 서버) · null(읽기 실패) = 상세 '코스피 수익률 확인 불가'
   kospi_detail?: KospiDetail | null;
+  // POC8-06 「하락장 신규 진입 점검」(기대 기준일 = expected_date) — 칸 없음(옛 서버) = 카드 '확인 필요'
+  drawdown_entry?: DrawdownEntry | null;
   full_refresh: { cooldown_remaining_seconds: number; next_available_at: string | null } | null;
 }
 

@@ -331,6 +331,8 @@ def test_daily_text_head_order_and_items_equal_lines(monkeypatch, db):
         "kospi_date": "2026-11-13",
         "flow_date": "2026-11-13",
         "common_end_date": "2026-11-13",
+        "drawdown_j": None,  # POC8-06 — 합성 아침 기준에 칸 없음
+        "drawdown_fingerprint": None,
     }
 
 
@@ -651,6 +653,8 @@ def test_unavailable_when_regime_kospi_flows_all_unreadable(monkeypatch, tmp_pat
         "kospi_date",
         "flow_date",
         "common_end_date",
+        "drawdown_j",  # POC8-06
+        "drawdown_fingerprint",
     }
 
 

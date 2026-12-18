@@ -13,6 +13,8 @@ export interface MarketCommonBasis {
   kospi_date: string | null; // 코스피 최신 저장 종가 날짜
   flow_date: string | null; // 수급 최신 날짜
   common_end_date: string | null; // 가격 · 수급 공통 비교 종료일
+  drawdown_j?: string | null; // POC8-06 하락 점검 기준일(아침 기준 칸 · 판정 Q6)
+  drawdown_fingerprint?: string | null; // POC8-06 하락 점검 근거 지문(칸 전체 · 같으면 같은 글)
 }
 
 export interface MarketCommonEvidence {
@@ -41,7 +43,12 @@ export interface ScreenBasis {
   regimePriceState?: string;
   kospiDate: string | null;
   flowDate: string | null;
+  // POC8-06(판정 Q6) — 화면 「하락장 신규 진입 점검」 카드의 기준일 · 근거 지문(undefined = 화면에 카드 없음 → 대조 안 함)
+  drawdownJ?: string | null;
+  drawdownFingerprint?: string | null;
 }
+
+const OPTIONAL: (keyof ScreenBasis)[] = ["regimePriceState", "drawdownJ", "drawdownFingerprint"];
 
 const BASIS_ITEMS: [keyof ScreenBasis, keyof MarketCommonBasis, string][] = [
   ["regimeLabel", "regime_label", "시장 판정"],
@@ -49,12 +56,14 @@ const BASIS_ITEMS: [keyof ScreenBasis, keyof MarketCommonBasis, string][] = [
   ["regimePriceState", "regime_price_state", "시장 판정 가격 상태(장중 · 마감 뒤)"],
   ["kospiDate", "kospi_date", "코스피 기준일"],
   ["flowDate", "flow_date", "수급 기준일"],
+  ["drawdownJ", "drawdown_j", "하락 점검 기준일"],
+  ["drawdownFingerprint", "drawdown_fingerprint", "하락 점검 근거 지문"],
 ];
 
 // 화면과 다른 항목 이름(같으면 []). 없는 값은 null 로 맞춰 비교한다(화면 · 응답 모두 없으면 같음).
 export function basisDiffs(server: Partial<MarketCommonBasis>, screen: ScreenBasis): string[] {
   return BASIS_ITEMS.filter(
-    ([s, k]) => !(s === "regimePriceState" && screen.regimePriceState === undefined) && (screen[s] ?? null) !== (server[k] ?? null),
+    ([s, k]) => !(OPTIONAL.includes(s) && screen[s] === undefined) && (screen[s] ?? null) !== (server[k] ?? null),
   ).map(([, , label]) => label);
 }
 

@@ -101,6 +101,8 @@ import {
 import { KOSPI_SERIES_KEY } from "./today/KospiChart";
 import { useMarketFlowContext } from "./marketflow/useMarketFlowContext";
 import SummarySection from "./today/SummarySection";
+import { DrawdownFromQuery } from "./today/DrawdownEntryCard";
+import { drawdownBasis } from "@/lib/api/drawdownEntry";
 import { useEtfCompareSummary } from "./workbench/CompareHead";
 import {
   dataRow,
@@ -569,6 +571,7 @@ export default function TodayInvestmentCheckView({ onNavigate }: Props) {
       regimePriceState: verdict.row?.state, // 화면이 판정 가격 행(장중 · 마감 뒤)을 보일 때만 대조
       kospiDate: kospiObs(dataOf(flow))?.date ?? null,
       flowDate: dataOf(flow)?.series?.flows?.E ?? null,
+      ...drawdownBasis(dataOf(morning)), // POC8-06 판정 Q6 — 하락 점검 기준일 · 근거 지문
     };
     const base = copyBase();
     const gen = dataGenRef.current;
@@ -795,6 +798,7 @@ export default function TodayInvestmentCheckView({ onNavigate }: Props) {
             copyFallback={copyState?.fallback ?? null}
           />
         }
+        drawdownBlock={<DrawdownFromQuery q={morning} refresh={refresh} />}
         holdingsCard={<HoldingsCheckCard market={market} summary={summary} holdings={holdings} onNavigate={onNavigate} />}
         detailBlock={
           <MarketEvidenceFold

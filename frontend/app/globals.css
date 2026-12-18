@@ -4750,3 +4750,44 @@ details.gp-card:not([open]) { gap: 0; }
 .gp-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
 .gp-form input { min-height: 40px; border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; font-size: 15px; color: var(--fg); background: #fff; min-width: 0; }
 .gp-evidence { border-color: #fdba74; }
+
+/* POC8-06 「하락장 신규 진입 점검」(두 화면 공통 카드 · 목업 V1) — 짧은 항목 · 값 · 표 · 낱말 단위 줄바꿈 · 420 폭 */
+.dd-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+.dd-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dd-title { margin: 0; font-size: 16px; font-weight: 700; }
+.dd-tag { display: inline-block; max-width: 100%; font-size: 12px; padding: 0 8px; border-radius: 10px; background: #e9eef6; color: #33415a; }
+.dd-tag-warn { background: #fdeedd; color: #8a4b00; font-weight: 600; }
+.dd-tag-bad { background: #fbe4e2; color: #b3261e; font-weight: 600; }
+.dd-tag-busy { background: #e8eefb; color: #24427a; font-weight: 600; }
+.dd-tag-muted { background: #eef2f7; color: #33415a; }
+.dd-items { list-style: none; padding: 0; margin: 2px 0; display: grid; gap: 1px; }
+.dd-k { color: var(--muted); margin-right: 6px; }
+.dd-change { margin: 0; color: #9a6400; font-weight: 600; }
+.dd-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
+.dd-dim { opacity: 0.55; }
+.dd-scroll { overflow-x: auto; min-width: 0; }
+.dd-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.dd-table th, .dd-table td { border-bottom: 1px solid var(--border-soft); padding: 5px 6px; text-align: left; vertical-align: top; }
+.dd-table th { color: var(--muted); font-weight: 500; }
+.dd-table th.dd-num, .dd-table td.dd-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dd-nw { white-space: nowrap; }
+.dd-small { color: var(--muted); font-size: 12px; }
+.dd-why { color: #9a6400; font-size: 14px; }
+.dd-sec { border-top: 1px solid var(--border-soft); padding-top: 8px; display: grid; gap: 4px; min-width: 0; }
+.dd-h4 { margin: 0; font-size: 14px; font-weight: 700; }
+.dd-sub { color: var(--muted); font-size: 13px; font-weight: 400; }
+.dd-detail > summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.dd-dsec { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: 8px; }
+.dd-dtitle { font-weight: 600; font-size: 14px; }
+.dd-dlist { margin: 4px 0 0; padding-left: 18px; font-size: 13px; display: grid; gap: 2px; }
+/* POC8-06 Q9 — 첫 화면 기준 줄 · 개조식 요약 */
+.dd-basis { color: var(--muted); font-size: 13px; }
+.dd-view { display: grid; gap: 14px; min-width: 0; }
+.dd-vsec { display: grid; gap: 6px; min-width: 0; }
+.dd-vhead { font-size: 14px; }
+.dd-vhead b { font-weight: 700; }
+.dd-vlines { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 13px; }
+.dd-note { color: var(--muted); font-size: 13px; }
+.dd-table td.dd-pre, .dd-table th.dd-pre { white-space: pre-line; }
+.dd-dsec .dd-scroll { margin-top: 6px; }
+.dd-dsec .dd-items { font-size: 13px; margin-top: 4px; }

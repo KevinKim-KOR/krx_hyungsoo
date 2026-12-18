@@ -11,6 +11,7 @@
 // 줄 버튼: 주요 이동 하나만 파란 버튼, 보조 이동은 테두리 버튼. 이동 · 스크롤 · 다시 읽기만 한다.
 
 import type { ReactNode } from "react";
+import HelpPopover from "../holdings_risk_evidence/HelpPopover";
 import type { SummaryAction, SummaryRow, SummaryTone } from "./summaryLines";
 
 const TONE_CLASS: Record<SummaryTone, string> = {
@@ -89,8 +90,12 @@ function Row({ r, onAction, extra }: { r: SummaryRow; onAction: (a: SummaryActio
   );
 }
 
+export const SUMMARY_MEANING =
+  "시장 흐름 · 보유 점검 · 자료 · 연구 상태 요약은 각 화면의 값을 그대로 옮겨 보입니다(새 점수 · 등급 없음).";
+
 export default function SummarySection({
   marketBlock,
+  drawdownBlock,
   holdingsCard,
   dataRows,
   detailBlock,
@@ -98,6 +103,8 @@ export default function SummarySection({
   onAction,
 }: {
   marketBlock: ReactNode;
+  // POC8-06 「하락장 신규 진입 점검」(시장 흐름 다음 · 보유 점검 앞 · 판정 Q3)
+  drawdownBlock: ReactNode;
   holdingsCard: ReactNode;
   // 보유 자세히 | 잘 오르는 ETF 자세히(두 칸 아래 · 자료 · 연구 상태 위 · 사용자 결정 ④)
   detailBlock: ReactNode;
@@ -112,9 +119,11 @@ export default function SummarySection({
         <h2 className="tc-h2" style={{ margin: 0 }}>
           지금 확인할 내용
         </h2>
-        <span className="tc-muted tc-small">요약은 각 화면의 값을 그대로 옮긴 것 · 새 점수 · 등급 없음</span>
+        {/* 판정 Q3 — 지운 보조 문장의 뜻은 도움말에 둔다(첫 화면에는 없음) */}
+        <HelpPopover label="지금 확인할 내용" paragraphs={[SUMMARY_MEANING]} />
       </div>
       {marketBlock}
+      {drawdownBlock}
       {holdingsCard}
       <WeeklyLink onAction={onAction} />
       {detailBlock}
