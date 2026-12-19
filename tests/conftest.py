@@ -435,27 +435,31 @@ def _block_live_benchmark_refresh(monkeypatch):
     호출이므로 통과시킨다 — 그래야 실제 저장 경로를 검사할 수 있다.
 
     이 한 곳이 모든 현재·미래 benchmark 갱신 경로를 덮는다.
+    POC5-12-MAINT-01 — VIX 는 빈 날짜에만 쓰는 `fill_empty_benchmark_dates` 로 쓴다. 같은 가드를 건다.
     """
     import app.market_benchmark_store as _store
     from app.market_data_store import DEFAULT_DB_PATH as _LIVE
 
-    real_upsert = _store.upsert_benchmark_prices
     live = Path(_LIVE).resolve()
 
-    def _guarded_upsert(*, db_path=None, **kw):
-        # `db_path is None` 만 보면 뚫린다 — 호출부가 **기본값을 이미 해석해서**
-        # 실제 라이브 경로를 넘기기 때문이다(`refresh_kospi_benchmark` 가 그렇다).
-        # 그래서 **경로 자체**를 비교한다.
-        target = Path(db_path).resolve() if db_path is not None else live
-        if target == live:
-            raise AssertionError(
-                "테스트가 라이브 시장 DB 에 benchmark 를 쓰려 했다 "
-                f"(benchmark_id={kw.get('benchmark_id')!r}, path={target}). "
-                "db_path 를 tmp 로 주입하거나 갱신 함수를 stub 해야 한다."
-            )
-        return real_upsert(db_path=db_path, **kw)
+    def _guard(real):
+        def _guarded(*, db_path=None, **kw):
+            # `db_path is None` 만 보면 뚫린다 — 호출부가 **기본값을 이미 해석해서**
+            # 실제 라이브 경로를 넘기기 때문이다(`refresh_kospi_benchmark` 가 그렇다).
+            # 그래서 **경로 자체**를 비교한다.
+            target = Path(db_path).resolve() if db_path is not None else live
+            if target == live:
+                raise AssertionError(
+                    "테스트가 라이브 시장 DB 에 benchmark 를 쓰려 했다 "
+                    f"(benchmark_id={kw.get('benchmark_id')!r}, path={target}). "
+                    "db_path 를 tmp 로 주입하거나 갱신 함수를 stub 해야 한다."
+                )
+            return real(db_path=db_path, **kw)
 
-    monkeypatch.setattr(_store, "upsert_benchmark_prices", _guarded_upsert)
+        return _guarded
+
+    for name in ("upsert_benchmark_prices", "fill_empty_benchmark_dates"):
+        monkeypatch.setattr(_store, name, _guard(getattr(_store, name)))
     yield
 
 

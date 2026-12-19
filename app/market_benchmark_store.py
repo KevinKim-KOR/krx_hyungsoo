@@ -67,6 +67,18 @@ def _connection(db_path: Path):
         con.close()
 
 
+_UPSERT_SQL = """
+    INSERT INTO market_benchmark_daily_price
+        (benchmark_id, benchmark_name, date, close, source, created_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(benchmark_id, date) DO UPDATE SET
+        benchmark_name = excluded.benchmark_name,
+        close = excluded.close,
+        source = excluded.source,
+        created_at = excluded.created_at
+    """
+
+
 def upsert_benchmark_prices(
     *,
     benchmark_id: str,
@@ -82,19 +94,63 @@ def upsert_benchmark_prices(
     ]
     if not payload:
         return 0
-    sql = """
-    INSERT INTO market_benchmark_daily_price
-        (benchmark_id, benchmark_name, date, close, source, created_at)
-    VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(benchmark_id, date) DO UPDATE SET
-        benchmark_name = excluded.benchmark_name,
-        close = excluded.close,
-        source = excluded.source,
-        created_at = excluded.created_at
-    """
     with _connection(db_path) as con:
-        con.executemany(sql, payload)
+        con.executemany(_UPSERT_SQL, payload)
     return len(payload)
+
+
+def fill_empty_benchmark_dates(
+    *,
+    benchmark_id: str,
+    benchmark_name: str,
+    rows: Iterable[tuple[str, float]],
+    source: str,
+    db_path: Path = DEFAULT_DB_PATH,
+    same_tolerance: float = 1e-9,
+) -> dict[str, list[str]]:
+    """빈 날짜에만 쓴다 — 확인과 쓰기를 한 쓰기 트랜잭션(`BEGIN IMMEDIATE`) 안에서 한다.
+
+    POC5-12-MAINT-01 검증 r1 F1: 호출자의 비교와 쓰기 사이에 다른 실행이 같은 날짜를 먼저 저장하면
+    upsert 가 그 값 · 적재 시각을 조용히 덮었다. 쓰기 잠금을 잡은 뒤 날짜마다 지금 값을 다시 읽는다.
+    - 행 없음 · 종가 NULL · 0 이하 → 쓴다(`written` · 예전 '빈 날' 규칙 그대로)
+    - 같은 값 → 쓰지 않는다(`same` · 다른 실행이 먼저 넣음)
+    - 다른 값 → `conflicts` · 이번 묶음은 한 행도 쓰지 않는다(되돌림)
+    """
+    payload = list(rows)
+    out: dict[str, list[str]] = {"written": [], "same": [], "conflicts": []}
+    if not payload:
+        return out
+    init_benchmark_db(db_path)
+    con = sqlite3.connect(str(db_path), isolation_level=None)
+    try:
+        con.execute("BEGIN IMMEDIATE")
+        todo = []
+        for dt, close in payload:
+            row = con.execute(
+                "SELECT close FROM market_benchmark_daily_price "
+                "WHERE benchmark_id = ? AND date = ?",
+                (benchmark_id, dt),
+            ).fetchone()
+            prior = None if row is None or row[0] is None else float(row[0])
+            if prior is None or prior <= 0:
+                todo.append((dt, close))
+            elif abs(prior - close) <= same_tolerance:
+                out["same"].append(dt)
+            else:
+                out["conflicts"].append(dt)
+        if out["conflicts"]:
+            con.execute("ROLLBACK")
+            return out
+        now = _utcnow_iso()
+        con.executemany(
+            _UPSERT_SQL,
+            [(benchmark_id, benchmark_name, d, c, source, now) for d, c in todo],
+        )
+        con.execute("COMMIT")
+        out["written"] = [d for d, _ in todo]
+        return out
+    finally:
+        con.close()  # 끝내지 못한 트랜잭션은 닫을 때 되돌려진다(부분 쓰기 없음)
 
 
 def fetch_benchmark_history(
@@ -132,6 +188,31 @@ def fetch_existing_benchmark_close_map(
             str(row[0]): (float(row[1]) if row[1] is not None else None)
             for row in cur.fetchall()
         }
+
+
+def fetch_benchmark_row(
+    benchmark_id: str,
+    date_text: str,
+    *,
+    db_path: Path = DEFAULT_DB_PATH,
+) -> Optional[dict[str, Any]]:
+    """한 날짜의 기존 행(close · source · created_at). 없으면 None. 읽기만 한다.
+
+    POC5-12-MAINT-01 — VIX 마지막 저장일 재확인에서 기존 값 · 출처 · 적재 시각을 남기려고 쓴다.
+    """
+    with _connection(db_path) as con:
+        row = con.execute(
+            "SELECT close, source, created_at FROM market_benchmark_daily_price "
+            "WHERE benchmark_id = ? AND date = ?",
+            (benchmark_id, date_text),
+        ).fetchone()
+    if row is None:
+        return None
+    return {
+        "close": float(row[0]) if row[0] is not None else None,
+        "source": row[1],
+        "created_at": row[2],
+    }
 
 
 def latest_benchmark_date(

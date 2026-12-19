@@ -260,6 +260,8 @@ state/market/kospi_history_closeout_latest.json
 state/market/market_data.sqlite.bak-*
 # POC3-02D-OPS-03 — KOSPI 자료원 정정 증거(덮어쓰기 전 기존 값 · source · hash). 운영 artifact.
 state/market/kospi_source_corrections/
+# POC5-12-MAINT-01 — VIX 마지막 저장일 재수신 차이 근거(차이가 있을 때만 한 줄 · 운영 artifact).
+state/market/vix_recheck_differences.jsonl
 
 # PC-to-OCI 3-PUSH Evidence Package Sync (2026-06-15) — sync 실행마다 갱신, 운영 artifact.
 state/three_push/packages/

@@ -228,13 +228,14 @@ def test_conflict_does_not_overwrite_and_returns_message(
 
     class Overlap(FakeVixReader):
         def __call__(self, symbol, start, end):
-            # 이미 저장된 10-09 를 다른 값으로 함께 돌려주는 원천.
-            return super().__call__(symbol, date(2026, 10, 9), end)
+            # 이미 저장된 10-08 을 다른 값으로 함께 돌려주는 원천. POC5-12-MAINT-01 — 마지막
+            # 저장일(10-09) 값 차이는 이제 예외로 이어 받으므로, 이 시험은 그 밖의 날짜 충돌을 지킨다.
+            return super().__call__(symbol, date(2026, 10, 8), end)
 
-    fake_fdr(Overlap({"2026-10-09": 99.0}))
+    fake_fdr(Overlap({"2026-10-08": 99.0, "2026-10-09": 18.0}))
     caplog.set_level("WARNING", logger="app.pc_vix_refresh")
     assert refresh_pc_vix(db_path=db, now_utc=MORNING_KST_UTC) == VIX_STEP_FAILED_TEXT
-    assert fetch_existing_benchmark_close_map("VIX", db_path=db)["2026-10-09"] == 18.0
+    assert fetch_existing_benchmark_close_map("VIX", db_path=db)["2026-10-08"] == 18.0
     assert latest_benchmark_date("VIX", db_path=db) == "2026-10-09"
     # error 가 없어도(rc 2 · error=None) 실패로 남기고 exit_code 를 로그에 둔다.
     assert "status=failed exit_code=2" in caplog.text
@@ -301,7 +302,9 @@ def test_refresh_vix_default_call_is_unchanged(monkeypatch, tmp_path: Path) -> N
         vix_ingest, "run_vix_ingest", lambda *a, **k: calls.append((a, k)) or 0
     )
     market_benchmark_batch.refresh_vix(db_path=tmp_path / "x.sqlite")
-    assert calls == [((tmp_path / "x.sqlite",), {})]  # OCI 배치와 같은 호출(인자 하나)
+    # OCI 배치와 같은 호출(DB 경로 하나 · max_date 없음). POC5-12-MAINT-01 — 기록용 `report`
+    # 사전만 더 넘긴다(반환값 뜻 그대로).
+    assert calls == [((tmp_path / "x.sqlite",), {"report": {}})]
 
 
 def test_pc_step_passes_db_path_and_settled_date(monkeypatch, tmp_path: Path) -> None:

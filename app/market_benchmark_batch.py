@@ -125,27 +125,54 @@ def refresh_vix(*, db_path=None, max_date: Optional[date] = None) -> dict[str, A
         from scripts._market_refresh.vix_ingest import run_vix_ingest
     except Exception as e:  # noqa: BLE001
         return _result("failed", error=f"import:{type(e).__name__}")
+    # POC5-12-MAINT-01 — 사유 · 저장 건수 · 구간 · 마지막 저장일 재확인을 결과에 더한다(기존 칸
+    # status · as_of_date · error · exit_code 는 이름 · 뜻 그대로). OCI 는 실행 끝 JSON 의
+    # `benchmark_refresh.vix` 로, PC 는 `refresh_pc_vix` 로그로 남는다.
+    report: dict[str, Any] = {}
     try:
         if db_path is None:
             from app.market_benchmark_store import DEFAULT_DB_PATH
 
             db_path = DEFAULT_DB_PATH
         rc = (
-            run_vix_ingest(db_path)
+            run_vix_ingest(db_path, report=report)
             if max_date is None
-            else run_vix_ingest(db_path, max_date=max_date)
+            else run_vix_ingest(db_path, max_date=max_date, report=report)
         )
     except Exception as e:  # noqa: BLE001
-        return _result("failed", error=f"{type(e).__name__}: {str(e)[:200]}")
+        # 예외 경로도 기준일 = 지금 실제 저장된 마지막 날(판정 §3 · 쓰기 실패면 그대로 · 저장 뒤
+        # 확인 실패면 읽을 수 있을 때만 · 못 읽으면 None).
+        return _result(
+            "failed",
+            as_of=_vix_stored_as_of(db_path),
+            error=f"{type(e).__name__}: {str(e)[:200]}",
+            **_vix_report_fields(report),
+        )
+    return _result(
+        "ok" if rc in (0, None) else "failed",
+        as_of=_vix_stored_as_of(db_path),
+        exit_code=rc,
+        **_vix_report_fields(report),
+    )
+
+
+def _vix_stored_as_of(db_path) -> Optional[str]:
     try:
         from app.market_benchmark_store import latest_benchmark_date
 
-        as_of = latest_benchmark_date(
+        return latest_benchmark_date(
             BENCHMARK_VIX, **({"db_path": db_path} if db_path is not None else {})
         )
     except Exception:  # noqa: BLE001
-        as_of = None
-    return _result("ok" if rc in (0, None) else "failed", as_of=as_of, exit_code=rc)
+        return None
+
+
+# `run_vix_ingest(report=...)` 가 채우는 칸 중 결과에 옮기는 것(POC5-12-MAINT-01).
+_VIX_REPORT_KEYS = ("reason", "written", "written_range", "recheck")
+
+
+def _vix_report_fields(report: dict[str, Any]) -> dict[str, Any]:
+    return {k: report[k] for k in _VIX_REPORT_KEYS if k in report}
 
 
 def refresh_us_index(

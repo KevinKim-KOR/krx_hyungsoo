@@ -95,19 +95,27 @@ def refresh_pc_vix(*, db_path: Path, now_utc: datetime) -> Optional[str]:
         result = refresh_vix(db_path=db_path, max_date=max_date)
     status = result.get("status")
     if status == "ok":
+        recheck = result.get("recheck") or {}
         logger.info(
-            "PC VIX refresh ok: as_of_date=%s exit_code=%s settled_through=%s",
+            "PC VIX refresh ok: as_of_date=%s exit_code=%s settled_through=%s "
+            "reason=%s written=%s range=%s recheck_differs=%s",
             result.get("as_of_date"),
             result.get("exit_code"),
             max_date,
+            result.get("reason"),
+            result.get("written"),
+            result.get("written_range"),
+            recheck.get("differs"),
         )
         return None
     logger.warning(
-        "PC VIX refresh failed: status=%s exit_code=%s error=%s as_of_date=%s settled_through=%s",
+        "PC VIX refresh failed: status=%s exit_code=%s error=%s as_of_date=%s settled_through=%s "
+        "reason=%s",
         status,
         result.get("exit_code"),
         result.get("error"),
         result.get("as_of_date"),
         max_date,
+        result.get("reason"),
     )
     return VIX_STEP_FAILED_TEXT
