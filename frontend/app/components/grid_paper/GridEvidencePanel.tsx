@@ -42,6 +42,10 @@ export default function GridEvidencePanel({ rows, part, busy, locked, onSave }: 
   const [okEx, setOkEx] = useState(false);
   if (!rows.length) return null;
   const toggle = (d: string) => setEx((xs) => (xs.includes(d) ? xs.filter((x) => x !== d) : [...xs, d]));
+  // 버튼이 꺼진 이유(AC5 2차) — 갱신 중 · 저장 중이 아닐 때 아직 비어 있는 것만 버튼 옆에
+  const missing = [!source.trim() ? "대조한 출처 적기" : null, !okPrice ? "'네 값이 같습니다' 확인" : null, !okEx ? "분배락 확인" : null].filter(
+    (x): x is string => x !== null,
+  );
   return (
     <section className="tc-card gp-card gp-evidence" aria-label="가격 근거" data-testid="gp-evidence">
       <h2 className="gp-h2">
@@ -110,7 +114,13 @@ export default function GridEvidencePanel({ rows, part, busy, locked, onSave }: 
         >
           가격 근거 저장
         </button>
-        {locked ? <span className="tc-warn tc-small">{locked}</span> : null}
+        {locked ? (
+          <span className="tc-warn tc-small">{locked}</span>
+        ) : !busy && missing.length ? (
+          <span className="tc-muted tc-small" data-testid="gp-ev-missing">
+            저장하려면: {missing.join(" · ")}
+          </span>
+        ) : null}
       </div>
     </section>
   );

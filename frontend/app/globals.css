@@ -4791,3 +4791,43 @@ details.gp-card:not([open]) { gap: 0; }
 .dd-table td.dd-pre, .dd-table th.dd-pre { white-space: pre-line; }
 .dd-dsec .dd-scroll { margin-top: 6px; }
 .dd-dsec .dd-items { font-size: 13px; margin-top: 4px; }
+
+/* POC8-08 「나의 사팔 전략 설정 및 비교」(목업 V1 · 넓은 PC 기준) — 방식 고르기 · A · B 두 칸 · 개조식 요약 · 접힘 상세 */
+.gc-root { display: grid; gap: 12px; min-width: 0; word-break: keep-all; }
+.gc-mode-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 10px; }
+.gc-mode { display: grid; gap: 4px; text-align: left; min-height: 72px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--fg); cursor: pointer; font-size: 15px; }
+.gc-mode b { font-size: 17px; }
+.gc-mode span { font-size: 13px; color: var(--muted); }
+.gc-mode.gc-on, .wb-btn.gc-on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.gc-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 12px; }
+/* align-content: start — A · B 칸 높이가 달라도(배정액 글 줄 수) 남는 높이를 줄마다 나누지 않아 칸 위끝이 나란히(화면 간소화 Q6) */
+.gc-setting { display: grid; gap: 8px; align-content: start; min-width: 0; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 10px; }
+.gc-setting-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 40px; }
+.gc-radios { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; }
+.gc-err { color: #b3261e; font-style: normal; font-size: 13px; }
+.gc-alloc { margin: 0; color: var(--muted); }
+.gc-out { min-height: 40px; display: flex; align-items: center; font-size: 15px; color: var(--fg); }
+.gc-bullets { margin: 0; padding-left: 20px; display: grid; gap: 3px; font-size: 14px; }
+.gc-strong { font-weight: 700; font-size: 15px; }
+.gc-flip { display: grid; gap: 4px; padding: 8px 12px; border-left: 4px solid #f59e0b; background: #fff8eb; border-radius: 6px; font-size: 14px; }
+.gc-choice { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border-soft); }
+.gc-reason { display: grid; gap: 4px; max-width: 720px; }
+.gc-reason textarea { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 14px; font-family: inherit; resize: vertical; }
+/* 실행 · 저장 줄(큰 48px) — 버튼 밑 안내 글이 있어도 버튼 위끝을 맞추고, 버튼이 안내 글 폭만큼 늘어나지 않게 */
+.gc-acts { align-items: flex-start; }
+.gc-btn-wrap { display: inline-grid; gap: 2px; justify-items: start; }
+.gc-note { color: var(--muted); }
+/* 판정 Q7 — [자세히 보기] 맨 위 손익 한 줄(넓은 폭에서 한 줄 · 좁으면 묶음 단위로 접힘) */
+.gc-pnl-line { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0; font-size: 14px; }
+.gc-older > summary { cursor: pointer; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.gc-pre { white-space: pre-wrap; font-size: 13px; background: #f6f7f9; padding: 8px 10px; border-radius: 6px; margin: 6px 0 0; }
+.gc-link { border: 0; background: none; padding: 0; min-height: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+.gc-details { display: grid; gap: 6px; min-width: 0; }
+/* 카드 격자 칸이 넓은 표 내용 폭만큼 늘어나 오른쪽 여백을 넘지 않게 — 넓은 표는 제 칸(gp-tw) 안에서 가로로 넘김 */
+.gc-root .gp-card > *, .gc-details > *, .gc-details details > * { min-width: 0; }
+.gp-table td.gc-note-cell { min-width: 9em; }
+.gp-table.gc-head-wrap th { white-space: normal; }
+/* 옆 칸에만 오류 글이 있어도 입력 칸 위아래가 맞게 — 칸 안 줄을 위로 붙임 */
+.gc-root .gp-form label { align-content: start; }
+.gp-legacy > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
+.gp-ev-zone { display: grid; gap: 12px; min-width: 0; }

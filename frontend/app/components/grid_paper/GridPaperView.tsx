@@ -7,6 +7,10 @@
 // - 저장 요청의 자료판 = 그 값을 그린 응답의 자료판(단계표 = 단계표 응답 · 근거 = 그 행을 준 응답).
 // - 보이는 결과(단계표 · 사례 · 전향 · 회고)는 그 결과를 연 요청 값을 함께 갖고, [다시 읽기] · 갱신 끝 · 저장 성공 ·
 //   stale 답이면 같은 요청으로 다시 계산한다(화면에 보인 값 = 지금 자료 · 저장하는 값).
+// POC8-08(PLAN V1 §6 · 판정 Q2) — 위에 「나의 사팔 전략 설정 및 비교」(방식 먼저 고름) · 기존 고정 가격 방식은
+//   「이전 고정 가격 방식」 접힘 안에 그대로 · 가격 근거 패널만 그 밖 공통 자리(두 방식이 함께 씀 · 동작 그대로).
+// POC8-08 화면 간소화 Q6 — 가격 근거 패널은 필요할 때만 보임: [가격 근거 저장]을 눌렀을 때 · 「이전 고정 가격 방식」을 펼쳤을 때.
+//   숨겨도 패널은 그대로 붙어 있다(입력 값 유지 · 저장 경로 그대로).
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchGridPlan,
@@ -26,6 +30,7 @@ import GridEvidencePanel, { evidenceGroups, groupKey, type EvidenceSave, type Ne
 import GridNewPlan from "./GridNewPlan";
 import GridPlanForm, { isRetro, type PlanFormValue } from "./GridPlanForm";
 import GridResult from "./GridResult";
+import GridCompareView from "./compare/GridCompareView";
 
 type ReplayQuery = Record<string, string | null>;
 type RunOpts = { keep?: boolean; again?: boolean; onShow?: (s: Shown) => void };
@@ -46,6 +51,16 @@ export default function GridPaperView() {
   const saveKey = useRef<{ key: string; id: string } | null>(null);
   const evKey = useRef(new Map<string, string>());
   const seq = useRef(0);
+  const [cmpTick, setCmpTick] = useState(0);
+  const [cmpNeed, setCmpNeed] = useState<NeedRow[]>([]); // POC8-08 판정 Q2 — 새 비교 · 앞으로 모의가 필요한 근거 행(공통 칸)
+  const evRef = useRef<HTMLDivElement | null>(null);
+  const [legacyOpen, setLegacyOpen] = useState(false);
+  const [evAsked, setEvAsked] = useState(false);
+  const [evGo, setEvGo] = useState(0);
+  // [가격 근거 저장]을 누른 뒤 — 숨김이 풀려 그려진 다음에 그 자리로 내려간다
+  useEffect(() => {
+    if (evGo) evRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [evGo]);
   const shownRef = useRef(shown);
   shownRef.current = shown;
 
@@ -122,12 +137,16 @@ export default function GridPaperView() {
 
   const onMarketCompleted = useCallback(() => {
     void loadState(false).then(() => reopen());
+    setCmpTick((n) => n + 1);
   }, [loadState, reopen]);
   const refresh = useTodayRefresh({ onMarketCompleted, onHoldingsDone: noop, onVixDone: noop });
   const busy = refresh.all.busy || refresh.marketRefresh.busy;
   const wasBusy = useRef(busy);
   useEffect(() => {
-    if (wasBusy.current && !busy) void loadState(false).then(() => reopen());
+    if (wasBusy.current && !busy) {
+      void loadState(false).then(() => reopen());
+      setCmpTick((n) => n + 1);
+    }
     wasBusy.current = busy;
   }, [busy, loadState, reopen]);
 
@@ -198,7 +217,10 @@ export default function GridPaperView() {
       const ok = res.outcome === "recorded" || res.outcome === "already";
       setMsg({ text: res.message, warn: !ok });
       if (ok) evKey.current.delete(key);
-      if (ok || res.outcome === "stale") reopen(true);
+      if (ok || res.outcome === "stale") {
+        reopen(true);
+        setCmpTick((n) => n + 1); // stale(화면을 연 뒤 시세가 바뀜)이면 새 구역에서 온 근거 행도 지금 자료판으로 다시 읽음 — 같은 안내 반복 방지(AC5 2차)
+      }
     } catch (e) {
       setMsg({ text: `저장 결과를 받지 못했습니다(${errText(e)}) — 같은 버튼을 다시 누르면 같은 요청으로 확인합니다`, warn: true });
     } finally {
@@ -210,26 +232,43 @@ export default function GridPaperView() {
   const needed = new Map<string, NeedRow>();
   if (st) for (const r of st.evidence.needed) needed.set(r.day, { ...r, batch: st.batch });
   if (shown.type === "replay" && shown.r.kind !== "case") for (const r of shown.r.stop.needed) needed.set(r.day, { ...r, batch: shown.r.batch });
+  for (const r of cmpNeed) if (!needed.has(r.day)) needed.set(r.day, r);
   const groups = evidenceGroups(
     [...needed.values()].sort((a, b) => a.day.localeCompare(b.day)),
     st?.evidence.max_rows ?? 1,
   );
+  const evidenceDays = groups.flat().map((r) => r.day);
+  const gotoEvidence = () => {
+    if (!groups.length) {
+      setMsg({ text: "근거를 저장할 시세 행이 아직 없습니다 — [최신 자료 갱신] 뒤 다시 확인해 주세요", warn: true });
+      return;
+    }
+    setEvAsked(true);
+    setEvGo((n) => n + 1); // 보이게 한 뒤 그린 다음에 내려간다
+  };
+  const evShown = legacyOpen || evAsked;
 
   return (
     <section aria-labelledby="gp-h" className="ec-root gp-root">
       <div className="ec-head">
         <h1 id="gp-h">사팔 모의 점검</h1>
         <span className="gp-tag gp-tag-mock">KODEX 200 · 일봉 모의</span>
-        <button type="button" className="wb-btn btn-md" onClick={() => void loadState(false).then(() => reopen())} data-testid="gp-reload">
+        <button
+          type="button"
+          className="wb-btn btn-md"
+          onClick={() => {
+            void loadState(false).then(() => reopen());
+            setCmpTick((n) => n + 1);
+          }}
+          data-testid="gp-reload"
+        >
           다시 읽기
         </button>
         <button type="button" className="btn-md tc-fold-btn" onClick={() => void refresh.startAll()} disabled={busy || refresh.vixRetryRunning} data-testid="gp-refresh">
           {busy ? "자료 갱신 중..." : "최신 자료 갱신"}
         </button>
       </div>
-      <p className="gp-line">
-        실제 돈은 쓰지 않습니다. 내려가면 정한 가격에서 나눠 사고, 오르면 그 차수를 정한 가격에 판다고 놓고 계좌 손익을 계산합니다.
-      </p>
+      <p className="gp-line">실제 돈은 쓰지 않습니다 · 정한 규칙대로 사고팔았다고 놓고 계좌 손익을 계산합니다</p>
       {busy ? <p className="tc-muted tc-small">최신 자료 갱신 중입니다 — 끝나면 다시 읽습니다</p> : null}
       {refresh.all.phase === "failed" ? <p className="tc-warn tc-small">자료 갱신 상태를 확인하지 못했습니다: {refresh.all.error ?? "원인 미상"}</p> : null}
       {stErr ? (
@@ -245,6 +284,11 @@ export default function GridPaperView() {
           {st.next_open ? ` · 지금 시작하면 ${openLabel(st.next_open)} 시가부터` : ""}
         </p>
       ) : null}
+      <GridCompareView reloadKey={cmpTick} locked={locked} evidenceDays={evidenceDays} onGotoEvidence={gotoEvidence} onEvidenceRows={setCmpNeed} />
+      <details className="tc-card gp-card gp-legacy" data-testid="gp-legacy" onToggle={(e) => setLegacyOpen(e.currentTarget.open)}>
+        <summary>
+          이전 고정 가격 방식 <span className="tc-small tc-muted">· 기존 사례 3개 · 저장한 전향 모의 · 기존 계획 칸(기존 기록 그대로)</span>
+        </summary>
       {st ? (
         <div className="wr-actions" data-testid="gp-cases">
           <span className="gp-sub">실제 검산 사례</span>
@@ -274,18 +318,21 @@ export default function GridPaperView() {
           {st.bad_plans.length ? <p className="tc-warn tc-small">읽지 못한 계획 기록 {st.bad_plans.length}개: {st.bad_plans.map((b) => b.why).join(" · ")}</p> : null}
         </section>
       ) : null}
+      {loading ? <p className="tc-muted tc-small">계산하는 중...</p> : null}
+      {shown.type === "plan" ? <GridNewPlan v={shown.v} saving={saving} locked={locked} onStart={() => void startPlan(shown.v)} /> : null}
+      {shown.type === "replay" ? <GridResult r={shown.r} /> : null}
+      <GridPlanForm value={form} latestDay={st?.latest?.day ?? null} busy={loading} onChange={setForm} onCalc={calc} />
+      </details>
       {msg ? (
         <p className={msg.warn ? "tc-warn" : "tc-ok"} data-testid="gp-msg">
           {msg.text}
         </p>
       ) : null}
-      {loading ? <p className="tc-muted tc-small">계산하는 중...</p> : null}
-      {shown.type === "plan" ? <GridNewPlan v={shown.v} saving={saving} locked={locked} onStart={() => void startPlan(shown.v)} /> : null}
-      {shown.type === "replay" ? <GridResult r={shown.r} /> : null}
-      {groups.map((g, i) => (
-        <GridEvidencePanel key={groupKey(g)} rows={g} part={{ i: i + 1, n: groups.length }} busy={saving} locked={locked} onSave={(v) => void saveEvidence(v)} />
-      ))}
-      <GridPlanForm value={form} latestDay={st?.latest?.day ?? null} busy={loading} onChange={setForm} onCalc={calc} />
+      <div ref={evRef} className="gp-ev-zone" data-testid="gp-evidence-zone" hidden={!evShown}>
+        {groups.map((g, i) => (
+          <GridEvidencePanel key={groupKey(g)} rows={g} part={{ i: i + 1, n: groups.length }} busy={saving} locked={locked} onSave={(v) => void saveEvidence(v)} />
+        ))}
+      </div>
       {st && (st.evidence.bad.length || st.evidence.basis_note) ? (
         <p className="tc-warn tc-small">
           {st.evidence.basis_note ?? ""}

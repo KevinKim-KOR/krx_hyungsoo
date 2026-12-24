@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POC8-08 나의 사팔 전략 비교 목업 V1</title>
+<style>
+  :root { --bg:#f5f6f8; --card:#fff; --ink:#1d2430; --sub:#5b6472; --line:#dde1e7;
+          --new:#e8a500; --newbg:#fffaf0; --ok:#1f7a4d; --warn:#9a6400; --bad:#b3261e; --chip:#eef2f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.6 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  .doc { max-width:1440px; margin:0 auto; padding:24px 16px 64px; }
+  .doc > h1 { font-size:20px; margin:0 0 4px; }
+  .note { color:var(--sub); font-size:13px; }
+  .legend { display:inline-block; border:2px dashed var(--new); background:var(--newbg); padding:0 6px; border-radius:4px; }
+  h2.part { margin:36px 0 10px; font-size:17px; border-bottom:2px solid var(--ink); padding-bottom:4px; }
+  .frame { display:flex; border:1px solid var(--line); background:var(--bg); border-radius:8px; overflow:hidden; }
+  .side { width:200px; flex:none; background:#26303d; color:#cfd6df; padding:14px 12px; font-size:13px; }
+  .side b { color:#fff; display:block; margin:10px 0 4px; font-size:12px; letter-spacing:.04em; }
+  .side .on { background:#3a4757; color:#fff; border-radius:4px; padding:2px 6px; margin-left:-6px; }
+  .side div { padding:2px 0; }
+  .main { flex:1; min-width:0; padding:18px 20px; }
+  .main h1 { font-size:22px; margin:0; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .btn { display:inline-block; border:1px solid #b9c2cf; background:#fff; border-radius:6px; padding:4px 12px; font-size:13px; white-space:nowrap; }
+  .btn.primary { background:#25467a; color:#fff; border-color:#25467a; }
+  .btn.off { opacity:.45; }
+  .btn.big { padding:10px 18px; font-size:15px; font-weight:600; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-top:14px; }
+  .card.old { color:#7b8494; background:#fafbfc; }
+  .card.old h3 { color:#5b6472; }
+  .card.new { border:2px dashed var(--new); background:var(--newbg); }
+  .card h3 { margin:0; font-size:16px; }
+  .sub { color:var(--sub); font-size:13px; }
+  .label { display:inline-block; font-size:12px; padding:0 8px; border-radius:10px; background:var(--chip); color:#33415a; }
+  .label.warn { background:#fdeedd; color:#8a4b00; font-weight:600; }
+  .label.bad { background:#fbe4e2; color:var(--bad); font-weight:600; }
+  .label.ok { background:#e3f3ea; color:var(--ok); font-weight:600; }
+  .label.busy { background:#e8eefb; color:#24427a; font-weight:600; }
+  .sec { border-top:1px solid var(--line); margin-top:10px; padding-top:8px; }
+  .sec h4 { margin:0; font-size:14px; }
+  .fact { display:grid; grid-template-columns:150px 1fr; gap:2px 12px; margin:6px 0 0; }
+  .fact dt { color:var(--sub); }
+  .fact dd { margin:0; }
+  table.t { border-collapse:collapse; width:100%; margin-top:6px; font-size:13px; }
+  table.t th, table.t td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; vertical-align:top; }
+  table.t th { color:var(--sub); font-weight:500; background:#fbfcfd; }
+  table.t tr.hl td { background:#fff6db; }
+  .num { text-align:right !important; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .pos { color:var(--ok); } .neg { color:var(--bad); }
+  .scroll { overflow-x:auto; }
+  .why { color:var(--warn); }
+  .err { color:var(--bad); font-size:12px; }
+  .states { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px,1fr)); gap:12px; }
+  .states .card { margin-top:0; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .two .card { margin-top:0; }
+  .stlabel { font-size:12px; color:var(--warn); font-weight:600; }
+  .keep { word-break:keep-all; overflow-wrap:anywhere; }
+  ul.items { margin:6px 0 4px; padding-left:20px; }
+  ul.items li { padding:1px 0; }
+  ul.items ul { padding-left:18px; }
+  .big { font-weight:700; font-size:16px; }
+  .tag { display:inline-block; font-size:12px; padding:0 8px; border-radius:10px; background:#e9eef6; color:#33415a; margin-left:6px; }
+  .term { background:#1d2430; color:#e6edf3; border-radius:6px; padding:10px 12px; font:12px/1.6 Menlo, monospace; white-space:pre-wrap; overflow-x:auto; }
+  .fold { border:1px solid #cddcf0; background:#f6f9fd; border-radius:6px; padding:8px 12px; margin-top:8px; }
+  .fold > .h { font-weight:600; }
+  .field { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .field .k { color:var(--sub); font-size:12px; }
+  .box { border:1px solid #b9c2cf; background:#fff; border-radius:6px; padding:4px 10px; min-height:30px; font-variant-numeric:tabular-nums; }
+  .box.empty { color:#a3abb7; }
+  .box.bad { border-color:var(--bad); }
+  .grid-in { display:grid; grid-template-columns:repeat(5, minmax(140px,1fr)); gap:10px 14px; margin-top:8px; }
+  .chart { height:150px; border:1px dashed #b9c2cf; border-radius:6px; display:flex; align-items:center; justify-content:center; color:var(--sub); background:#fbfcfd; margin-top:6px; }
+  .q { border-left:4px solid var(--new); padding:2px 10px; margin-top:6px; font-size:13px; }
+  .ac5 { border:2px solid #25467a; border-radius:10px; padding:14px 16px; background:#fff; margin-top:14px; }
+  .ac5 h3 { margin:0 0 6px; font-size:16px; }
+  .ac5 .cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+  .bb { display:inline-block; border:1px solid #25467a; color:#25467a; background:#fff; border-radius:8px; height:48px; line-height:46px; padding:0 16px; font-size:15px; font-weight:600; white-space:nowrap; }
+  .bb.primary { background:#25467a; color:#fff; }
+  .bm { display:inline-block; border:1px solid #25467a; color:#25467a; background:#fff; border-radius:8px; height:40px; line-height:38px; padding:0 12px; font-size:14px; white-space:nowrap; }
+  .hint { color:var(--sub); font-size:12px; }
+  .concl { font-size:17px; font-weight:700; margin:4px 0; }
+  .warnline { border-left:4px solid #f59e0b; background:#fff8eb; padding:6px 10px; border-radius:6px; margin-top:6px; }
+  .grid-set { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:8px 12px; align-items:center; margin-top:6px; }
+  .grid-set .nw { white-space:nowrap; }
+  @media (max-width:900px) { .frame { flex-direction:column; } .side { width:auto; } .two { grid-template-columns:1fr; } .grid-in { grid-template-columns:repeat(2, 1fr); } .fact { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="doc keep">
+  <h1>POC8-08 나의 사팔 전략 설정 및 비교 · 넓은 PC 화면 목업 V1</h1>
+  <div class="note">
+    2026-12-21 개발자 · 12/23 자체 검토 반영 · 12/23 설계자 PLAN 판정 반영 · PLAN V1 §6 · 설계 V1 §6 · §7 대로 그렸습니다. PC 넓은 폭(1440px)이 기준입니다.<br>
+    <span class="legend">노란 점선 = 새로 생기는 부분</span> · 회색 = 지금 있는 「사팔 모의 점검」 부분(줄여 그림)<br>
+    <b>숫자는 설계 문구대로 짠 임시 계산(저장소 코드 아님) 결과입니다.</b> 원가격 근거 기록(10/29 ~ 12/4 · 27행)을 읽어 계산했습니다. 구현 뒤 실제 엔진 값과 다시 맞춰 봅니다.<br>
+    예시 설정: 원금 1,000만 원 · 10/30 ~ 12/4(26거래일) · A = 5% · 10회 · 1호 1배 · 첫 시가 참여 / B = A 에서 1호 배수만 2배.<br>
+    설계자 판정(Q1 (b) 범위 한정 · Q2 ~ Q5 권장안 수용)이 바꾼 곳은 <span class="q" style="display:inline;padding:0 6px">노란 왼쪽 줄</span>로 표시했습니다. 화면에 실제로 나오는 글이 아니라 이 목업의 설명입니다.<br>
+    화면의 날짜(12/18 · 12/21 등)는 예시 시점입니다. 실제 화면은 그때 확인한 마지막 마감일과 필요한 근거를 보입니다.
+  </div>
+
+  <!-- ===================== 0. AC5 형수님 의견 → 단순화 안 ===================== -->
+  <h2 class="part">0. AC5 형수님 의견 → 화면 단순화 안(설계자 판정 요청 · 아직 구현 안 함)</h2>
+  <div class="ac5">
+    <h3>형수님 말씀(2026-12-23 격리 화면 확인)</h3>
+    <div>"화면은 잘 열립니다. 근데 뭔가 복잡하고 버튼들의 크기도 들쑥날쑥이고 금액 넣는데 쉼표도 없고 설명서가 있어야 할 것 같은 복잡도에요"</div>
+    <div class="scroll"><table class="t" style="margin-top:8px">
+      <tr><th>의견</th><th>개발자 판단(실측 근거)</th><th>처리</th></tr>
+      <tr><td>금액 쉼표 없음</td><td><b>결함.</b> 같은 화면의 기존 사팔 예산 칸은 세 자리 쉼표로 보이는데, 새 예산 칸 2곳(지난 기간 비교 · 앞으로 모의)만 숫자 그대로 보였음</td><td><span class="label ok">고침</span> 기존 칸과 같은 규칙 · 숫자만 받음</td></tr>
+      <tr><td>버튼 크기 들쑥날쑥</td><td><b>결함.</b> 버튼 기준(POC5-UI-01)은 실행 · 저장 = 큰 48px · 줄 안 보조 = 중간 40px. 새 화면은 실행 · 저장 버튼까지 40px 이라 같은 화면 아래의 기존 48px 버튼(가격 근거 저장 · 단계표 계산)과 섞였음. 버튼 밑 안내 글 때문에 [복사(AI 검토용)]만 아래로 처지고 [비교와 선택 보관]이 글 폭만큼 늘어났음</td><td><span class="label ok">고침</span> 실행 · 저장 줄의 버튼 = 모두 48px · 위끝 맞춤 · 칸 옆 · 표 행 · 펼치기 = 40px</td></tr>
+      <tr><td>설명서가 필요할 만큼 복잡</td><td><b>설계 문제.</b> 1440 폭에서 지난 기간 비교를 결과까지 보면 입력 칸 10개 · 표 3개(차이 나눠 보기 · 6행 × 9칸 · 가격 근거 12행) · 펼침 11개 · 글 약 90줄이 한 화면에 나옴. 설명 없이 읽기 어려운 말이 많음(1호 배수 · 첫 시가 참여 / 첫 하락 대기 · 보조 계산 (가) · 원금 아래 최장 · 평균 보유 비중 · 기준가 연속 확인 · 거래소 OHLC 교차대조). 지난 기간 비교에는 쓰지 않는 「가격 근거가 필요한 날짜 12일」 표가 늘 펼쳐져 있음</td><td><span class="label warn">판정 요청</span> 아래 안 · PLAN §16 Q6</td></tr>
+    </table></div>
+    <div class="note" style="margin-top:6px">아래 안은 계산 · 저장 · API · 기록을 바꾸지 않고 <b>무엇을 첫 화면에 두고 무엇을 접을지 · 칸 이름</b>만 바꿉니다. 숫자는 격리 화면에서 실제 엔진으로 계산한 값(7/31 ~ 10/28 · 59거래일 · 1,000만 원 · A = 5% · 10회 · 1호 1배 · 첫 시가 / B = 1호 2배)입니다.</div>
+  </div>
+
+  <div class="card new">
+    <div class="row"><h3>지난 기간 비교</h3><span class="tag">개인 비교 · 회고</span></div>
+    <div class="sub">KODEX 200 · 같은 날 · 같은 돈으로 A · B · 바로 보유 · 현금을 비교 · 사고팔 때마다 비용 0.2% 뺌</div>
+    <div class="grid-in" style="grid-template-columns:minmax(160px,1fr) minmax(160px,1fr) minmax(200px,1.2fr) minmax(0,2fr)">
+      <div class="field"><span class="k">시작일</span><div class="box">2026-07-31</div></div>
+      <div class="field"><span class="k">끝일</span><div class="box">2026-10-28</div></div>
+      <div class="field"><span class="k">투자금(원)</span><div class="box">10,000,000</div></div>
+      <div class="field"><span class="k">&nbsp;</span><div class="sub" style="min-height:30px;display:flex;align-items:center;gap:8px">고를 수 있는 기간 · 7/31 ~ 10/28(59거래일) <span class="bm">다른 기간 고르기</span></div></div>
+    </div>
+    <div class="two" style="margin-top:10px">
+      <div class="card" style="margin-top:0">
+        <div class="row" style="min-height:40px"><h3>A</h3></div>
+        <div class="grid-set">
+          <span>몇 % 내릴 때마다 한 번 더 살까</span><div class="box">5 %</div>
+          <span>최대 몇 번까지 나눠 살까</span><div class="box">10 번</div>
+          <span>첫 매수 크기 <span class="hint">다른 회차의 몇 배</span></span><div class="box">1 배</div>
+          <span>첫 매수</span><div class="nw">● 시작일 시가에 바로 &nbsp; ○ 기준 종가보다 5% 내리면</div>
+        </div>
+        <div class="hint" style="margin-top:6px">한 번에 1,000,000원 · 10번까지</div>
+      </div>
+      <div class="card" style="margin-top:0">
+        <div class="row" style="min-height:40px"><h3>B</h3><span class="bm">A 설정 복사</span></div>
+        <div class="grid-set">
+          <span>몇 % 내릴 때마다 한 번 더 살까</span><div class="box">5 %</div>
+          <span>최대 몇 번까지 나눠 살까</span><div class="box">10 번</div>
+          <span>첫 매수 크기 <span class="hint">다른 회차의 몇 배</span></span><div class="box">2 배</div>
+          <span>첫 매수</span><div class="nw">● 시작일 시가에 바로 &nbsp; ○ 기준 종가보다 5% 내리면</div>
+        </div>
+        <div class="hint" style="margin-top:6px">첫 매수 1,818,181원 · 그 뒤 한 번에 909,090원 · 10번까지</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px"><span class="bb primary">비교 계산</span><span class="bb">예상 단계표 보기</span></div>
+    <div class="fold"><div class="h">▸ 자료 범위 · 기준 가격 자세히</div><div class="sub">7/30 종가 87,635원 기준(원가격 · 자동) · 9/22 ~ 10/28 키움 원가격 · 기준가 연속 확인 · 이 구간 거래소 OHLC 교차대조 없음 · 확인 가능한 기간 표(지금 [확인 가능한 기간 보기] 내용)</div></div>
+  </div>
+
+  <div class="card new">
+    <div class="row"><h3>비교 결과</h3><span class="tag">개인 비교 · 회고</span><span class="sub">7/31 ~ 10/28 · 59거래일 · 투자금 10,000,000원</span></div>
+    <div class="concl">결론 · 이 기간에는 A 사팔이 가장 많이 남김 · +165,694원(+1.66%)</div>
+    <ul class="items">
+      <li>바로 보유(첫날 다 사서 들고 있기)보다 · A 사팔 +432,547원 · B 사팔 +399,376원 더 남김
+        <ul><li>나눠 사서 들고만 있어도 · A +416,595원 · B +378,924원</li>
+            <li>사고팔기를 더해 늘어난 몫 · A +15,952원 · B +20,452원</li></ul></li>
+      <li>최대낙폭 · A 사팔 −5.47% · B 사팔 −6.92% · 바로 보유 −23.80%</li>
+    </ul>
+    <div class="warnline">주의 · 시가로 산 · 판 날을 '정한 가격에 체결'로 바꿔 계산하면 사고팔기 몫이 A −58,384원 · B −66,929원으로 바뀜(보조 계산 (가) · 일봉 하루 1건 가정의 한계)</div>
+    <div class="scroll"><table class="t" style="margin-top:10px;max-width:1080px">
+      <tr><th>방식</th><th class="num">끝 계좌 총액</th><th class="num">손익</th><th class="num">최대낙폭</th><th>회복</th><th class="num">남은 현금</th></tr>
+      <tr><td>현금 보유</td><td class="num">10,000,000</td><td class="num">0(0.00%)</td><td class="num">해당 없음</td><td>해당 없음</td><td class="num">10,000,000</td></tr>
+      <tr><td>바로 보유</td><td class="num">9,733,147</td><td class="num neg">−266,853(−2.67%)</td><td class="num">−23.80%</td><td>미회복 · 21거래일 경과</td><td class="num">91,818</td></tr>
+      <tr><td>A 분할 후 보유</td><td class="num">10,149,742</td><td class="num pos">+149,742(+1.50%)</td><td class="num">−2.95%</td><td>10/28 회복 · 21거래일</td><td class="num">7,190,522</td></tr>
+      <tr class="hl"><td><b>A 사팔</b></td><td class="num"><b>10,165,694</b></td><td class="num pos"><b>+165,694(+1.66%)</b></td><td class="num">−5.47%</td><td>미회복 · 21거래일 경과</td><td class="num">7,492,850</td></tr>
+      <tr><td>B 분할 후 보유</td><td class="num">10,112,071</td><td class="num pos">+112,071(+1.12%)</td><td class="num">−4.98%</td><td>미회복 · 21거래일 경과</td><td class="num">6,580,099</td></tr>
+      <tr><td>B 사팔</td><td class="num">10,132,523</td><td class="num pos">+132,523(+1.33%)</td><td class="num">−6.92%</td><td>미회복 · 21거래일 경과</td><td class="num">6,982,386</td></tr>
+    </table></div>
+    <div class="row" style="margin-top:12px">
+      <b>어느 설정을 고를까요?</b><span>○ A</span><span>○ B</span><span>○ 둘 다 보류</span><span>○ 아직 미정</span>
+      <div class="box empty" style="min-width:320px">이유(비워도 됨)</div>
+    </div>
+    <div class="row" style="margin-top:8px;align-items:flex-start"><span class="bb primary">선택 보관</span><span class="bb">A로 앞으로 모의</span><span class="bb">B로 앞으로 모의</span><span class="bb">복사(AI 검토용)</span></div>
+    <div class="hint" style="margin-top:4px">보관만 합니다 · 모의는 다음 화면에서 [모의 시작]을 눌러야 시작됩니다</div>
+    <div class="fold"><div class="h">▸ 자세히 보기 <span class="sub">(펼치면 지금 화면의 펼침 9개가 그대로 들어 있음)</span></div>
+      <div class="sub">바로 보유와의 차이 나눠 보기 표 · 평균 보유 비중 · 원금 아래 최장 · 매매 횟수 · 확정 이익 / 남은 보유 손익 · 모든 회차가 찬 날 · 일별 계좌 총액 · 회차별 모의 체결 · 매도 짝 · 낙폭 · 자금 여력 · 체결 가정을 바꾼 보조 계산 · 가격 근거 · 복사 미리 보기</div>
+    </div>
+  </div>
+  <div class="card old">
+    <div class="row"><h3>▸ 이전 고정 가격 방식</h3><span class="sub">처음에는 접힘(판정 Q2 그대로)</span></div>
+    <div class="sub" style="margin-top:6px">「가격 근거가 필요한 날짜」 표는 <b>지난 기간 비교에서는 보이지 않음</b> · [앞으로 모의]를 고르거나 이 접힘을 열 때만 나옴(모의 시작 · 고정 가격 계획에만 필요)</div>
+  </div>
+  <div class="q">바뀌는 것 요약 · ① 칸 이름을 쉬운 말로(간격 · 최대 회차 · 1호 배수 · 첫 진입) · ② 결론 아래 개조식 3줄 + 주의 1줄(판정 Q4 부호 전환) · 표 1개(6칸 = 설계 §6 첫 화면 항목: 계좌 총액 · 손익 · 최대낙폭 · 회복 · 남은 현금) · 두 차이는 요약 줄로 · 평균 보유 비중과 나머지는 [자세히 보기] 하나로(판정 §4 '이어지는 요약 또는 상세') · ③ 버튼 글자를 짧게(동작 설명은 버튼 밑 한 줄로) · ④ 지난 기간 비교에서 가격 근거 표 숨김 · ⑤ 앞으로 모의 화면도 같은 원칙(쉬운 칸 이름 · 48px · 쉼표) · 계산 · 저장 · API · 기록은 그대로</div>
+
+  <!-- ===================== A. 첫 화면 ===================== -->
+  <h2 class="part">A. 첫 화면 — 방식을 먼저 고름(미리 골라 두지 않음)</h2>
+  <div class="frame">
+    <div class="side">
+      <b>오늘 확인</b>
+      <div>오늘의 투자 점검</div>
+      <div>주간 ETF 점검</div>
+      <div><span class="on">사팔 모의 점검</span></div>
+      <b>후보 · 보유 탐색</b>
+      <div>보유</div><div>섹터요약</div><div>후보리스트</div>
+      <b>…</b>
+    </div>
+    <div class="main">
+      <div class="row"><h1>사팔 모의 점검</h1><span class="tag">KODEX 200 · 일봉 모의</span>
+        <span class="btn">다시 읽기</span><span class="btn">최신 자료 갱신</span></div>
+      <div class="sub" style="margin-top:4px">실제 돈은 쓰지 않습니다 · 정한 규칙대로 사고팔았다고 놓고 계좌 손익을 계산합니다</div>
+      <div class="sub">최근 확인 가격: 12/18 종가 80,075원 · 받은 시각 12/21 09:08</div>
+
+      <div class="card new">
+        <h3>무엇을 하시겠어요?</h3>
+        <div class="row" style="margin-top:10px; gap:14px">
+          <div><span class="btn big">지난 기간 비교</span><div class="sub" style="margin-top:4px">지난 날짜로 A · B 두 설정을 같은 돈으로 비교</div></div>
+          <div><span class="btn big">앞으로 모의</span><div class="sub" style="margin-top:4px">고른 설정을 다음 시가부터 모의로 이어 가기</div></div>
+        </div>
+        <div class="sub" style="margin-top:8px">아직 고르지 않았습니다 · 날짜를 바꿔도 방식은 바뀌지 않습니다</div>
+        <div class="row" style="margin-top:10px">
+          <span class="btn">보관한 비교 0</span><span class="btn">내 모의 계획 0</span>
+          <span class="btn">이전 고정 가격 방식 ▸</span>
+          <span class="sub">기존 사례 3개 · 저장한 전향 모의 · 기존 계획 칸(G 절)</span>
+        </div>
+      </div>
+      <div class="q">Q2 (a) 권장: 기존 고정 가격 화면은 「이전 고정 가격 방식」 안에 그대로 · 처음엔 접힘</div>
+    </div>
+  </div>
+
+  <!-- ===================== B. 지난 기간 비교 입력 ===================== -->
+  <h2 class="part">B. 지난 기간 비교 — 입력</h2>
+  <div class="card new">
+    <div class="row"><h3>지난 기간 비교</h3><span class="tag">개인 비교 · 회고</span><span class="btn">방식 바꾸기</span></div>
+    <div class="sec"><h4>공통 조건 <span class="sub">A · B · 바로 보유 · 현금이 같은 날 · 같은 돈</span></h4>
+      <div class="grid-in">
+        <div class="field"><span class="k">종목</span><div class="box">KODEX 200(069500)</div></div>
+        <div class="field"><span class="k">첫 평가일</span><div class="box">2026-10-30</div></div>
+        <div class="field"><span class="k">끝 거래일</span><div class="box">2026-12-04</div></div>
+        <div class="field"><span class="k">공통 예산(원)</span><div class="box">10,000,000</div></div>
+        <div class="field"><span class="k">비용</span><div class="box" style="border-style:dashed">편도 0.2%(고정)</div></div>
+      </div>
+      <dl class="fact">
+        <dt>전날 기준종가</dt><dd><b>10/29 종가 94,465원</b> · 원가격 · 분배락일 종가(자동)</dd>
+        <dt>자료 지원 범위</dt><dd>10/30 ~ 12/4 · 연속 26거래일 <span class="label ok">비교 가능</span></dd>
+      </dl>
+      <div class="row" style="margin-top:6px"><span class="btn">확인 가능한 기간 보기 ▾</span></div>
+      <div class="fold">
+        <div class="h">확인 가능한 기간(7월 이후)</div>
+        <div class="scroll"><table class="t">
+          <tr><th>구간</th><th class="num">거래일</th><th>기준 종가</th><th>상태</th></tr>
+          <tr><td>7/1 ~ 7/29</td><td class="num">20</td><td>6/30 · 138,580원</td><td><span class="label ok">가능</span></td></tr>
+          <tr><td>7/31 ~ 10/28</td><td class="num">59</td><td>7/30(분배락일) · 87,635원</td><td><span class="label ok">가능</span> 9/22 ~ 10/28 키움 원가격 · 기준가 연속 확인 · 이 구간 거래소 OHLC 교차대조 없음</td></tr>
+          <tr class="hl"><td>10/30 ~ 12/4</td><td class="num">26</td><td>10/29(분배락일) · 94,465원</td><td><span class="label ok">가능</span> 지금 입력</td></tr>
+          <tr><td>12/7 ~ 12/18</td><td class="num">10</td><td>12/4 · 82,330원</td><td><span class="label bad">근거 필요</span> 원가격 근거 없음 · <span class="btn">가격 근거 저장</span></td></tr>
+        </table></div>
+        <div class="sub">7월 전: 2021-01-04 ~ 2026-07-29 연속 구간 23개 더(펼쳐 보기) · 분배락일을 가로지르는 기간은 한 번에 고를 수 없음</div>
+        <div class="q">판정 Q1 (b) 범위 한정: 9/22 ~ 10/28 은 키움 원가격 23일이 기준가 연속 · 수정 칸 검사를 통과해 열림 → 7/31 ~ 10/28 이 59거래일 한 구간 · 개인 회고 비교에만 씀</div>
+      </div>
+    </div>
+
+    <div class="sec"><h4>두 설정</h4>
+      <div class="two" style="margin-top:8px">
+        <div class="card">
+          <div class="row"><h3>A</h3><span class="btn">A 설정 복사</span></div>
+          <div class="grid-in" style="grid-template-columns:1fr 1fr 1fr 2fr">
+            <div class="field"><span class="k">간격(%)</span><div class="box">5</div></div>
+            <div class="field"><span class="k">최대 회차</span><div class="box">10</div></div>
+            <div class="field"><span class="k">1호 배수</span><div class="box">1</div></div>
+            <div class="field"><span class="k">첫 진입</span><div class="box">● 첫 시가 참여 ○ 첫 하락 대기</div></div>
+          </div>
+          <dl class="fact"><dt>회차 배정</dt><dd>1호 1,000,000원 · 2 ~ 10호 각 1,000,000원 · 남는 돈 0원</dd></dl>
+        </div>
+        <div class="card">
+          <div class="row"><h3>B</h3><span class="sub">A 에서 1호 배수만 바꿈</span></div>
+          <div class="grid-in" style="grid-template-columns:1fr 1fr 1fr 2fr">
+            <div class="field"><span class="k">간격(%)</span><div class="box">5</div></div>
+            <div class="field"><span class="k">최대 회차</span><div class="box">10</div></div>
+            <div class="field"><span class="k">1호 배수</span><div class="box">2</div></div>
+            <div class="field"><span class="k">첫 진입</span><div class="box">● 첫 시가 참여 ○ 첫 하락 대기</div></div>
+          </div>
+          <dl class="fact"><dt>회차 배정</dt><dd>1호 1,818,181원 · 2 ~ 10호 각 909,090원 · 남는 돈 9원(현금)</dd></dl>
+        </div>
+      </div>
+      <div class="q">판정 Q3 (a): 처음에는 예산 · 간격 · 최대 회차가 빈칸 · 1호 배수 = 1 · 첫 진입은 꼭 골라야 함(위 값은 형수님이 채운 모습) · 예산 상한 100억 원</div>
+      <div class="row" style="margin-top:10px"><span class="btn primary">비교 계산</span><span class="btn">예상 단계표 보기 ▾</span><span class="sub">계산은 읽기만 · 저장은 [비교와 선택 보관] 때만</span></div>
+      <div class="fold">
+        <div class="h">예상 단계표 — A <span class="sub">1호는 첫 시가에 삼(예상은 기준가 94,465원으로 계산) · 2호부터는 바로 위 회차 체결가 기준</span></div>
+        <div class="scroll"><table class="t">
+          <tr><th>회차</th><th class="num">배정액</th><th class="num">예상 매수가</th><th class="num">그 회차 매도가</th><th class="num">수량</th><th class="num">필요 금액(비용 포함)</th></tr>
+          <tr><td>1호</td><td class="num">1,000,000</td><td class="num">94,465</td><td class="num">99,190</td><td class="num">10</td><td class="num">946,539</td></tr>
+          <tr><td>2호</td><td class="num">1,000,000</td><td class="num">89,740</td><td class="num">94,230</td><td class="num">11</td><td class="num">989,114</td></tr>
+          <tr><td>3호</td><td class="num">1,000,000</td><td class="num">85,250</td><td class="num">89,515</td><td class="num">11</td><td class="num">939,626</td></tr>
+          <tr><td>4호</td><td class="num">1,000,000</td><td class="num">80,985</td><td class="num">85,035</td><td class="num">12</td><td class="num">973,764</td></tr>
+          <tr><td>5호</td><td class="num">1,000,000</td><td class="num">76,935</td><td class="num">80,785</td><td class="num">12</td><td class="num">925,066</td></tr>
+          <tr><td>6호</td><td class="num">1,000,000</td><td class="num">73,085</td><td class="num">76,740</td><td class="num">13</td><td class="num">952,005</td></tr>
+          <tr><td>7호</td><td class="num">1,000,000</td><td class="num">69,430</td><td class="num">72,905</td><td class="num">14</td><td class="num">973,964</td></tr>
+          <tr><td>8호</td><td class="num">1,000,000</td><td class="num">65,955</td><td class="num">69,255</td><td class="num">15</td><td class="num">991,304</td></tr>
+          <tr><td>9호</td><td class="num">1,000,000</td><td class="num">62,655</td><td class="num">65,790</td><td class="num">15</td><td class="num">941,705</td></tr>
+          <tr><td>10호</td><td class="num">1,000,000</td><td class="num">59,520</td><td class="num">62,500</td><td class="num">16</td><td class="num">954,225</td></tr>
+          <tr><td><b>합</b></td><td class="num">10,000,000</td><td></td><td></td><td></td><td class="num"><b>9,587,311</b></td></tr>
+        </table></div>
+        <div class="sub">B 는 1호 19주(1,798,425원) · 2 ~ 10호 10 · 10 · 11 · 11 · 12 · 13 · 13 · 14 · 15주 · 합 9,708,228원 · 실제 가격은 체결가를 따라 달라짐</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== C. 결과 ===================== -->
+  <h2 class="part">C. 비교 결과 — 결론 → 요약 → 버튼 → 6행 표 → 펼침 상세</h2>
+  <div class="card new">
+    <div class="row"><h3>비교 결과</h3><span class="tag">개인 비교 · 회고</span><span class="sub">10/30 ~ 12/4 · 26거래일 · 원금 1,000만 원</span></div>
+    <ul class="items">
+      <li><b>결론 · 이 기간에는 A 사팔이 가장 많이 남김 · 비용 뒤 +130,935원(+1.31%) · 최대낙폭 −4.30%</b>
+        <ul><li>B 사팔 +17,000원(+0.17%) · 최대낙폭 −5.78%</li>
+            <li>바로 보유 −1,036,879원(−10.37%) · 최대낙폭 −21.29%</li></ul></li>
+      <li><span class="label warn">체결 가정에 따라 결과가 바뀜</span> A 분할의 순손익 +24,530원 → −15,839원
+        <ul><li>보조 계산 (가) · 시가에 체결된 날을 지정가로 바꿔 계산</li>
+            <li>그 밖의 비교 방향은 같음 · 순서를 모르는 날 0일</li></ul></li>
+      <li class="why">한계 · 26거래일 · 하락 한 번 뒤 반등 · 일봉이라 하루 1건만 체결</li>
+    </ul>
+    <div class="scroll"><table class="t" style="max-width:720px">
+      <tr><th>바로 보유와의 차이를 나눠 보기</th><th class="num">A</th><th class="num">B</th></tr>
+      <tr><td>분할매수 후 보유 − 바로 보유</td><td class="num pos">+1,061,409원</td><td class="num pos">+962,023원</td></tr>
+      <tr><td>사팔 − 같은 설정의 분할매수 후 보유</td><td class="num pos">+106,405원</td><td class="num pos">+91,856원</td></tr>
+      <tr><td>사팔 평균 보유 비중(바로 보유 99.9%)</td><td class="num">28.0%</td><td class="num">33.5%</td></tr>
+    </table></div>
+    <ul class="items">
+      <li>두 차이를 더하면 바로 보유 대비 차이 · A +1,167,814원 · B +1,053,879원</li>
+      <li>첫 차이에는 실제로 투입한 금액과 매수 시점 차이가 함께 들어 있음</li>
+    </ul>
+    <div class="q">판정 §4: '바로 보유와의 차이 대부분은 현금 몫' 같은 원인 단정 대신 두 차이와 투입 정도를 보임 · 판정 Q4 (b): 네 방식의 원금 대비 순손익 부호가 바뀌면 첫 화면에 표시</div>
+
+    <div class="row" style="margin-top:10px">
+      <span class="sub">선택</span>
+      <span class="btn">A</span><span class="btn">B</span><span class="btn">둘 다 보류</span><span class="btn primary">아직 미정</span>
+      <div class="box empty" style="min-width:300px">선택 이유(선택 입력 · 비우면 '이유 비움')</div>
+      <span class="btn primary">비교와 선택 보관</span>
+      <span class="btn">A로 모의 준비 — 선택 보관 후 초안 열기</span><span class="btn">B로 모의 준비 — 선택 보관 후 초안 열기</span>
+      <span class="btn">복사(AI 검토용)</span>
+    </div>
+    <ul class="items">
+      <li>[비교와 선택 보관] · 저장만 합니다 · 모의는 시작하지 않습니다</li>
+      <li>[A로 모의 준비] · '선택 = A' 비교 기록을 먼저 남기고 초안을 엽니다 · 같은 선택 · 같은 이유로 이미 보관했으면 글자가 '초안 열기'로 바뀜</li>
+      <li>계획은 [모의 시작]을 눌러야 저장됩니다 · '둘 다 보류'를 고르면 모의 준비 버튼이 사라지고 보관으로 끝남</li>
+    </ul>
+    <div class="q">판정 Q5 (b): 이유는 선택 입력 · 비워도 보관 · 모의 준비 가능 · 기록은 빈값 · 화면 · 복사 글은 '이유 비움' · 판정: 버튼 글자에 실제 동작을 적음</div>
+
+    <div class="scroll"><table class="t" style="margin-top:10px">
+      <tr><th>대안</th><th class="num">끝 계좌 총액</th><th class="num">순손익</th><th class="num">최대낙폭</th><th>회복</th><th class="num">남은 현금</th><th class="num">평균 보유 비중</th><th class="num">원금 아래 최장</th><th>매매</th></tr>
+      <tr><td>현금 보유</td><td class="num">10,000,000</td><td class="num">0(0.00%)</td><td class="num">해당 없음</td><td>해당 없음</td><td class="num">10,000,000</td><td class="num">0%</td><td class="num">0일</td><td>—</td></tr>
+      <tr><td>바로 보유</td><td class="num">8,963,121</td><td class="num neg">−1,036,879(−10.37%)</td><td class="num">−21.29%</td><td>미회복 · 24거래일 경과</td><td class="num">7,099</td><td class="num">99.9%</td><td class="num">24일</td><td>매수 1</td></tr>
+      <tr><td>A 분할 후 보유</td><td class="num">10,024,530</td><td class="num pos">+24,530(+0.25%)</td><td class="num">−4.08%</td><td>12/1 회복 · 21거래일</td><td class="num">6,244,925</td><td class="num">28.0%</td><td class="num">18일</td><td>매수 4</td></tr>
+      <tr class="hl"><td><b>A 사팔</b></td><td class="num"><b>10,130,935</b></td><td class="num pos"><b>+130,935(+1.31%)</b></td><td class="num">−4.30%</td><td>11/30 회복 · 20거래일</td><td class="num">7,419,479</td><td class="num">28.0%</td><td class="num">17일</td><td>매수 9 · 매도 6 · 재매수 4</td></tr>
+      <tr><td>B 분할 후 보유</td><td class="num">9,925,144</td><td class="num neg">−74,856(−0.75%)</td><td class="num">−5.62%</td><td>12/3 회복 · 23거래일 · 끝은 원금 아래</td><td class="num">5,734,711</td><td class="num">33.4%</td><td class="num">21일</td><td>매수 4</td></tr>
+      <tr><td>B 사팔</td><td class="num">10,017,000</td><td class="num pos">+17,000(+0.17%)</td><td class="num">−5.78%</td><td>12/2 회복 · 22거래일</td><td class="num">6,812,551</td><td class="num">33.5%</td><td class="num">20일</td><td>매수 9 · 매도 6 · 재매수 4</td></tr>
+    </table></div>
+    <dl class="fact">
+      <dt>사팔 − 같은 분할</dt><dd>A +106,405원(+1.06%p) · B +91,856원(+0.92%p)</dd>
+      <dt>A 사팔 − B 사팔</dt><dd>+113,935원</dd>
+      <dt>확정 이익 / 남은 보유 손익</dt><dd>A 사팔 +287,113 / −156,178원 · B 사팔 +252,723 / −235,723원</dd>
+      <dt>모든 회차가 찬 날</dt><dd>여섯 대안 모두 0일 · 가장 많이 산 때 5회차(11/23 · 사팔)</dd>
+    </dl>
+
+    <div class="fold"><div class="h">▸ 일별 계좌 총액</div>
+      <div class="chart">그래프 자리 · 다섯 줄(A 사팔 · A 분할 · B 사팔 · B 분할 · 바로 보유) + 원금선 · 기존 화면 그래프 요소 재사용</div>
+      <div class="scroll"><table class="t">
+        <tr><th>날짜</th><th class="num">시가</th><th class="num">고가</th><th class="num">저가</th><th class="num">종가</th><th class="num">A 사팔</th><th class="num">A 분할</th><th class="num">B 사팔</th><th class="num">B 분할</th><th class="num">바로 보유</th><th>그날 A 사팔 체결</th></tr>
+        <tr><td>10/30</td><td class="num">91,495</td><td class="num">91,885</td><td class="num">88,590</td><td class="num">90,800</td><td class="num">9,989,404</td><td class="num">9,989,404</td><td class="num">9,979,868</td><td class="num">9,979,868</td><td class="num">9,884,505</td><td>1호 10주 매수 91,495(첫 시가)</td></tr>
+        <tr><td>11/06</td><td class="num">77,065</td><td class="num">81,925</td><td class="num">76,460</td><td class="num">79,005</td><td class="num">9,800,509</td><td class="num">9,800,509</td><td class="num">9,690,021</td><td class="num">9,690,021</td><td class="num">8,601,421</td><td>3호 12주 매수 77,065(시가가 매수가 82,570 아래)</td></tr>
+        <tr><td>11/23</td><td class="num">74,200</td><td class="num">74,620</td><td class="num">71,710</td><td class="num">73,770</td><td class="num">9,580,687</td><td class="num">9,631,558</td><td class="num">9,440,932</td><td class="num">9,489,457</td><td class="num">8,031,947</td><td>5호 13주 매수 74,200 · A 사팔 가장 낮은 날</td></tr>
+        <tr><td>12/04</td><td class="num">88,755</td><td class="num">89,940</td><td class="num">82,170</td><td class="num">82,330</td><td class="num">10,130,935</td><td class="num">10,024,530</td><td class="num">10,017,000</td><td class="num">9,925,144</td><td class="num">8,963,121</td><td>3호 12주 다시 매수 82,570</td></tr>
+      </table></div>
+      <div class="sub">26거래일 전체 · 현금 · 보유 · 회차 수 칸은 펼친 표에 모두 있음(발췌)</div>
+    </div>
+    <div class="fold"><div class="h">▸ A 사팔 회차별 모의 체결(15건)</div>
+      <div class="scroll"><table class="t">
+        <tr><th>날짜</th><th>회차</th><th>매수 · 매도</th><th class="num">수량</th><th class="num">체결가</th><th>어떻게</th><th class="num">확정 이익</th></tr>
+        <tr><td>10/30</td><td>1호</td><td>매수</td><td class="num">10</td><td class="num">91,495</td><td>첫 시가</td><td></td></tr>
+        <tr><td>11/04</td><td>2호</td><td>매수</td><td class="num">11</td><td class="num">86,920</td><td>장중 매수가 닿음</td><td></td></tr>
+        <tr><td>11/06</td><td>3호</td><td>매수</td><td class="num">12</td><td class="num">77,065</td><td>시가가 매수가 82,570 아래</td><td></td></tr>
+        <tr><td>11/09</td><td>3호</td><td>매도</td><td class="num">12</td><td class="num">80,920</td><td>장중 매도가 닿음</td><td class="num">+42,468</td></tr>
+        <tr><td>11/10</td><td>3호</td><td>다시 매수</td><td class="num">12</td><td class="num">82,495</td><td>시가가 매수가 82,570 아래</td><td></td></tr>
+        <tr><td>11/13</td><td>3호</td><td>매도</td><td class="num">12</td><td class="num">86,620</td><td>장중 매도가 닿음</td><td class="num">+45,441</td></tr>
+        <tr><td colspan="7" class="sub">… 11/16 ~ 12/04 9건(3호 다시 매수 · 4호 · 5호 매수 · 매도 반복 · 12/1 4호 매도 · 12/3 3호 매도 · 12/4 3호 다시 매수)</td></tr>
+      </table></div>
+    </div>
+    <div class="fold"><div class="h">▸ A 사팔 매도 짝(판 날 ↔ 다시 산 날)</div>
+      <div class="scroll"><table class="t">
+        <tr><th>회차</th><th>판 날</th><th class="num">판 가격</th><th>다시 산 날</th><th class="num">다시 산 가격</th><th class="num">수량</th><th>메모</th></tr>
+        <tr><td>3호</td><td>11/09</td><td class="num">80,920</td><td>11/10</td><td class="num">82,495</td><td class="num">12</td><td>판 값보다 비싸게 다시 삼</td></tr>
+        <tr><td>3호</td><td>11/13</td><td class="num">86,620</td><td>11/16</td><td class="num">82,570</td><td class="num">12</td><td></td></tr>
+        <tr><td>5호</td><td>11/24</td><td class="num">78,760</td><td>11/25</td><td class="num">74,515</td><td class="num">13</td><td></td></tr>
+        <tr><td>5호</td><td>11/30</td><td class="num">78,410</td><td>다시 안 삼</td><td class="num">끝 종가 82,330</td><td class="num">13</td><td></td></tr>
+        <tr><td>4호</td><td>12/01</td><td class="num">83,075</td><td>다시 안 삼</td><td class="num">끝 종가 82,330</td><td class="num">12</td><td></td></tr>
+        <tr><td>3호</td><td>12/03</td><td class="num">86,700</td><td>12/04</td><td class="num">82,570</td><td class="num">12</td><td></td></tr>
+      </table></div>
+      <div class="sub">매수 경로가 달라져서 짝별 가격 차이를 더해도 '사팔 − 분할'과 같지 않음</div>
+    </div>
+    <div class="fold"><div class="h">▸ 낙폭 · 자금 여력 자세히</div>
+      <div class="scroll"><table class="t">
+        <tr><th>대안</th><th>고점 → 저점(마감 총액)</th><th class="num">원금 대비 가장 낮은 손익</th><th class="num">끝 보유 순평가</th><th class="num">빈 회차 사용 가능 예산</th><th class="num">한 번도 안 산 회차 배정액</th><th class="num">전 회차 보유 마감일</th><th>끝에 원금 회복</th></tr>
+        <tr><td>바로 보유</td><td>11/2 10,117,842 → 11/25 7,963,415</td><td class="num">−2,036,585</td><td class="num">8,956,022</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>아니오</td></tr>
+        <tr><td>A 분할</td><td>11/2 10,010,811 → 11/25 9,602,636</td><td class="num">−397,364</td><td class="num">3,779,606</td><td class="num">6,000,000</td><td class="num">6,000,000(5 ~ 10호)</td><td class="num">0일</td><td>예</td></tr>
+        <tr><td>A 사팔</td><td>11/2 10,010,811 → 11/23 9,580,687</td><td class="num">−419,313</td><td class="num">2,711,456</td><td class="num">7,000,000</td><td class="num">5,000,000(6 ~ 10호)</td><td class="num">0일</td><td>예</td></tr>
+        <tr><td>B 분할</td><td>11/2 10,020,541 → 11/25 9,457,391</td><td class="num">−542,609</td><td class="num">4,190,432</td><td class="num">5,454,540</td><td class="num">5,454,540(5 ~ 10호)</td><td class="num">0일</td><td>아니오</td></tr>
+        <tr><td>B 사팔</td><td>11/2 10,020,541 → 11/23 9,440,932</td><td class="num">−559,068</td><td class="num">3,204,448</td><td class="num">6,363,630</td><td class="num">4,545,450(6 ~ 10호)</td><td class="num">0일</td><td>예</td></tr>
+      </table></div>
+      <div class="sub">현금 행은 낙폭 '해당 없음' · 빈 회차 사용 가능 예산 = 지금 비어 있는 회차마다 min(배정액, 그 회차 현금)의 합</div>
+    </div>
+    <div class="fold"><div class="h">▸ 체결 가정을 바꾼 보조 계산</div>
+      <div class="scroll"><table class="t">
+        <tr><th>가정</th><th class="num">A 사팔</th><th class="num">A 분할</th><th class="num">B 사팔</th><th class="num">B 분할</th><th>본 계산과 비교</th></tr>
+        <tr><td>본 계산(시가가 넘으면 시가 체결)</td><td class="num">+130,935</td><td class="num">+24,530</td><td class="num">+17,000</td><td class="num">−74,856</td><td>—</td></tr>
+        <tr><td>(가) 시가를 넘어도 정한 가격에 체결</td><td class="num">+110,335</td><td class="num neg">−15,839</td><td class="num">+1,568</td><td class="num">−106,455</td><td>비교 방향 같음 · A 분할 손익 부호만 바뀜</td></tr>
+        <tr><td>(나) 같은 날 둘 다 닿으면 매수 먼저</td><td class="num">+130,935</td><td class="num">+24,530</td><td class="num">+17,000</td><td class="num">−74,856</td><td>같음(그런 날 0일)</td></tr>
+        <tr><td>(다) 같은 날 둘 다 닿으면 매도 먼저</td><td class="num">+130,935</td><td class="num">+24,530</td><td class="num">+17,000</td><td class="num">−74,856</td><td>같음(그런 날 0일)</td></tr>
+      </table></div>
+    </div>
+    <div class="fold"><div class="h">▸ 가격 근거 · 자세히</div>
+      <dl class="fact">
+        <dt>원가격</dt><dd>가격 근거 기록(12/5 시세 수집판) 10/29 ~ 12/4 · 27행 · 키움 원가격 · 시세 DB 와 27/27 같음</dd>
+        <dt>분배락</dt><dd>10/29(기준일) · 기간 안 없음</dd>
+        <dt>규칙 판</dt><dd>체결가 연동 일봉 v1</dd>
+        <dt>개발 식별값</dt><dd class="sub">가격판 · 기록 번호 · 결과 지문(여기에만 표시)</dd>
+      </dl>
+    </div>
+    <div class="fold"><div class="h">▸ 복사(AI 검토용) 미리 보기</div>
+      <div class="term">[개인 비교 · 회고] KODEX 200 · 2026-10-30 ~ 12-04(26거래일) · 원금 1,000만 원 · 편도 비용 0.2%
+A: 5% · 10회 · 1호 1배 · 첫 시가 참여 / B: 5% · 10회 · 1호 2배 · 첫 시가 참여
+- A 사팔 10,130,935원 · +130,935 · 최대낙폭 −4.30%
+- A 분할 10,024,530원 · +24,530 · −4.08%
+- B 사팔 10,017,000원 · +17,000 · −5.78%
+- B 분할 9,925,144원 · −74,856 · −5.62%
+- 바로 보유 8,963,121원 · −1,036,879 · −21.29%
+- 현금 보유 10,000,000원 · 순손익 0
+분할 − 바로 보유: A +1,061,409 · B +962,023 / 사팔 − 같은 분할: A +106,405 · B +91,856
+사팔 평균 보유 비중 A 28.0% · B 33.5% · 순서 미확인 0일
+체결 가정에 따라 결과가 바뀜: A 분할 순손익 +24,530 → −15,839(보조 계산 (가))
+한계: 일봉 하루 1건 · 26거래일 · 회고 결과
+선택: 아직 미정 · 이유: 이유 비움</div>
+    </div>
+  </div>
+
+  <!-- ===================== D. 앞으로 모의 ===================== -->
+  <h2 class="part">D. 앞으로 모의 — 시작 전</h2>
+  <div class="two">
+    <div class="card new">
+      <div class="stlabel">근거가 없을 때 · 예시 시점 12/21(12/23 에도 실제 근거 기록 없음)</div>
+      <div class="row"><h3>앞으로 모의</h3><span class="tag">개인 모의</span></div>
+      <ul class="items">
+        <li><b>지금은 시작할 수 없음 · 12/18 원가격 근거가 없음</b></li>
+        <li>마지막 마감일 12/18 · 조회 종가 80,075원 · 원가격 확인 전</li>
+        <li>근거를 저장하면 바로 시작할 수 있음</li>
+      </ul>
+      <div class="row"><span class="btn primary">가격 근거 저장</span><span class="btn off">모의 시작</span></div>
+      <div class="sub" style="margin-top:6px">[가격 근거 저장] = 화면 공통 자리의 기존 패널로 바로 이동(이전 방식 구역을 펼치지 않음) · 설정 칸은 미리 채워 볼 수 있음(저장 안 됨)</div>
+    </div>
+    <div class="card new">
+      <div class="stlabel">근거 저장 뒤(예시 · 12/21 08:40)</div>
+      <div class="row"><h3>앞으로 모의</h3><span class="tag">개인 모의</span><span class="sub">가져온 곳 · 보관한 비교(10/30 ~ 12/4) 의 A</span></div>
+      <ul class="items">
+        <li><b>12/21(월) 09:00 시가부터 시작</b></li>
+        <li>기준 · 12/18 종가 80,075원(원가격 확인)</li>
+        <li>설정 · 5% · 10회 · 1호 1배 · 첫 시가 참여(비교 A 에서 복사)</li>
+        <li>예산 · 형수님이 직접 입력 · 처음엔 빈칸</li>
+      </ul>
+      <div class="grid-in" style="grid-template-columns:1fr 1fr">
+        <div class="field"><span class="k">새 예산(원)</span><div class="box">10,000,000</div></div>
+        <div class="field"><span class="k">비교 때 예산</span><div class="box empty">10,000,000원</div></div>
+      </div>
+      <ul class="items">
+        <li>비교와 다른 칸 · 없음(예산 · 설정을 고치면 '비교 값 → 새 값'과 변경 이유 칸이 나옴)</li>
+      </ul>
+      <div class="row"><span class="btn primary">모의 시작</span><span class="btn">예상 단계표 ▾</span></div>
+      <div class="scroll"><table class="t">
+        <tr><th>회차</th><th class="num">예상 매수가</th><th class="num">매도가</th><th class="num">수량</th><th class="num">필요 금액</th></tr>
+        <tr><td>1호</td><td class="num">80,075(첫 시가)</td><td class="num">84,080</td><td class="num">12</td><td class="num">962,822</td></tr>
+        <tr><td>2호</td><td class="num">76,070</td><td class="num">79,875</td><td class="num">13</td><td class="num">990,888</td></tr>
+        <tr><td>3호</td><td class="num">72,265</td><td class="num">75,880</td><td class="num">13</td><td class="num">941,324</td></tr>
+        <tr><td colspan="5" class="sub">… 10호 50,445원 · 19주 · 합 9,645,362원</td></tr>
+      </table></div>
+      <div class="sub" style="margin-top:6px">종료일 입력 없음 · 적용 시가 = [모의 시작] 때 서버가 잰 시각 뒤 첫 확인된 정규장 시가 · 보통 날 09:00 정각이면 다음 정규장 · 2027-01-04 는 10:00 개장(거래소 공지)</div>
+    </div>
+  </div>
+
+  <!-- ===================== E. 모의 진행 중 ===================== -->
+  <h2 class="part">E. 앞으로 모의 — 진행 중(예시 계획 · 10/29 장 마감 뒤 확정 · 10/30 시가부터)</h2>
+  <div class="card new">
+    <div class="row"><h3>내 모의 계획 · A(5% · 10회 · 1배)</h3><span class="tag">개인 모의</span>
+      <span class="btn">다시 읽기</span><span class="btn primary">결과 보관</span><span class="btn">설정 복사</span></div>
+    <ul class="items">
+      <li><b>지금까지 +130,935원(+1.31%) · 계좌 총액 10,130,935원</b>
+        <ul><li>같은 설정 분할 +24,530원 · 바로 보유 −1,036,879원 · 현금 보유 순손익 0원</li></ul></li>
+      <li>보유 3회차(1호 10주 · 2호 11주 · 3호 12주) · 현금 7,419,479원</li>
+      <li>다음 매수 4호 78,440원 · 12주 / 다음 매도 3호 86,700원</li>
+      <li class="why">마지막 평가일 12/4 · 12/7 이후 원가격 근거 없음 → <span class="btn">가격 근거 저장</span> 뒤 같은 시작점에서 다시 계산</li>
+    </ul>
+    <dl class="fact">
+      <dt>시작</dt><dd>10/29 확정 · 10/30 시가 · 기준 10/29 종가 94,465원</dd>
+      <dt>최대낙폭</dt><dd>−4.30%(11/2 → 11/23) · 11/30 회복</dd>
+      <dt>확정 이익 / 남은 손익</dt><dd>+287,113 / −156,178원</dd>
+    </dl>
+    <div class="fold"><div class="h">▸ 보관한 관찰 1개</div>
+      <div class="scroll"><table class="t">
+        <tr><th>구분</th><th>시각</th><th>평가 끝 날</th><th class="num">손익</th><th class="num">계좌 총액</th></tr>
+        <tr><td>보관값(그때 본 값)</td><td>12/5 10:12 보관</td><td>12/4</td><td class="num">+130,935</td><td class="num">10,130,935</td></tr>
+        <tr><td>지금 자료로 다시 계산(같은 평가 끝 날까지)</td><td>12/23 07:50 별도 계산</td><td>12/4</td><td class="num">+130,935</td><td class="num">10,130,935</td></tr>
+      </table></div>
+      <div class="sub">두 값은 섞지 않고 시각과 함께 따로 보임 · 시세가 바뀌어도 보관값은 그대로</div>
+    </div>
+    <div class="sub" style="margin-top:6px">예시값은 C 절 A 사팔과 같은 기간이라 같은 수치 · 시각은 예시 · 실제 계획은 아직 0건 · [설정 복사] = 이 설정으로 새 초안(새 계획 번호 · 이유 칸 · 이 계획은 그대로)</div>
+  </div>
+
+  <!-- ===================== F. 실패 · 경계 상태 ===================== -->
+  <h2 class="part">F. 실패 · 경계 상태(같은 화면의 일부)</h2>
+  <div class="states">
+    <div class="card new">
+      <div class="stlabel">입력 오류 · 칸 옆에 이유 · 계산 안 함</div>
+      <div class="grid-in" style="grid-template-columns:repeat(3, 1fr)">
+        <div class="field"><span class="k">간격(%)</span><div class="box bad">0</div><span class="err">0 보다 크고 100 보다 작게</span></div>
+        <div class="field"><span class="k">최대 회차</span><div class="box bad">12</div><span class="err">1 ~ 10</span></div>
+        <div class="field"><span class="k">공통 예산(원)</span><div class="box bad empty">비어 있음</div><span class="err">양의 정수 원</span></div>
+      </div>
+      <div class="row" style="margin-top:8px"><span class="btn off">비교 계산</span></div>
+    </div>
+    <div class="card new">
+      <div class="stlabel">1주도 못 사는 회차</div>
+      <ul class="items">
+        <li><b>1호에서 1주도 못 삼(예상) · 비교는 계산함</b></li>
+        <li>100만 원 · 10회 · 1호 0.5배 → 1호 52,631원</li>
+        <li>1주에 94,654원 필요(기준가 94,465원 + 비용)</li>
+      </ul>
+      <div class="sub">단계표 그 회차 줄에 '1주 부족(예상)' · 실제로 못 산 날은 주문을 만들지 않고 장부 · 결과에 이유 · 더 깊은 회차로 건너뛰지 않음</div>
+    </div>
+    <div class="card new">
+      <div class="stlabel">기간이 보류 · 분배락을 가로지름</div>
+      <ul class="items">
+        <li><b>이 기간은 비교할 수 없음</b></li>
+        <li>9/30 ~ 11/20 · 10/29 분배락을 가로지름</li>
+        <li>가능한 구간 · 10/30 ~ 12/4 <span class="btn">이 구간으로</span></li>
+        <li>가능한 구간 · 7/31 ~ 10/28 <span class="btn">이 구간으로</span></li>
+      </ul>
+    </div>
+    <div class="card new">
+      <div class="stlabel">입력 · 시세가 바뀜 → 이전 결과</div>
+      <ul class="items">
+        <li><span class="label warn">이전 조건</span> 10/30 ~ 12/4 · A 5% · B 2배로 계산한 결과</li>
+        <li>지금 칸은 B 3배 · 다시 계산해야 보관 · 모의 준비 가능</li>
+      </ul>
+      <div class="row"><span class="btn primary">비교 계산</span><span class="btn off">비교와 선택 보관</span><span class="btn off">A로 모의 준비</span></div>
+    </div>
+    <div class="card new">
+      <div class="stlabel">자료 갱신 중</div>
+      <ul class="items">
+        <li><span class="label busy">갱신 중</span> 계산 · 보기는 됨 · 저장하지 않음</li>
+      </ul>
+      <div class="row"><span class="btn primary">비교 계산</span><span class="btn off">비교와 선택 보관</span><span class="btn off">모의 시작</span></div>
+    </div>
+    <div class="card new">
+      <div class="stlabel">저장 실패 · 재시도</div>
+      <ul class="items">
+        <li>같은 요청을 다시 보냄 → 이미 저장된 그 기록을 보여 줌</li>
+        <li>같은 번호에 다른 내용 → <span class="label bad">충돌</span> 저장 안 함</li>
+        <li>입력 값과 기존 보관본은 그대로 남음</li>
+      </ul>
+    </div>
+    <div class="card new">
+      <div class="stlabel">둘 다 보류를 고름</div>
+      <ul class="items">
+        <li>[비교와 선택 보관]만 있음 · 모의 준비 버튼 없음 · 보관으로 끝남</li>
+        <li>새 계획이 생기지 않음</li>
+      </ul>
+      <div class="row"><span class="btn primary">비교와 선택 보관</span></div>
+    </div>
+    <div class="card new">
+      <div class="stlabel">15:30 뒤 · 그날 원종가 확인 전</div>
+      <ul class="items">
+        <li><b>지금은 모의를 시작할 수 없음</b></li>
+        <li>오늘 마감 종가가 아직 확인되지 않음</li>
+        <li>[최신 자료 갱신]으로 오늘 종가를 받은 뒤 [가격 근거 저장]으로 기록하면 시작할 수 있음</li>
+      </ul>
+      <div class="row"><span class="btn primary">가격 근거 저장</span><span class="btn off">모의 시작</span></div>
+    </div>
+    <div class="card new">
+      <div class="stlabel">읽지 못한 기록</div>
+      <ul class="items">
+        <li class="why">읽지 못한 비교 기록 1개 · 다시 계산한 결과가 기록과 다름</li>
+        <li>그 기록은 목록 · 모의 준비에 쓰지 않음</li>
+      </ul>
+    </div>
+    <div class="card new">
+      <div class="stlabel">보관할 때 결과가 달라짐</div>
+      <ul class="items">
+        <li><b>저장하지 않음 · 보이던 결과와 지금 계산이 다름</b></li>
+        <li>[비교 계산]을 다시 누른 뒤 보관</li>
+      </ul>
+      <div class="row"><span class="btn primary">비교 계산</span><span class="btn off">비교와 선택 보관</span></div>
+    </div>
+    <div class="card new">
+      <div class="stlabel">기준 종가 없음(단계표)</div>
+      <ul class="items">
+        <li><b>단계표를 만들 수 없음</b></li>
+        <li>첫 평가일 전날의 원종가가 확인되지 않음</li>
+        <li>가능한 구간에서 다시 고르기</li>
+      </ul>
+    </div>
+    <div class="card new">
+      <div class="stlabel">모의 시작 · 자료판이 바뀜</div>
+      <ul class="items">
+        <li><b>시작하지 않음 · 화면을 연 뒤 자료가 바뀜</b></li>
+        <li>[다시 읽기] 뒤 기준 종가 · 시작 시가를 다시 확인</li>
+      </ul>
+      <div class="row"><span class="btn">다시 읽기</span><span class="btn off">모의 시작</span></div>
+    </div>
+    <div class="card new">
+      <div class="stlabel">비교 없이 새 설정으로 시작</div>
+      <ul class="items">
+        <li>연결된 비교 · 없음</li>
+        <li>설정 이유 칸(비우면 '이유 비움')</li>
+        <li>[모의 시작] 하면 새 계획 번호</li>
+      </ul>
+    </div>
+    <div class="card new">
+      <div class="stlabel">모의 시작 대기</div>
+      <ul class="items">
+        <li><b>아직 평가한 날 없음 · 12/24(목) 시가부터</b></li>
+        <li>[결과 보관]은 '시작 대기' 그대로 보관 가능</li>
+      </ul>
+      <div class="row"><span class="btn">결과 보관</span></div>
+    </div>
+    <div class="card new">
+      <div class="stlabel">보관한 관찰 · 지금 다시 계산 안 됨</div>
+      <ul class="items">
+        <li>보관값만 보임 · 12/4 평가 · +130,935원</li>
+        <li class="why">지금 다시 계산 보류 · 지금 자료에서 그 기간 날짜 값이 어긋남(예시)</li>
+      </ul>
+    </div>
+    <div class="card new">
+      <div class="stlabel">다음 정규장 일정 확인 필요</div>
+      <ul class="items">
+        <li><b>이 계획은 아직 시작하지 않음 · 거래일 · 개장 시각 확인 필요</b></li>
+        <li>예: 2027-01-04 10:00 뒤 [모의 시작] → 1/5 이후 정규장 일정이 아직 확인되지 않음</li>
+        <li>지난 기간 비교 · 보관한 기록 열기는 그대로 됨</li>
+      </ul>
+      <div class="row"><span class="btn off">모의 시작</span></div>
+    </div>
+    <div class="card new">
+      <div class="stlabel">모의 시작 · 검토 중 기준일이 바뀜</div>
+      <ul class="items">
+        <li><b>시작하지 않음 · 보던 사이 정규장 마감이 지나 기준일이 바뀜</b></li>
+        <li>화면 기준일 12/23 → 지금 기준일 12/24</li>
+        <li>12/24 원가격 근거를 확인한 뒤 다시 시작 <span class="btn">가격 근거 저장</span></li>
+      </ul>
+    </div>
+    <div class="card new">
+      <div class="stlabel">비교와 다른 조건으로 시작</div>
+      <ul class="items">
+        <li><b>비교와 다른 칸 2개 · 별도 계획으로 저장</b></li>
+        <li>예산 · 10,000,000원 → 5,000,000원</li>
+        <li>1호 배수 · 1배 → 2배</li>
+        <li>변경 이유(선택 입력 · 비우면 '이유 비움')</li>
+        <li class="why">'비교와 같은 조건'으로 표시하지 않음 · 가져온 곳(비교 · A)은 그대로 기록</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===================== G. 이전 고정 가격 방식 ===================== -->
+  <h2 class="part">G. 이전 고정 가격 방식 — 펼친 모습(처음에는 접힘 · 지금 화면 그대로 · 판정 Q2 (a))</h2>
+  <div class="card old">
+    <div class="row"><h3>이전 고정 가격 방식 ▾</h3><span class="sub">POC7-17 규칙 · 기존 기록 · 사례 그대로 · 새 A · B 입력과 상태를 나눔</span></div>
+    <div class="row" style="margin-top:8px"><span class="sub">실제 검산 사례</span>
+      <span class="btn">설계 사례 1 · 11/20 기준 2단계 · 200만 원</span>
+      <span class="btn">설계 사례 2 · 12/3 기준 2단계 · 200만 원</span>
+      <span class="btn">10/29 기준 10단계 · 1,000만 원</span></div>
+    <div class="sub" style="margin-top:6px">저장한 전향 모의(0개면 숨김) · 계획 칸(기준일 · 기준가 · 간격 · 단계 수 · 모의 예산 · 끝 날짜) · [회고 검산] / [단계표 계산] · 결과 — 모두 지금과 같음 · 가격 근거 패널만 이 구역 밖 공통 자리(두 방식이 함께 씀 · 동작 그대로)</div>
+  </div>
+</div>
+</body>
+</html>
