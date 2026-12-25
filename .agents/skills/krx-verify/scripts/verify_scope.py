@@ -5,6 +5,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import stat
 import subprocess
 import tempfile
 from datetime import datetime, timezone
@@ -26,6 +28,12 @@ DENIED_DIRS = {
     ".aws",
 }
 DENIED_SUFFIXES = {".db", ".sqlite", ".sqlite3", ".pem", ".key", ".p12"}
+# 연도별 KRX 거래일 파일은 제출본의 경로와 해시만 기록한다(POC8-08 Q3 판정).
+# excluded()의 제외 판정은 그대로이며 capture()의 변경 기록에만 적용한다.
+KRX_CALENDAR = re.compile(r"state/market_meta/krx_trading_days_[0-9]{4}\.csv")
+REGULAR_STAGE = re.compile(r"100(?:644|755) ([0-9a-f]+) 0")
+# 폴더를 한 단계씩 링크 없이 열 수 있는 환경인지. 아니면 거래일 예외를 주지 않는다.
+NO_FOLLOW = os.open in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW")
 VERDICTS = (
     "VERIFIED",
     "VERIFIED_WITH_NOTES",
@@ -106,6 +114,51 @@ def file_facts(repo, name):
     return facts
 
 
+def read_without_links(repo, name):
+    """링크를 따라가지 않고 한 번만 읽은 내용. 일반 파일이 아니거나 읽을 수 없으면 None."""
+    if not NO_FOLLOW:
+        return None
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    parts = Path(name).parts
+    kinds = [os.O_DIRECTORY] * (len(parts) - 1) + [0]
+    try:
+        descriptor = os.open(repo, flags | os.O_DIRECTORY)
+        try:
+            for part, kind in zip(parts, kinds):
+                following = os.open(part, flags | kind, dir_fd=descriptor)
+                os.close(descriptor)
+                descriptor = following
+            if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+                return None
+            with os.fdopen(descriptor, "rb", closefd=False) as handle:
+                return handle.read()
+        finally:
+            os.close(descriptor)
+    except OSError:
+        return None
+
+
+def calendar_facts(repo, name, entry, stages):
+    """제출된 연도별 거래일 파일의 실측값. 예외 대상이 아니면 None."""
+    if not KRX_CALENDAR.fullmatch(name) or not entry or len(stages) != 1:
+        return None
+    stage = REGULAR_STAGE.fullmatch(stages[0])
+    content = read_without_links(repo, name) if stage else None
+    if content is None:
+        return None
+    facts = {"sha256": hashlib.sha256(content).hexdigest(), "bytes": len(content)}
+    # 읽은 내용의 Git blob ID를 직접 계산해 stage 값과 대조한다(저장된 객체를 믿지 않음).
+    algorithm = "sha1" if len(stage[1]) == 40 else "sha256"
+    blob = hashlib.new(algorithm, b"blob %d\0" % len(content) + content).hexdigest()
+    if blob != stage[1] or entry["status"][1] != " ":
+        facts["problem"] = "제출본(stage)과 작업 파일이 다름"
+    return facts
+
+
+def records_exception(files):
+    return any(excluded(name) for name in files)
+
+
 def capture(repo, inputs):
     entries = status_entries(repo)
     index = {}
@@ -117,11 +170,14 @@ def capture(repo, inputs):
     for name in sorted(set(entries) | set(inputs)):
         name = safe_relative(name)
         if excluded(name):
-            omitted.append(name)
-            if entries.get(name, {}).get("status") != "??":
-                problems.append(name + ": 읽기 제외된 변경 또는 입력")
-            continue
-        facts = file_facts(repo, name)
+            facts = calendar_facts(repo, name, entries.get(name), index.get(name, []))
+            if facts is None:
+                omitted.append(name)
+                if entries.get(name, {}).get("status") != "??":
+                    problems.append(name + ": 읽기 제외된 변경 또는 입력")
+                continue
+        else:
+            facts = file_facts(repo, name)
         files[name] = {
             "status": entries.get(name, {}).get("status", "  "),
             "index": index.get(name, []),
@@ -139,6 +195,16 @@ def capture(repo, inputs):
             problems.append(name + ": " + facts["problem"])
         if name in inputs and facts.get("deleted"):
             problems.append(name + ": 입력 문서가 없음")
+    if records_exception(files):
+        # status에 드러나지 않은 제외 대상 변경이 예외와 함께 통과하지 않게 한다.
+        # (이름 바꾸기·추적 해제·하위 저장소 무시 설정·교체된 Git 객체)
+        options = ["-z", "--name-only", "--no-renames", "--ignore-submodules=none"]
+        changed = git(repo, "--no-replace-objects", "diff", *options, "HEAD")
+        for name in changed.split("\0"):
+            problem = name + ": 읽기 제외된 변경 또는 입력"
+            if name and excluded(name) and name not in files:
+                if problem not in problems:
+                    problems.append(problem)
     totals = {
         "staged": sum(
             value["status"][0] not in {" ", "?"} for value in entries.values()
@@ -157,7 +223,7 @@ def capture(repo, inputs):
         "head_changes": [
             name
             for name in git(repo, "diff", "--name-only", "-z", "HEAD").split("\0")
-            if name and not excluded(name)
+            if name and (name in files or not excluded(name))
         ],
     }
 
@@ -262,6 +328,33 @@ def check(repo, path):
     return record, current, changes
 
 
+def late_changes(repo, inputs, snapshot):
+    """전체를 다시 재서 snapshot과 달라진 것과 통과할 수 없는 문제를 돌려준다."""
+    after = capture(repo, inputs)
+    return differences(snapshot, after) + after["problems"]
+
+
+def save_confirmed(repo, path, previous, record):
+    """저장 직전과 직후에 다시 재서 그대로일 때만 통과 기록을 남긴다.
+
+    앞뒤 측정이 같으면 저장한 순간의 상태도 기록과 같다(그 사이 바뀌었다가 원래대로
+    돌아온 변경은 볼 수 없다). 직전 확인이 끝나기 전에 멈추면 통과 기록은 없다.
+    """
+    inputs, snapshot = record["inputs"], record["snapshot"]
+    late = late_changes(repo, inputs, snapshot)
+    if late:
+        raise ScopeError("통과 기록 불가(검사 중 변경): " + "; ".join(late))
+    write_record(path, record)
+    late = ["다시 재지 못함"]
+    try:
+        late = late_changes(repo, inputs, snapshot)
+    finally:
+        if late:
+            write_record(path, previous)
+    if late:
+        raise ScopeError("통과 기록 취소(저장 중 변경): " + "; ".join(late))
+
+
 def finish(repo, path, verdict, accepted_docs=(), reason=""):
     record, current, changes = check(repo, path)
     if verdict not in VERDICTS:
@@ -283,6 +376,7 @@ def finish(repo, path, verdict, accepted_docs=(), reason=""):
     pending = differences(record["snapshot"], current, accepted)
     if verdict in PASS_VERDICTS and (pending or current["problems"]):
         raise ScopeError("통과 기록 불가: " + "; ".join(pending + current["problems"]))
+    previous = dict(record)
     record.update(
         phase="finished",
         verdict=verdict,
@@ -291,7 +385,10 @@ def finish(repo, path, verdict, accepted_docs=(), reason=""):
         doc_corrections={name: reason for name in accepted},
         finished_at=datetime.now(timezone.utc).isoformat(),
     )
-    write_record(path, record)
+    if verdict in PASS_VERDICTS and records_exception(current["files"]):
+        save_confirmed(repo, path, previous, record)
+    else:
+        write_record(path, record)
     return record
 
 
