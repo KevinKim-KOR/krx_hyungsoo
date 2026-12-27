@@ -8,10 +8,12 @@
 // - 칸 오류는 서버가 칸마다 준 이유를 칸 옆에 보인다(계산하지 않음).
 import type { CmpSegment, CmpSettingInput, CmpState, CmpSteps } from "@/lib/api/gridCompare";
 import { ENTRY_TEXT, allocLine, allocPreview, mdShort, range, wonN } from "@/lib/gridCompareText";
+import { SAVE_HINT, saveWay } from "@/lib/gridPriceText";
 
 export const EMPTY_SETTING: CmpSettingInput = { gap_pct: "", levels: "", first_weight: "1", entry: "" };
 
 const RECENT_FROM = "2026-07-01";
+const EVIDENCE_FROM = "2026-10-29"; // 가격 근거로 확인하는 첫 날(그 앞은 고정 원천)
 
 interface FieldsProps {
   title: string;
@@ -143,6 +145,17 @@ export function baseOf(seg: CmpSegment, first: string): { day: string; close: nu
   return i > 0 ? { day: seg.closes[i - 1][0], close: seg.closes[i - 1][1] } : null;
 }
 
+// 근거가 필요한 기간 — 저장 칸에 넣을 시세 행이 있을 때만 버튼, 없으면 할 일을 글로(누르면 아무것도 없는 버튼을 두지 않음 · POC8-09)
+export function SaveOr({ st, from, to, onEvidence, testid }: { st: CmpState; from: string; to: string; onEvidence: () => void; testid?: string }) {
+  const way = saveWay(st, (d) => from <= d && d <= to);
+  if (way !== "save") return <span className="tc-small tc-muted">{SAVE_HINT[way]}</span>;
+  return (
+    <button type="button" className="wb-btn btn-md" onClick={onEvidence} data-testid={testid}>
+      가격 근거 저장
+    </button>
+  );
+}
+
 interface PeriodsProps {
   st: CmpState;
   current: CmpSegment | null;
@@ -153,7 +166,8 @@ interface PeriodsProps {
 export function PeriodTable({ st, current, onPick, onEvidence }: PeriodsProps) {
   const recent = st.segments.filter((s) => s.last >= RECENT_FROM);
   const older = st.segments.filter((s) => s.last < RECENT_FROM);
-  const need = st.needed_evidence;
+  // 10/29 이후 근거가 필요한 날 · 보류한 날 — 이어진 덩어리마다 한 줄(사이의 확인된 날을 한 범위로 묶지 않음 · POC8-09)
+  const stuck = st.blocked.filter((b) => b.from >= EVIDENCE_FROM && (b.status === "need" || b.status === "hold"));
   const row = (s: CmpSegment) => (
     <tr key={s.first}>
       <td>{range(s.first, s.last)}</td>
@@ -186,19 +200,19 @@ export function PeriodTable({ st, current, onPick, onEvidence }: PeriodsProps) {
         </thead>
         <tbody>
           {[...recent].reverse().map(row)}
-          {need.length ? (
-            <tr>
-              <td>{range(need[0], need[need.length - 1])}</td>
-              <td className="n">{need.length}</td>
+          {stuck.map((b) => (
+            <tr key={b.from}>
+              <td>{b.days > 1 ? range(b.from, b.to) : mdShort(b.from)}</td>
+              <td className="n">{b.days}</td>
               <td />
-              <td className="gp-wrap tc-warn">근거 필요 · 원가격 근거 없음</td>
-              <td>
-                <button type="button" className="wb-btn btn-md" onClick={onEvidence} data-testid="gc-periods-evidence">
-                  가격 근거 저장
-                </button>
+              <td className="gp-wrap tc-warn">
+                {b.status === "hold" ? "보류" : "근거 필요"} · {b.why}
+              </td>
+              <td className="gp-wrap">
+                {b.status === "need" ? <SaveOr st={st} from={b.from} to={b.to} onEvidence={onEvidence} testid="gc-periods-evidence" /> : null}
               </td>
             </tr>
-          ) : null}
+          ))}
         </tbody>
       </table>
       {older.length ? (

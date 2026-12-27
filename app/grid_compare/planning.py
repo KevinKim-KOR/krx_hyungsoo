@@ -101,13 +101,15 @@ def plan_rows(
     """(평가할 행, 멈춘 이유, 멈춘 종류) — 설계 §7 · PLAN §7-2 · §7-3.
 
     - 기준일: 지금 판의 그날 값이 기록한 기준 종가와 같아야 한다(보류 · 출처 충돌이 생기면 평가하지 않음).
-    - 기준일 뒤 · 시작 전 거래일: 가격 근거 기록 값이 있고 분배락 · 보류가 없어야 한다.
+    - 기준일 뒤 · 시작 전 거래일: 가격 근거(직접 확인 · 키움 원가격(OCI)) 값이 있고 분배락 · 보류가 없어야 한다.
     - 시작일부터: 이어진 평가 가능일 — 분배락 · 보류 · 근거 필요 앞에서 멈춘다.
     - 판 끝 뒤 일정이 확인 안 됐으면(`unknown`) '거래일 확인 필요'로 멈춘다.
     """
     j = board.days.get(base_day)
     if j is None or j.status not in (BS.OK, BS.EX) or j.ohlc is None:
         why = j.why if j is not None and j.why else "값을 확인할 수 없음"
+        if j is not None and j.status == BS.NEED:
+            return [], f"기준일 {base_day} {why} — 근거를 저장하면 평가", STOP_NEED
         return [], f"기준일 {base_day} {why} — 이 계획은 평가하지 않음", STOP_BLOCKED
     if j.ohlc[3] != base_close:
         return (
@@ -126,7 +128,7 @@ def plan_rows(
         if d <= base_day or (end is not None and d > end):
             continue
         x = board.days[d]
-        usable = x.status == BS.OK and x.source == BS.SRC_EV and x.ohlc is not None
+        usable = x.status == BS.OK and x.source in BS.SRC_DAILY and x.ohlc is not None
         if usable and d >= start_day:
             rows.append((d, x.ohlc))  # type: ignore[arg-type]
             continue

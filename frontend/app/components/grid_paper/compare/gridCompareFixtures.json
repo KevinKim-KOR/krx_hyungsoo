@@ -6413,7 +6413,7 @@
    "lookup_close": 83200.0,
    "next_day": "2026-12-24",
    "next_open_at": "2026-12-24T09:00:00+09:00",
-   "blocked": "2026-12-22 마감 원종가를 확인할 수 없음(가격 근거 필요) — [가격 근거 저장] 뒤 시작"
+   "blocked": "2026-12-22 마감 원종가를 확인할 수 없음(가격 근거 필요) — [최신 자료 갱신]으로 받거나 [가격 근거 저장] 뒤 시작"
   },
   "schedule": {
    "version": "poc8_08_schedule_v1",
@@ -6464,6 +6464,161 @@
   "entries": {
    "open": "첫 시가 참여",
    "dip": "첫 하락 대기"
+  },
+  "price": {
+   "state": "waiting",
+   "day": "2026-12-22",
+   "source": null,
+   "why": "",
+   "note": "",
+   "values": [],
+   "expected_at": "2026-12-24T08:45:00+09:00",
+   "due": true,
+   "reason": "",
+   "reason_from": null,
+   "last_ok": "2026-12-04",
+   "save": "ready",
+   "differs": [],
+   "past": [],
+   "evidence": {
+    "id": null,
+    "made_at": null,
+    "received_at": null
+   },
+   "rows": [
+    {
+     "day": "2026-12-22",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-21",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-18",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-17",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-16",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-15",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-14",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-11",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-10",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-09",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-08",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-07",
+     "status": "need",
+     "ohlc": null,
+     "source": "none",
+     "why": "가격 근거 필요",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    }
+   ]
   }
  },
  "state1": {
@@ -12889,6 +13044,221 @@
   "entries": {
    "open": "첫 시가 참여",
    "dip": "첫 하락 대기"
+  },
+  "price": {
+   "state": "ok",
+   "day": "2026-12-22",
+   "source": "manual",
+   "why": "",
+   "note": "",
+   "values": [],
+   "expected_at": null,
+   "due": false,
+   "reason": "",
+   "reason_from": null,
+   "last_ok": "2026-12-22",
+   "save": "none",
+   "differs": [],
+   "past": [],
+   "evidence": {
+    "id": null,
+    "made_at": null,
+    "received_at": null
+   },
+   "rows": [
+    {
+     "day": "2026-12-22",
+     "status": "ok",
+     "ohlc": [
+      83100,
+      83500,
+      82700,
+      83200
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-21",
+     "status": "ok",
+     "ohlc": [
+      83000,
+      83400,
+      82600,
+      83100
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-18",
+     "status": "ok",
+     "ohlc": [
+      82900,
+      83300,
+      82500,
+      83000
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-17",
+     "status": "ok",
+     "ohlc": [
+      82800,
+      83200,
+      82400,
+      82900
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-16",
+     "status": "ok",
+     "ohlc": [
+      82700,
+      83100,
+      82300,
+      82800
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-15",
+     "status": "ok",
+     "ohlc": [
+      82600,
+      83000,
+      82200,
+      82700
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-14",
+     "status": "ok",
+     "ohlc": [
+      82500,
+      82900,
+      82100,
+      82600
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-11",
+     "status": "ok",
+     "ohlc": [
+      82400,
+      82800,
+      82000,
+      82500
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-10",
+     "status": "ok",
+     "ohlc": [
+      82300,
+      82700,
+      81900,
+      82400
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-09",
+     "status": "ok",
+     "ohlc": [
+      82200,
+      82600,
+      81800,
+      82300
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-08",
+     "status": "ok",
+     "ohlc": [
+      82100,
+      82500,
+      81700,
+      82200
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    },
+    {
+     "day": "2026-12-07",
+     "status": "ok",
+     "ohlc": [
+      82000,
+      82400,
+      81600,
+      82100
+     ],
+     "source": "manual",
+     "why": "",
+     "note": "",
+     "official": [],
+     "official_same": null,
+     "values": []
+    }
+   ]
   }
  },
  "state2": {
@@ -24116,7 +24486,7 @@
   "base_close": "83200"
  },
  "steps_fwd_blocked": {
-  "blocked": "2026-12-22 마감 원종가를 확인할 수 없음(가격 근거 필요) — [가격 근거 저장] 뒤 시작",
+  "blocked": "2026-12-22 마감 원종가를 확인할 수 없음(가격 근거 필요) — [최신 자료 갱신]으로 받거나 [가격 근거 저장] 뒤 시작",
   "base_day": "2026-12-22"
  },
  "steps_err": {
@@ -30545,7 +30915,7 @@
     "lookup_close": 83200.0,
     "next_day": "2026-12-24",
     "next_open_at": "2026-12-24T09:00:00+09:00",
-    "blocked": "2026-12-22 마감 원종가를 확인할 수 없음(가격 근거 필요) — [가격 근거 저장] 뒤 시작"
+    "blocked": "2026-12-22 마감 원종가를 확인할 수 없음(가격 근거 필요) — [최신 자료 갱신]으로 받거나 [가격 근거 저장] 뒤 시작"
    },
    "schedule": {
     "version": "poc8_08_schedule_v1",

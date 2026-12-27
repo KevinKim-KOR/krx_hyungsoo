@@ -177,6 +177,30 @@ describe("prevdayLine — ③ 결과 줄(항목 상태 조합)", () => {
       "③ 전일 자료(11/11 기준) — 원/달러 11/9 → 11/11 받음(일부 확인 필요: WTI)",
       false,
     ],
+    [
+      "POC8-09 — 가격 근거 받음",
+      { ...base, items: { price: { label: "가격 근거", status: "fetched", before: "2026-11-10", after: "2026-11-11", reason: null } } },
+      "③ 전일 자료(11/11 기준) — 가격 근거 11/10 → 11/11 받음",
+      false,
+    ],
+    [
+      "POC8-09 — 가격 근거만 실패 · 수급은 받음",
+      {
+        ...base,
+        items: {
+          flows: { label: "", status: "fetched", before: "2026-11-10", after: "2026-11-11", reason: null, via: "pull" },
+          price: { label: "가격 근거", status: "failed", before: "2026-11-10", after: "2026-11-10", reason: "파일이 손상됨" },
+        },
+      },
+      "③ 전일 자료(11/11 기준) — 수급 11/10 → 11/11 받음 · 가격 근거 받지 못함(파일이 손상됨) · 11/10까지 있음",
+      true,
+    ],
+    [
+      "POC8-09 — 가격 근거를 한 번도 받은 적 없음",
+      { ...base, items: { price: { label: "가격 근거", status: "failed", before: null, after: null, reason: "OCI 연결 실패" } } },
+      "③ 전일 자료(11/11 기준) — 가격 근거 받지 못함(OCI 연결 실패) · 받은 날 없음",
+      true,
+    ],
     ["결과 기록 저장 실패는 끝에", { ...base, reason: "결과 기록을 저장하지 못했습니다" }, "③ 전일 자료(11/11 기준) — 보충할 항목 없음 · 결과 기록을 저장하지 못했습니다", true],
   ])("%s", (_t, step, text, warn) => {
     const r = prevdayLine(step);

@@ -7,7 +7,7 @@
 // - [결과 보관] = 지금 보이는 평가를 관찰 1건으로 · '시작 대기'도 그대로 보관 가능.
 // - 보관값(그때 본 값)과 지금 자료로 다시 계산한 값은 섞지 않고 시각과 함께 따로 보인다.
 // - [설정 복사] = 이 설정으로 새 초안(새 계획 번호 · 이유 칸 · 이 계획은 그대로).
-import type { CmpForwardResult, CmpPlanView } from "@/lib/api/gridCompare";
+import type { CmpForwardResult, CmpPlanView, CmpState } from "@/lib/api/gridCompare";
 import {
   diffItemText,
   md,
@@ -21,11 +21,13 @@ import {
   signedN,
   wonN,
 } from "@/lib/gridCompareText";
+import { SAVE_HINT, plainDays, saveWay } from "@/lib/gridPriceText";
 import { Fills } from "./CompareDetails";
 
 interface Props {
   name: string;
   v: CmpPlanView;
+  st: Pick<CmpState, "price" | "evidence_rows">; // 가격 근거 상태 · 저장 칸에 넣을 행(POC8-09)
   busy: boolean;
   locked: string | null;
   onReload: () => void;
@@ -109,10 +111,27 @@ function obsCells(r: CmpForwardResult | null) {
   };
 }
 
-export default function PlanPanel({ name, v, busy, locked, onReload, onObserve, onCopySetting, onGotoEvidence }: Props) {
+// 멈춘 자리 글(POC8-09) — 마지막 마감일 가격이 아직 안 온 것과 받지 못한 것을 구별 · 저장으로 풀릴 때만 저장 안내
+function stopText(v: CmpPlanView, st: Props["st"]): { head: string; why: string; hint: string | null } {
+  const price = st.price;
+  const way = saveWay(st, (d) => v.stop.includes(d));
+  const came = !!price?.rows.some((r) => r.source !== "none" && v.stop.includes(r.day));
+  const last = v.result.last;
+  const here = v.stop_kind === "need" && !!price?.day && v.stop.includes(price.day);
+  const wait = here && price?.state === "waiting";
+  return {
+    head: last ? (wait ? `평가한 마지막 날 · ${md(last)}` : `평가 멈춤 · 마지막 평가일 ${mdShort(last)}`) : "아직 평가한 날 없음",
+    why: wait ? `${md(price?.day)}은 가격을 받으면 이어서 평가` : here && price?.state === "failed" ? `${md(price.day)} 가격 근거를 받지 못함` : plainDays(v.stop),
+    // 아직 오지 않은 날은 받으면 이어진다 · 왔지만 확인이 필요한 날은 대조할 시세 행부터 받는다
+    hint: way === "save" ? null : way === "refresh" && !came ? "[최신 자료 갱신]으로 가격을 받으면 같은 시작점에서 이어서 평가" : SAVE_HINT[way],
+  };
+}
+
+export default function PlanPanel({ name, v, st, busy, locked, onReload, onObserve, onCopySetting, onGotoEvidence }: Props) {
   const p = v.plan;
   const r = v.result;
   const side = p.source?.side ?? "";
+  const stop = stopText(v, st);
   return (
     <section className="tc-card gp-card" aria-label="내 모의 계획" data-testid="gc-plan">
       <div className="gc-setting-head">
@@ -139,9 +158,10 @@ export default function PlanPanel({ name, v, busy, locked, onReload, onObserve, 
       )}
       {v.stop ? (
         <ul className="gc-bullets tc-small" data-testid="gc-plan-stop">
-          <li className="gc-strong">{r.last ? `평가 멈춤 · 마지막 평가일 ${mdShort(r.last)}` : "아직 평가한 날 없음"}</li>
-          <li>{v.stop}</li>
-          {v.stop_kind === "need" ? (
+          <li className="gc-strong">{stop.head}</li>
+          <li>{stop.why}</li>
+          {v.stop_kind === "need" && stop.hint ? <li>{stop.hint}</li> : null}
+          {v.stop_kind === "need" && !stop.hint ? (
             <li>
               <button type="button" className="gc-link" onClick={onGotoEvidence}>
                 가격 근거 저장

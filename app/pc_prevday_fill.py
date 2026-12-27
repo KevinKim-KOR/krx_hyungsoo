@@ -9,6 +9,7 @@
 |  |  | (`refresh_flows_from_oci(skip_pull=True)`) · 없으면 가져오기 + 반영 |
 | VIX | 미국 완료 거래일(`last_settled_us_date`)보다 이름 | `refresh_pc_vix` |
 | 원/달러 · WTI | 원/달러가 직전 국내 거래일보다 이름(POC6-27 최신성 규칙 · WTI 는 함께 받음) | `refresh_fx_wti` |
+| 가격 근거(POC8-09) | 받은 근거 이력에 직전 국내 거래일이 없음 | 수급 가져오기로 함께 왔으면 그대로 · 아니면 같은 `run_pull` |
 
 KODEX 200 · ETF 전체 가격 · NAV 는 받지 않는다(6시간 대기 그대로 · Q-S3). 시작 확인 · 표시는 전체 갱신과 같은 잠금
 (`market_refresh_service._service.lock`) 안에서 하고, 도는 동안 전체 갱신 · VIX 다시 받기 시작은 `prevday_running` 으로
@@ -31,11 +32,17 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Optional
 
+from app.grid_price import arrival, ledger as price_ledger
 from app.market_benchmark_store import refresh_kospi_benchmark
 from app.market_data_store import DEFAULT_DB_PATH, log_refresh
 from app.market_refresh_state_store import VIX_RETRY_SCOPE, read_state
 from app.ml_evidence import store as evidence_store
-from app.oci_flow_import import _flow_section, refresh_flows_from_oci
+from app.oci_flow_import import (
+    PULL_TEXT,
+    _flow_section,
+    refresh_flows_from_oci,
+    run_pull,
+)
 from app.pc_vix_refresh import last_settled_us_date, refresh_pc_vix
 from app.supply_fx_oil_calc import md
 from app.supply_fx_oil_refresh import collection_start, refresh_fx_wti
@@ -60,6 +67,8 @@ LABELS = {
     "usdkrw": "원/달러",
     "wti": "WTI",
 }
+PRICE = "price"  # 사팔 모의 가격 근거(POC8-09) — 시장 DB 가 아니라 받은 묶음을 본다
+PRICE_LABEL = "가격 근거"
 ERROR_TEXT = "받는 중 오류가 났습니다"
 
 
@@ -226,6 +235,71 @@ def _try(key: str, fn: Callable[[], Any]) -> tuple[Any, bool]:
         return None, False
 
 
+def _price(root: Path, now: datetime) -> price_ledger.Found:
+    """이 기기가 받은 가격 근거 이력(읽기만 · 읽는 중 예상 밖 오류도 '믿을 수 없음')."""
+    try:
+        return price_ledger.latest(root, now)
+    except Exception:  # noqa: BLE001 — 가격 근거가 다른 항목을 멈추지 않게
+        logger.exception("prevday: price evidence unreadable")
+        return price_ledger.Found(
+            problem="가격 근거를 읽지 못함", fix=price_ledger.FIX_CHECK
+        )
+
+
+def _flow_pull(item: dict[str, Any]) -> tuple[bool, Optional[str]]:
+    """수급 단계가 이번에 OCI 가져오기를 했나 · 그 가져오기가 실패했으면 이유.
+
+    받은 뒤 PC 표에 반영하다 실패한 것은 가져오기 실패가 아니다(가격 근거는 이미 왔을 수 있음)."""
+    if item.get("via") != "pull":
+        return False, None
+    if item["status"] != "failed":
+        return True, None
+    why = item.get("reason") or ERROR_TEXT
+    if why == ERROR_TEXT:
+        return True, why
+    return True, next((t for t in PULL_TEXT.values() if t in why), None)
+
+
+def _price_step(
+    root: Path,
+    expected: Optional[str],
+    before: price_ledger.Found,
+    flow_pull: tuple[bool, Optional[str]],
+    puller: Optional[Callable[[], Any]],
+) -> dict[str, Any]:
+    """가격 근거 — 수급은 있는데 가격 근거만 없을 때도 받는다. 이번에 수급 단계가 이미 가져왔으면 다시 가져오지
+    않고, 그 가져오기가 실패했으면 같은 이유로 실패로 적는다."""
+    pulled, why = flow_pull
+    first = arrival.last_day(before)
+    item = {
+        "label": PRICE_LABEL,
+        "status": "failed",
+        "before": first,
+        "after": first,
+        "reason": None,
+        "pulled": pulled,
+    }
+    if expected is None:
+        return item | {"reason": "기준일 확인 불가(거래일 달력)"}
+    if arrival.has_day(before, expected):
+        return item | {"status": "already"}
+    # 가져오는 동안 시간이 흐른다 — 방금 받은 묶음을 '지금보다 뒤'로 읽지 않게 지금 시각으로 다시 본다
+    found, ok = _price(root, datetime.now(timezone.utc)), why is None
+    if not arrival.has_day(found, expected) and not pulled:
+        out, ok = _try(PRICE, puller or (lambda: run_pull(root=root)))
+        ok = ok and out.state == "ok"
+        why = None if ok else (getattr(out, "reason", None) or ERROR_TEXT)
+        item["pulled"] = True
+        found = _price(root, datetime.now(timezone.utc))
+    item["after"] = arrival.last_day(found)
+    if arrival.has_day(found, expected):
+        return item | {"status": "fetched"}
+    return item | {
+        "status": "unchanged" if ok and not found.problem else "failed",
+        "reason": why or arrival.lack_reason(found, expected),
+    }
+
+
 def run_prevday_fill(
     *,
     db_path: Path = DEFAULT_DB_PATH,
@@ -236,6 +310,7 @@ def run_prevday_fill(
     flows_refresher: Optional[Callable[[bool], list[str]]] = None,
     vix_refresher: Optional[Callable[[], Optional[str]]] = None,
     fxwti_refresher: Optional[Callable[[], list[str]]] = None,
+    price_puller: Optional[Callable[[], Any]] = None,
 ) -> dict[str, Any]:
     """③ 실행. 결과 = {status: done · skipped, id, expected_date, started_at, finished_at, items{…}}."""
     from app import market_refresh_service as svc
@@ -264,6 +339,7 @@ def run_prevday_fill(
             flows_refresher=flows_refresher,
             vix_refresher=vix_refresher,
             fxwti_refresher=fxwti_refresher,
+            price_puller=price_puller,
         )
     finally:
         with svc._service.lock:
@@ -298,12 +374,14 @@ def _fill(
     flows_refresher,
     vix_refresher,
     fxwti_refresher,
+    price_puller,
 ) -> dict[str, Any]:
     today: date = now.astimezone(KST).date()
     expected = expected_previous_trading_day(
         today.isoformat(), calendar_dir=calendar_dir
     )
     before = stored_dates(db_path)
+    price0 = _price(root, now)
     items: dict[str, Any] = {"_expected": expected}
     late = {
         k: expected is not None and (before[k] is None or before[k] < expected)
@@ -363,6 +441,9 @@ def _fill(
             items["flows"].update(status="failed", reason=_flow_reason(problems))
         else:
             items["flows"]["status"] = "applied"
+    items[PRICE] = _price_step(
+        root, expected, price0, _flow_pull(items["flows"]), price_puller
+    )
     # VIX — 미국 완료 거래일 기준(기존 함수 · 기록 행 없음)
     settled = last_settled_us_date(now).isoformat()
     if before["vix"] is not None and before["vix"] >= settled:

@@ -9,6 +9,7 @@
 | 수집 기록 · KOSPI 정정 증거 | 파일 바이트 그대로(`daily_tables`) | — |
 | 날짜 축 | 달력 CSV · KOSPI 저장일 목록 실제 내용 | — |
 | 원/달러 · WTI · 코스피 수급 | POC6-01 함수 + capture(`daily_flow`) | 두 시장 흐름 표만 |
+| KODEX 200 원가격 근거 | 키움 일봉 하루 1회 · 다른 자료와 떼어 돎(`daily_price` · POC8-09) | 읽기만 |
 
 시각: `observed_at` = 실제 수신 · `published_at`(= available_at) = 묶음 최초 공개.
 학습 · 추론 · 성과 계산 없음.
@@ -19,7 +20,6 @@ from __future__ import annotations
 import importlib.metadata
 import json
 import logging
-import sqlite3
 import subprocess
 import sys
 import time
@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 from app.market_briefing.calendar import CALENDAR_DIR, CALENDAR_GLOB
-from app.ml_evidence import daily_flow, daily_tables
+from app.ml_evidence import daily_flow, daily_price, daily_tables
 from app.ml_evidence import daily_naver as nv
 from app.ml_evidence import store
 from app.trading_day_lag import expected_previous_trading_day
@@ -70,6 +70,7 @@ class Deps:
     request_timeout: Optional[Callable] = None
     fx_http_get: Optional[Callable] = None
     kiwoom_client: Optional[Any] = None
+    price_client: Optional[Any] = None  # 원가격 일봉(POC8-09)
     git_head: Callable[[], Optional[str]] = git_head
 
     def resolved(self) -> "Deps":
@@ -224,13 +225,27 @@ class Collector:
             )
             if snap["problems"]:
                 sources["date_axis"]["db_problems"] = snap["problems"]
-        except (store.EvidenceError, OSError, sqlite3.Error) as e:
+        except Exception as e:  # noqa: BLE001
+            # 예상 밖 오류도 실패 묶음으로 남기고, 가격 근거는 따로 받는다(POC8-09)
             logger.exception("collect-daily 보관 · 읽기 실패")
             integrity = f"{type(e).__name__}: {str(e)[:200]}"
         status = FAILED if integrity else bundle_status(sources)
+        run_id = store.new_run_id(started)
+        # 가격 근거(POC8-09)는 묶음 상태에 넣지 않는다 — 실패해도 다른 자료 판정 그대로
+        sources[daily_price.ledger.SECTION] = daily_price.run_price_step(
+            root=self.root,
+            db_path=self.db_path,
+            calendar_dir=self.calendar_dir,
+            deps=d,
+            runs=daily,
+            today=today,
+            run_id=run_id,
+            site=self.site,
+            add=self.add,
+        )
         manifest = {
             "schema": store.SCHEMA,
-            "run_id": store.new_run_id(started),
+            "run_id": run_id,
             "kind": "DAILY_COLLECTION",
             "site": self.site,
             "status": status,

@@ -1,13 +1,15 @@
 "use client";
 
 // POC8-08(PLAN V1 §6-3 · 목업 D · F · 판정 Q3 · Q5 · 달력 계약) — 앞으로 모의 시작 전.
-// - 기준 = 마지막 마감일의 원가격 근거 종가. 근거가 없으면 시작 버튼을 막고 '조회 종가 · 원가격 확인 전'을 따로 보인다.
+// - 기준 = 마지막 마감일의 원가격 근거 종가(키움 원가격(OCI) · 직접 확인). 근거가 없으면 시작 버튼을 막고 가격 근거 상태(POC8-09)에
+//   맞춘 이유를 보인다. [가격 근거 저장]은 대조할 시세 행이 있고 저장으로 풀리는 상태일 때만.
 // - 설정은 보관한 비교의 A · B 에서 복사(또는 비교 없이 새로) · 예산은 처음엔 빈칸 · 비교 때 예산을 옆에 보인다.
 // - 비교와 다른 칸은 '비교 값 → 새 값'으로 보이고 변경 이유 칸을 연다(서버가 저장할 때 다시 계산해 남김).
 // - 적용 시가 = [모의 시작] 때 서버가 잰 시각 뒤 첫 확인된 정규장 시가(화면 값은 안내).
 // - 판정 Q6 §2 — [모의 시작] 옆에 '새 계획 1건 확정 · 다른 계획은 그대로' · 첫 매수 크기는 배정액과 함께.
 import type { CmpDiffItem, CmpSetting, CmpSettingInput, CmpState, CmpSteps, Side } from "@/lib/api/gridCompare";
-import { commaInput, diffItemText, digitsOnly, md, mdHmKst, mdShort, range, reasonText, settingText, wonN } from "@/lib/gridCompareText";
+import { commaInput, diffItemText, digitsOnly, md, mdHmKst, range, reasonText, settingText, wonN } from "@/lib/gridCompareText";
+import { PRICE_SOURCE, canSave, forwardWhy, plainDays } from "@/lib/gridPriceText";
 import { SettingFields, StepsTable } from "./CompareInputs";
 
 export interface Draft {
@@ -43,7 +45,6 @@ interface Props {
   stepsStale: boolean;
   busy: boolean;
   locked: string | null;
-  missingEvidence: string[];
   onDraft: (d: Draft) => void;
   onSteps: () => void;
   onStart: () => void;
@@ -55,11 +56,7 @@ export default function ForwardPanel(p: Props) {
   const d = p.draft;
   const diff = draftDiff(d);
   const blocked = f.blocked;
-  const evBtn = (
-    <button type="button" className="wb-btn" onClick={p.onGotoEvidence} data-testid="gc-goto-evidence">
-      가격 근거 저장
-    </button>
-  );
+  const price = p.st.price;
   return (
     <section className="tc-card gp-card" aria-label="앞으로 모의" data-testid="gc-forward">
       <div className="gc-setting-head">
@@ -76,23 +73,19 @@ export default function ForwardPanel(p: Props) {
         )}
       </div>
       {blocked ? (
-        <div className="gc-flip" data-testid="gc-fwd-blocked">
+        <div className="gc-flip gc-stop" data-testid="gc-fwd-blocked">
           <b>지금은 시작할 수 없음</b>
           <ul className="gc-bullets">
-            <li>{blocked}</li>
-            {f.base_day ? (
-              <li>
-                마지막 마감일 {md(f.base_day)} · 조회 종가 {f.lookup_close === null ? "없음" : `${wonN(f.lookup_close)}원`} · 원가격 확인 전
-              </li>
-            ) : null}
-            {p.missingEvidence.length ? (
-              <li className="tc-warn">장 마감 뒤 받은 시세가 아직 없어 지금 근거를 저장할 수 없는 날: {p.missingEvidence.map(mdShort).join(" · ")} — [최신 자료 갱신] 뒤 다시</li>
-            ) : (
-              <li>근거를 저장하면 바로 시작할 수 있음</li>
-            )}
+            {(price ? forwardWhy(price, f) : [plainDays(blocked)]).map((x) => (
+              <li key={x}>{x}</li>
+            ))}
           </ul>
           <div className="wr-actions">
-            {evBtn}
+            {price && canSave(price) ? (
+              <button type="button" className="wb-btn" onClick={p.onGotoEvidence} data-testid="gc-goto-evidence">
+                가격 근거 저장
+              </button>
+            ) : null}
             <button type="button" className="ec-primary" disabled data-testid="gc-start">
               모의 시작
             </button>
@@ -103,7 +96,7 @@ export default function ForwardPanel(p: Props) {
         <ul className="gc-bullets" data-testid="gc-fwd-basis">
           <li className="gc-strong">{f.next_open_at ? `${md(f.next_day)} ${mdHmKst(f.next_open_at).split(" ")[1]} 시가부터 시작` : "다음 정규장 일정 확인 필요"}</li>
           <li>
-            기준 · {md(f.base_day)} 종가 {wonN(f.base_close)}원(원가격 확인 · 근거 받은 시각 {mdHmKst(f.base_evidence?.fetched_at)})
+            기준 · {md(f.base_day)} 종가 {wonN(f.base_close)}원(원가격 확인 · {PRICE_SOURCE[price?.source ?? "manual"]} · 받은 시각 {mdHmKst(f.base_evidence?.fetched_at)})
           </li>
           {d.source ? <li>설정 · {settingText(d.source.setting)}(비교 {d.source.side} 에서 복사)</li> : null}
         </ul>

@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import fx from "./gridPaperFixtures.json";
 import cfx from "./compare/gridCompareFixtures.json";
+import pfx from "./compare/gridPriceFixtures.json";
 
 const fetchState = vi.fn();
 const fetchPlan = vi.fn();
@@ -11,8 +12,15 @@ const fetchReplay = vi.fn();
 const postPlan = vi.fn();
 const postEvidence = vi.fn();
 const fetchCmpState = vi.fn();
+// POC8-09 Q8 — 저장한 이전 모의가 없으면 그 방식을 그리지 않는다. 그 방식의 흐름을 보는 기존 시험은 앞서 저장한 계획 하나가 있는
+// 환경에서 돈다(계획이 없는 첫 응답 고정본에만 붙임 · 숨김 시험은 `bare` 로 끔).
+let bare = false;
+const withPlan = (s: unknown) => {
+  const x = s as { plans?: unknown[] } | undefined;
+  return bare || !x?.plans || x.plans.length ? s : { ...x, plans: fx.saved_state.plans };
+};
 vi.mock("@/lib/api/gridPaper", () => ({
-  fetchGridState: (...a: unknown[]) => fetchState(...a),
+  fetchGridState: async (...a: unknown[]) => withPlan(await fetchState(...a)),
   fetchGridPlan: (...a: unknown[]) => fetchPlan(...a),
   fetchGridReplay: (...a: unknown[]) => fetchReplay(...a),
   postGridPlan: (...a: unknown[]) => postPlan(...a),
@@ -69,6 +77,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   fetchCmpState.mockResolvedValue(CMP_NO_ROWS);
   hookBusy = false;
+  bare = false;
 });
 
 describe("첫 화면", () => {
@@ -106,7 +115,10 @@ describe("POC8-08 판정 Q2 — 화면 배치", () => {
     expect(legacy.contains(screen.getByTestId("gp-calc"))).toBe(true);
     const zone = screen.getByTestId("gp-evidence-zone");
     expect(legacy.contains(zone)).toBe(false);
-    expect(within(zone).getAllByTestId("gp-evidence").length).toBeGreaterThan(0);
+    // POC8-09 판정 Q4 (b) — 이전 방식만 필요로 하는 날짜는 그 방식을 펼치기 전에는 근거 칸에 없음
+    expect(within(zone).queryAllByTestId("gp-evidence")).toHaveLength(0);
+    // POC8-09 — '최근 확인 가격' 줄도 이전 방식 안
+    expect(legacy.contains(screen.getByTestId("gp-latest"))).toBe(true);
     const root = screen.getByTestId("gc-root");
     expect(root.compareDocumentPosition(legacy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(legacy.compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -115,6 +127,87 @@ describe("POC8-08 판정 Q2 — 화면 배치", () => {
     expect(legacy.querySelector("summary")?.textContent).not.toContain("POC7-17");
     openLegacy();
     expect(screen.getByTestId("gp-evidence-zone").hidden).toBe(false);
+    expect(within(zone).getAllByTestId("gp-evidence").length).toBeGreaterThan(0);
+    // 다시 접으면 근거 칸도 비고 숨김
+    (legacy as HTMLDetailsElement).open = false;
+    fireEvent(legacy, new Event("toggle"));
+    expect(screen.getByTestId("gp-evidence-zone").hidden).toBe(true);
+    expect(within(zone).queryAllByTestId("gp-evidence")).toHaveLength(0);
+  });
+
+  it.each([
+    ["저장한 이전 모의 없음", { plans: [], bad_plans: [] }, false],
+    ["저장한 계획이 있음", { plans: fx.saved_state.plans, bad_plans: [] }, true],
+    ["읽지 못한 계획만 있음", { plans: [], bad_plans: [{ file: "a.json", why: "깨짐" }] }, true],
+  ])("POC8-09 Q8 — 이전 방식은 저장한 계획이 있을 때만 · %s", async (_, over, seen) => {
+    bare = true;
+    fetchCmpState.mockResolvedValue(cfx.state0);
+    fetchState.mockResolvedValue({ ...fx.hold_state, ...over });
+    render(<GridPaperView />);
+    await waitFor(() => expect(screen.getByTestId("gc-modes")).toBeTruthy());
+    await waitFor(() => expect(fetchState).toHaveBeenCalled());
+    if (seen) await waitFor(() => expect(screen.getByTestId("gp-legacy")).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByTestId("gp-evidence")).toHaveLength(1));
+    expect(!!screen.queryByTestId("gp-legacy")).toBe(seen);
+    expect(document.body.textContent?.includes("이전 고정 가격 방식")).toBe(seen);
+    for (const id of ["gp-latest", "gp-cases", "gp-calc"]) expect([id, !!screen.queryByTestId(id)]).toEqual([id, seen]);
+    if (seen) {
+      openLegacy();
+      expect(screen.getByTestId("gp-evidence-zone").hidden).toBe(false);
+    }
+  });
+
+  it("POC8-09 Q8 — 이전 방식을 숨긴 화면에서도 [가격 근거 저장]은 그대로 저장됨", async () => {
+    bare = true;
+    fetchCmpState.mockResolvedValue(cfx.state0);
+    fetchState.mockResolvedValue(fx.state);
+    render(<GridPaperView />);
+    const zone = screen.getByTestId("gp-evidence-zone");
+    await waitFor(() => expect(within(zone).queryAllByTestId("gp-evidence")).toHaveLength(1));
+    expect(zone.hidden).toBe(true);
+    zone.scrollIntoView = vi.fn();
+    fireEvent.click(screen.getByTestId("gc-mode-forward"));
+    fireEvent.click(await screen.findByTestId("gc-goto-evidence"));
+    expect(zone.hidden).toBe(false);
+    postEvidence.mockResolvedValueOnce({ outcome: "recorded", code: "RECORDED", message: "가격 근거를 저장했습니다", request_id: "x", state: fx.state });
+    fireEvent.change(screen.getByTestId("gp-ev-source"), { target: { value: "증권사 앱 일별 시세" } });
+    fireEvent.click(screen.getByTestId("gp-ev-price"));
+    fireEvent.click(screen.getByTestId("gp-ev-ex"));
+    fireEvent.click(screen.getByTestId("gp-ev-save"));
+    await waitFor(() => expect(text("gp-msg")).toBe("가격 근거를 저장했습니다"));
+    expect(postEvidence).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("gp-legacy")).toBeNull();
+  });
+
+  it("POC8-09 — 새 구역에서 [가격 근거 저장]을 눌러도 이전 방식만 필요한 날짜는 섞이지 않음 · 확인할 이유 칸", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    fetchCmpState.mockResolvedValue({ ...cfx.state1, ...pfx.review });
+    await open(fx.hold_state, false);
+    await waitFor(() => expect(screen.getByTestId("gc-price-save")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("gc-price-save"));
+    const cards = screen.getAllByTestId("gp-evidence");
+    expect(cards.map((s) => s.querySelector("h2")?.textContent)).toEqual(["가격 근거가 필요한 날짜 1일"]);
+    const rows = within(cards[0]).getAllByRole("row").map((r) => [...r.children].map((c) => c.textContent));
+    expect(rows[0]).toContain("확인할 이유");
+    expect(rows[1][0]).toBe("12/22(화)");
+    expect(rows[1][6]).toBe("직전 종가와 차이");
+  });
+
+  it("POC8-09 — 확인할 이유가 여러 가지면 한 줄에 하나씩(어느 쪽으로 저장해야 풀리는지까지)", async () => {
+    fetchCmpState.mockResolvedValue({ ...cfx.state1, ...pfx.review_blank });
+    await open(fx.hold_state, false);
+    fireEvent.click(await screen.findByTestId("gc-price-save"));
+    const row = within(screen.getAllByTestId("gp-evidence")[0]).getAllByRole("row")[1];
+    expect([...row.children[6].children].map((x) => x.textContent)).toEqual(["직전 종가와 차이", "키움 자료는 분배락일로 보임", "분배락일로 표시해 저장해야 풀림 · 분배락 없음으로 저장하면 보류"]);
+  });
+
+  it("POC8-09 — 이전 방식의 저장 칸 · 받은 키움 원가격과 다른 날은 저장 전에 알림(저장은 막지 않음 · Q4 (b))", async () => {
+    const day = fx.hold_state.evidence.needed[0];
+    const known = { [day.day]: { ohlc: [[day.open, day.high, day.low, day.close + 5]], close: null } };
+    fetchCmpState.mockResolvedValue({ ...cfx.state1, ...pfx.ok, price: { ...pfx.ok.price, known } });
+    await open(fx.hold_state);
+    await waitFor(() => expect(screen.getAllByText("키움 원가격(OCI)과 다름 · 저장하면 개인 모의에서 이 날짜가 보류됨")).toHaveLength(1));
+    expect(screen.getAllByTestId("gp-ev-save").length).toBeGreaterThan(0);
   });
 
   it("판정 Q6 — 새 구역의 [가격 근거 저장]을 누르면 숨겨 둔 근거 칸이 보이고 그 자리로 내려감(입력 값 그대로)", async () => {
@@ -508,6 +601,13 @@ describe("검증자 r1 F1 — 화면에 보인 값 = 저장하는 값", () => {
     fetchReplay.mockResolvedValueOnce(fx.hold);
     fireEvent.click(screen.getByTestId("gp-calc"));
     await waitFor(() => expect(screen.getByTestId("gp-evidence")).toBeTruthy());
+    // POC8-09 — 이전 방식을 접으면 그 결과가 필요로 하는 날짜도 근거 칸에서 빠지고, 다시 펼치면 돌아옴
+    const legacy = screen.getByTestId("gp-legacy") as HTMLDetailsElement;
+    legacy.open = false;
+    fireEvent(legacy, new Event("toggle"));
+    expect(screen.queryByTestId("gp-evidence")).toBeNull();
+    openLegacy();
+    expect(screen.getByTestId("gp-evidence")).toBeTruthy();
     expect(fx.hold.batch).not.toBe(fx.state.batch);
     fireEvent.change(screen.getByTestId("gp-ev-source"), { target: { value: "증권사 앱 일별 시세" } });
     fireEvent.click(screen.getByTestId("gp-ev-price"));
@@ -518,6 +618,18 @@ describe("검증자 r1 F1 — 화면에 보인 값 = 저장하는 값", () => {
     await waitFor(() => expect(postEvidence).toHaveBeenCalled());
     expect(postEvidence.mock.calls[0][0].batch).toBe(fx.hold.batch);
     await waitFor(() => expect(fetchReplay).toHaveBeenCalledTimes(2)); // stale 답 → 보고 있던 결과를 지금 자료판으로 다시
+  });
+
+  it("POC8-09 — 결과에서 온 근거 행도 받은 키움 원가격과 다르면 저장 전에 알림", async () => {
+    const day = (fx.hold.stop as unknown as { needed: { day: string; open: number; high: number; low: number; close: number }[] }).needed[0];
+    const known = { [day.day]: { ohlc: [[day.open, day.high, day.low - 5, day.close]], close: null } };
+    fetchCmpState.mockResolvedValue({ ...CMP_NO_ROWS, ...pfx.ok, price: { ...pfx.ok.price, known } });
+    await open();
+    fireEvent.change(screen.getByTestId("gp-in-date"), { target: { value: "2026-12-03" } });
+    fireEvent.change(screen.getByTestId("gp-in-budget"), { target: { value: "10000000" } });
+    fetchReplay.mockResolvedValueOnce(fx.hold);
+    fireEvent.click(screen.getByTestId("gp-calc"));
+    await waitFor(() => expect(screen.getByTestId("gp-evidence").textContent).toContain("키움 원가격(OCI)과 다름 · 저장하면 개인 모의에서 이 날짜가 보류됨"));
   });
 
   it("사례 결과의 근거 행(고정값)은 가격 근거 칸에 넣지 않는다", async () => {

@@ -15,6 +15,7 @@ from typing import Any, Mapping, Optional
 
 from app.grid_compare import basis as BS
 from app.grid_compare import compare as C
+from app.grid_compare import price_status as PS
 from app.grid_compare import records as R
 from app.grid_compare.schedule import Schedule, Unconfirmed
 from app.grid_compare.settings import (
@@ -28,7 +29,8 @@ from app.grid_compare.settings import (
     parse_setting,
     steps,
 )
-from app.range_paper.availability import KST
+from app.grid_price import judge as J
+from app.range_paper.availability import KST, parse_time
 
 DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")  # ASCII 숫자만
 
@@ -100,12 +102,12 @@ def _forward(root: Path, now: datetime, board: BS.Board, sched: Schedule) -> For
     ok = (
         d is not None
         and d.status in (BS.OK, BS.EX)
-        and d.source == BS.SRC_EV
+        and d.source in BS.SRC_DAILY
         and d.ohlc is not None
         and base_day in board.ev_of
     )
     close = d.ohlc[3] if ok else None  # type: ignore[union-attr]
-    # 기준 종가 근거 = 가격 근거 기록 번호 · 받은 시각 · 그날 네 값(계획 기록이 종가를 스스로 대조)
+    # 기준 종가 근거 = 근거 번호(직접 확인 기록 · 키움 원가격(OCI) 이력) · 받은 시각 · 그날 네 값(계획 기록이 종가를 스스로 대조)
     ev = (
         dict(board.ev_of[base_day], ohlc=list(d.ohlc))  # type: ignore[union-attr]
         if ok
@@ -116,9 +118,14 @@ def _forward(root: Path, now: datetime, board: BS.Board, sched: Schedule) -> For
         blocked = f"{unknown} 거래일 · 개장 시각 확인 필요"
     elif not ok:
         why = d.why if d is not None and d.why else "원가격 확인 전"
-        blocked = (
-            f"{base_day} 마감 원종가를 확인할 수 없음({why}) — [가격 근거 저장] 뒤 시작"
-        )
+        blocked = f"{base_day} 마감 원종가를 확인할 수 없음({why})"
+        if d is None or d.status != BS.HOLD:
+            come = board.oci.claim(base_day).kind == J.NONE  # 아직 오지 않은 날
+            blocked += (
+                " — [최신 자료 갱신]으로 받거나 [가격 근거 저장] 뒤 시작"
+                if come
+                else " — [가격 근거 저장] 뒤 시작"
+            )
     nd = at = None
     try:
         nd, t = sched.first_open_after(now)
@@ -237,22 +244,30 @@ def _load_all(root: Path) -> dict[str, Any]:
     }
 
 
-def _evidence_rows(root: Path, now: datetime, days: list[str]) -> dict[str, Any]:
+def _evidence_rows(
+    root: Path, now: datetime, days: list[str], board: BS.Board
+) -> tuple[dict[str, Any], dict[str, PS.Told], dict[str, str]]:
     """[가격 근거 저장] 공통 칸에 넣을 행 — 기존 사팔 화면과 같은 행 모양 · 같은 저장 묶음 값.
-    기존 저장이 '장 마감 뒤 받은 행'만 받으므로 그 행만 넣는다(판정 Q2 공통 자리 · 저장 경로는 기존 그대로)."""
+    기존 저장이 '장 마감 뒤 받은 행'만 받으므로 그 행만 넣는다(판정 Q2 공통 자리 · 저장 경로는 기존 그대로).
+    저장해도 풀리지 않을 행(`price_status.savable`)은 넣지 않고 그 날짜를 따로 돌려준다(POC8-09). 가운데 값 = 넣은 날에 저장 전에
+    알릴 분배락 여부."""
     from app.grid_paper import prices as PR
     from app.grid_paper import view as GPV
 
     try:
         g = GPV.Context.load(root, now)
-        rows = [
-            GPV._needed_json(g, g.rows[d])
-            for d in days
-            if d in g.rows and PR.closed_row(g.rows[d], now)
-        ]
+        got = {d: g.rows[d] for d in days if d in g.rows}
+        got = {d: r for d, r in got.items() if PR.closed_row(r, now)}
+        t = parse_time(g.batch)
+        good, unfit = PS.savable(
+            board,
+            {d: (r.open, r.high, r.low, r.close) for d, r in got.items()},
+            None if t is None else t.astimezone(KST).date().isoformat(),
+        )
+        rows = [GPV._needed_json(g, r) for d, r in got.items() if d in good]
     except Exception as e:  # noqa: BLE001 — 근거 칸만 비우고 비교는 그대로 쓴다
-        return {"batch": None, "rows": [], "error": type(e).__name__}
-    return {"batch": g.batch, "rows": rows, "error": None}
+        return {"batch": None, "rows": [], "error": type(e).__name__}, {}, {}
+    return {"batch": g.batch, "rows": rows, "error": None}, good, unfit
 
 
 def state(ctx: Context, bundle: bool) -> dict[str, Any]:
@@ -262,6 +277,7 @@ def state(ctx: Context, bundle: bool) -> dict[str, Any]:
     recs = _load_all(ctx.root)
     f = ctx.forward
     kw = b.kiwoom
+    ev, good, unfit = _evidence_rows(ctx.root, ctx.now, need, b)
     return C.plain(
         {
             "now": ctx.now.astimezone(KST).isoformat(),
@@ -273,7 +289,17 @@ def state(ctx: Context, bundle: bool) -> dict[str, Any]:
             "segments": segs,
             "blocked": _runs(b),
             "needed_evidence": need,
-            "evidence_rows": _evidence_rows(ctx.root, ctx.now, need),
+            "evidence_rows": ev,
+            "price": PS.build(
+                ctx.root,
+                ctx.now,
+                b,
+                f.base_day,
+                unfit,
+                good,
+                # DB 파일이 없는 것은 '아직 받지 않음' — 있는데 읽지 못한 것과 구분한다
+                ev["error"] is not None and (ctx.root / PS.MARKET_DB).is_file(),
+            ),
             "kiwoom": {
                 "passed": len(kw.get("passed") or []),
                 "from": (kw.get("passed") or [None])[0],

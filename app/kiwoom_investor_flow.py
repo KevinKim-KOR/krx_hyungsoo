@@ -1,7 +1,8 @@
-"""POC6-01 — 키움 REST `ka10051`(업종별투자자순매수) 코스피 종합 행 읽기(인증 · 이 조회만).
+"""POC6-01 — 키움 REST `ka10051`(업종별투자자순매수) 코스피 종합 행 읽기(인증 · 읽기 조회만).
 
 사용자 승인 범위(2026-10-20): 접근토큰 발급(`au10001`) + `ka10051`(코스피 `mrkt_tp=0` · 금액 `amt_qty_tp=0` ·
-KRX `stex_tp=1`)뿐이다. 주문 · 잔고 · 다른 TR · SDK 없음. 앱키는 `.env`(`KIWOOM_APP_KEY` ·
+KRX `stex_tp=1`) · POC8-09 부터 `ka11081`(ETF 일봉 · 원주가 `upd_stkpc_tp=0` · OCI 일일 수집의 가격 근거 단계만)
+뿐이다. 주문 · 잔고 · 다른 TR · SDK 없음. 앱키는 `.env`(`KIWOOM_APP_KEY` ·
 `KIWOOM_APP_SECRET` · PC 와 POC6-05 OCI 일일 수집 · OCI 는 사용자가 설정 · 등록 IP)
 에서만 읽고, 키 · 토큰은 로그 · 예외 문구 · 응답에 싣지 않는다. 토큰은 이 프로세스
 메모리에서만 재사용한다(만료 5분 전 다시 발급 · 디스크 저장 없음).
@@ -14,6 +15,7 @@ KRX `stex_tp=1`)뿐이다. 주문 · 잔고 · 다른 TR · SDK 없음. 앱키�
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Optional
@@ -23,6 +25,9 @@ import requests
 HOST = "https://api.kiwoom.com"
 TOKEN_PATH = "/oauth2/token"
 SECT_PATH = "/api/dostk/sect"
+CHART_PATH = "/api/dostk/chart"
+DAILY_API = "ka11081"
+RAW_PRICE = "0"  # upd_stkpc_tp — 0 = 고쳐 쓰지 않은 값
 REQUEST_TIMEOUT_S = 15
 KOSPI_ROW = "001"
 EOK_TO_WON = 100_000_000
@@ -156,3 +161,37 @@ class KiwoomClient:
         if not isinstance(price, str) or not _SIGNED_INT.match(price.strip()):
             raise KiwoomFlowError(f"{base_date} 지수값을 읽을 수 없음: {price!r}")
         return nets, abs(int(price.strip())) / 100
+
+    def issue_token(self) -> None:
+        """토큰만 먼저 발급한다(이미 유효하면 부르지 않음) — 부르는 쪽이 토큰 · 조회 횟수를 나눠 센다."""
+        self._token_value()
+
+    def etf_daily_raw(self, ticker: str, base_date: str) -> tuple[str, dict]:
+        """`ticker` 의 원주가 일봉 한 번(`base_date` 부터 과거로 · 이어받기 없음) → (응답 글자 그대로, 해석한 값).
+
+        앞서 `issue_token` 으로 받은 토큰이 있으면 그대로 쓴다(이 조회 안에서 다시 발급하지 않음)."""
+        token = self._token or self._token_value()
+        r = self._post(
+            HOST + CHART_PATH,
+            json={
+                "stk_cd": ticker,
+                "base_dt": base_date.replace("-", ""),
+                "upd_stkpc_tp": RAW_PRICE,
+            },
+            headers={
+                "Content-Type": "application/json;charset=UTF-8",
+                "authorization": f"Bearer {token}",
+                "api-id": DAILY_API,
+            },
+            timeout=REQUEST_TIMEOUT_S,
+        )
+        text = r.text
+        try:
+            body = json.loads(text)
+        except ValueError as e:
+            raise KiwoomFlowError(f"일봉 응답 형식 오류(HTTP {r.status_code})") from e
+        if not isinstance(body, dict):
+            raise KiwoomFlowError(f"일봉 응답 형식 오류(HTTP {r.status_code})")
+        if r.status_code != 200 or body.get("return_code") not in (0, "0"):
+            raise KiwoomFlowError(f"일봉 조회 실패({_reason(r, body)})")
+        return text, body

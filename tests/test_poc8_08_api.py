@@ -868,11 +868,10 @@ def test_plan_rows_checks_base_and_stops_at_unconfirmed_day(env):
     )
     b2 = BS.build(r2, kst("2026-12-23T10:00:00"), Schedule.load(r2))
     assert b2.days["2026-12-22"].status == BS.NEED
-    # 기준일 값을 확인할 수 없으면 평가하지 않음
+    # 기준일이 근거 필요면 평가하지 않고 '근거를 저장하면 평가'(POC8-09 — 저장으로 풀리는 날)
     rows, stop, kind = P.plan_rows(b2, "2026-12-22", close, "2026-12-23")
-    assert (
-        rows == [] and kind == P.STOP_BLOCKED and stop.startswith("기준일 2026-12-22")
-    )
+    assert rows == [] and kind == P.STOP_NEED and stop.startswith("기준일 2026-12-22")
+    assert "근거를 저장하면 평가" in stop
     # 시작 전 거래일이 근거 필요면 '근거를 저장하면 평가'
     rows, stop, kind = P.plan_rows(b2, "2026-12-18", close, "2026-12-22")
     assert rows == [] and kind == P.STOP_NEED and "근거를 저장하면 평가" in stop

@@ -11,6 +11,7 @@ import { request } from "./core";
 import type { GridNeededRow } from "./gridPaper";
 
 export type Num = string;
+export type Px = number | null; // 원가격 한 칸 — 키움 응답에서 읽지 못한 칸 = null
 export type Entry = "open" | "dip";
 export type Choice = "A" | "B" | "both_hold" | "undecided";
 export type Side = "A" | "B";
@@ -87,11 +88,94 @@ export interface CmpForward {
   base_day: string | null;
   base_close: number | null;
   base_ok: boolean;
-  base_evidence: { request_id: string; fetched_at: string; ohlc: number[] } | null;
+  // 직접 확인 = 가격 근거 기록 번호 · 키움 원가격(OCI) = 이력 식별값과 수집 묶음 번호(POC8-09)
+  base_evidence: ({ request_id: string } | { source: string; ledger: string; run_id: string }) & { fetched_at: string; ohlc: number[] } | null;
   lookup_close: number | null;
   next_day: string | null;
   next_open_at: string | null;
   blocked: string;
+}
+
+// POC8-09(PLAN V1 §7) — 마지막 마감일의 가격 근거 상태와 날짜별 근거(판정은 서버)
+export interface CmpPriceValue {
+  source: "oci" | "manual" | "official" | "notice" | "fixed"; // notice = 분배락 공시 · fixed = 앞서 보관한 고정 원천
+  at: string | null;
+  ohlc?: [Px, Px, Px, Px]
+  close?: number;
+  /** 분배락 여부가 출처끼리 반대일 때만 — 그 출처가 말하는 것(참 = 분배락일) */
+  ex?: boolean;
+}
+
+/** 분배락일을 무엇으로 정했나 — code 키움 수정구분 · notice 공시 · manual 직접 확인 · guess 추정(확인된 근거 없음) */
+export type CmpExBy = "" | "code" | "notice" | "manual" | "guess";
+
+/** 직전 종가와 키움 기준가가 다른 날의 두 숫자(이어지는 날 = null) */
+export interface CmpPriceGap {
+  prev_day: string;
+  prev_close: number;
+  base: number;
+  close: number;
+}
+
+export interface CmpPriceRow {
+  day: string;
+  status: "ok" | "ex" | "hold" | "need";
+  ohlc: [Px, Px, Px, Px] | null;
+  source: "oci" | "manual" | "both" | "none";
+  why: string;
+  by: CmpExBy;
+  note: string;
+  rights: CmpRights | null;
+  /** 받은 거래소 공식 종가 — 서로 다른 값을 모두(받은 순서) · null = 이력을 읽지 못해 받았는지 모름 */
+  official: number[] | null;
+  /** 공식 종가가 빈 까닭이 '아직 없음'이 아니라 OCI 가 읽지 못했거나 약속과 달라 뺀 것 */
+  official_lost?: boolean;
+  /** 보이는 종가와 공식 종가가 모두 같은가(견줄 값이 없으면 null) */
+  official_same: boolean | null;
+  values: CmpPriceValue[];
+}
+
+export interface CmpRights {
+  ex: boolean;
+  source: "notice" | "oci" | "fixed" | "manual";
+}
+
+export interface CmpPrice {
+  state: "ok" | "waiting" | "review" | "hold" | "failed" | null;
+  day: string | null;
+  source: "oci" | "manual" | "both" | null;
+  why: string;
+  by: CmpExBy;
+  note: string;
+  gap: CmpPriceGap | null;
+  /** 응답 사이에 바뀐 것(기준가 · 권리 표시)을 나란히 */
+  change: string;
+  /** 차이가 있는데 자동으로 정하지 못한 까닭 · 받은 권리 표시(한 줄에 하나) */
+  unsure?: string[];
+  /** 저장 칸에 넣은 날에 이미 정해진 분배락 여부(반대로 저장하면 보류) */
+  rights: CmpRights | null;
+  /** 멈춘 이유가 네 가격 · 종가의 차이인가(아니면 분배락 여부 · 기준가) */
+  by_price: boolean;
+  values: CmpPriceValue[];
+  expected_at: string | null;
+  due: boolean;
+  reason: string;
+  reason_from: "oci" | "pull" | "bundle" | "broken" | null;
+  /** 받아 둔 근거를 읽지 못할 때 푸는 길 — pull 다시 받기 · next 다음 수집본 · clock 기기 시계 · check 개발자 확인 */
+  fix: "" | "pull" | "next" | "clock" | "check";
+  last_ok: string | null;
+  /** 저장 칸에 넣을 시세 행 — ready 있음 · none 없음 · unread 읽지 못함 · 저장해도 풀리지 않아 뺌(differs 값이 다름 · late 분배락 뒤에 받은 앞 날짜 값 · locked 분배락 여부를 어느 쪽으로 저장해도 반대) */
+  save: "none" | "ready" | "unread" | "differs" | "late" | "locked";
+  /** 이 기기의 시세를 읽지 못함(행이 없는 것과 다름) */
+  rows_error?: boolean;
+  differs: string[];
+  late: string[];
+  locked?: string[];
+  past: { day: string; status: string; why: string }[];
+  evidence: { id: string | null; made_at: string | null; received_at: string | null };
+  rows: CmpPriceRow[];
+  /** 받은 키움 원가격 · 공식 종가(날짜별) — 이전 고정 가격 방식의 저장 칸에서 다른 값을 미리 알리는 데만 */
+  known: Record<string, { ohlc: [Px, Px, Px, Px][]; closes: number[] }>;
 }
 
 export interface CmpUnread {
@@ -113,6 +197,7 @@ export interface CmpState {
   needed_evidence: string[];
   // [가격 근거 저장] 공통 칸에 넣을 행(기존 사팔 화면과 같은 행 모양 · 장 마감 뒤 받은 행만) — 저장은 기존 경로 그대로
   evidence_rows: { batch: string | null; rows: GridNeededRow[]; error: string | null };
+  price?: CmpPrice; // 앞 판 서버에는 없음
   kiwoom: { passed: number; from: string | null; through: string | null; held: Record<string, string>; text: string };
   sources: { name: string; path: string; sha256: string; rows: number }[];
   unread_sources: { what: string; why: string }[];

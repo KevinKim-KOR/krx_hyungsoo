@@ -11,6 +11,10 @@
 //   「이전 고정 가격 방식」 접힘 안에 그대로 · 가격 근거 패널만 그 밖 공통 자리(두 방식이 함께 씀 · 동작 그대로).
 // POC8-08 화면 간소화 Q6 — 가격 근거 패널은 필요할 때만 보임: [가격 근거 저장]을 눌렀을 때 · 「이전 고정 가격 방식」을 펼쳤을 때.
 //   숨겨도 패널은 그대로 붙어 있다(입력 값 유지 · 저장 경로 그대로).
+// POC8-09(PLAN V1 §7 · 판정 Q4 (b)) — 맨 위 '최근 확인 가격' 줄은 「이전 고정 가격 방식」 안으로 · 그 방식만 필요로 하는 근거 날짜는
+//   그 방식을 펼쳤을 때만 근거 칸에 넣는다(새 방식의 자동 근거와 섞이지 않게).
+// POC8-09 Q8 판정 §4 — 저장한 이전 모의가 하나도 없으면 「이전 고정 가격 방식」을 그리지 않는다(읽지 못한 계획이 있으면 보임).
+//   기록 · 계산 · 저장 경로는 그대로 두고 화면 조건만 둔다.
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchGridPlan,
@@ -23,6 +27,8 @@ import {
   type GridReplay,
   type GridState,
 } from "@/lib/api/gridPaper";
+import type { CmpPrice } from "@/lib/api/gridCompare";
+import { knownWarn } from "@/lib/gridPriceText";
 import { md, mdHmKst, openLabel, won } from "@/lib/gridPaperText";
 import { newSaveId } from "../holdings_manage/format";
 import { useTodayRefresh } from "../today/useTodayRefresh";
@@ -52,6 +58,7 @@ export default function GridPaperView() {
   const evKey = useRef(new Map<string, string>());
   const seq = useRef(0);
   const [cmpTick, setCmpTick] = useState(0);
+  const [known, setKnown] = useState<CmpPrice["known"]>({}); // 받은 키움 원가격(POC8-09) — 이전 방식의 저장 칸이 다른 값을 미리 알림
   const [cmpNeed, setCmpNeed] = useState<NeedRow[]>([]); // POC8-08 판정 Q2 — 새 비교 · 앞으로 모의가 필요한 근거 행(공통 칸)
   const evRef = useRef<HTMLDivElement | null>(null);
   const [legacyOpen, setLegacyOpen] = useState(false);
@@ -230,14 +237,13 @@ export default function GridPaperView() {
 
   // 근거 행 = 지금 자료판 행(상태 · 전향 · 회고 결과). 사례는 고정값 행이라 넣지 않는다. 행마다 그 응답의 자료판을 붙인다.
   const needed = new Map<string, NeedRow>();
-  if (st) for (const r of st.evidence.needed) needed.set(r.day, { ...r, batch: st.batch });
-  if (shown.type === "replay" && shown.r.kind !== "case") for (const r of shown.r.stop.needed) needed.set(r.day, { ...r, batch: shown.r.batch });
-  for (const r of cmpNeed) if (!needed.has(r.day)) needed.set(r.day, r);
+  if (legacyOpen && st) for (const r of st.evidence.needed) needed.set(r.day, { ...r, batch: st.batch, why: knownWarn(r, known) });
+  if (legacyOpen && shown.type === "replay" && shown.r.kind !== "case") for (const r of shown.r.stop.needed) needed.set(r.day, { ...r, batch: shown.r.batch, why: knownWarn(r, known) });
+  for (const r of cmpNeed) needed.set(r.day, { ...(needed.get(r.day) ?? r), why: r.why });
   const groups = evidenceGroups(
     [...needed.values()].sort((a, b) => a.day.localeCompare(b.day)),
     st?.evidence.max_rows ?? 1,
   );
-  const evidenceDays = groups.flat().map((r) => r.day);
   const gotoEvidence = () => {
     if (!groups.length) {
       setMsg({ text: "근거를 저장할 시세 행이 아직 없습니다 — [최신 자료 갱신] 뒤 다시 확인해 주세요", warn: true });
@@ -247,6 +253,7 @@ export default function GridPaperView() {
     setEvGo((n) => n + 1); // 보이게 한 뒤 그린 다음에 내려간다
   };
   const evShown = legacyOpen || evAsked;
+  const hasLegacy = !!st && st.plans.length + st.bad_plans.length > 0;
 
   return (
     <section aria-labelledby="gp-h" className="ec-root gp-root">
@@ -276,6 +283,12 @@ export default function GridPaperView() {
           화면 상태를 읽지 못했습니다 — [다시 읽기]를 눌러 주세요({stErr})
         </p>
       ) : null}
+      <GridCompareView reloadKey={cmpTick} locked={locked} onGotoEvidence={gotoEvidence} onEvidenceRows={setCmpNeed} onKnownPrices={setKnown} />
+      {hasLegacy ? (
+      <details className="tc-card gp-card gp-legacy" data-testid="gp-legacy" onToggle={(e) => setLegacyOpen(e.currentTarget.open)}>
+        <summary>
+          이전 고정 가격 방식 <span className="tc-small tc-muted">· 기존 사례 3개 · 저장한 전향 모의 · 기존 계획 칸(기존 기록 그대로)</span>
+        </summary>
       {st ? (
         <p className="tc-small" data-testid="gp-latest">
           {st.latest
@@ -284,11 +297,6 @@ export default function GridPaperView() {
           {st.next_open ? ` · 지금 시작하면 ${openLabel(st.next_open)} 시가부터` : ""}
         </p>
       ) : null}
-      <GridCompareView reloadKey={cmpTick} locked={locked} evidenceDays={evidenceDays} onGotoEvidence={gotoEvidence} onEvidenceRows={setCmpNeed} />
-      <details className="tc-card gp-card gp-legacy" data-testid="gp-legacy" onToggle={(e) => setLegacyOpen(e.currentTarget.open)}>
-        <summary>
-          이전 고정 가격 방식 <span className="tc-small tc-muted">· 기존 사례 3개 · 저장한 전향 모의 · 기존 계획 칸(기존 기록 그대로)</span>
-        </summary>
       {st ? (
         <div className="wr-actions" data-testid="gp-cases">
           <span className="gp-sub">실제 검산 사례</span>
@@ -323,6 +331,7 @@ export default function GridPaperView() {
       {shown.type === "replay" ? <GridResult r={shown.r} /> : null}
       <GridPlanForm value={form} latestDay={st?.latest?.day ?? null} busy={loading} onChange={setForm} onCalc={calc} />
       </details>
+      ) : null}
       {msg ? (
         <p className={msg.warn ? "tc-warn" : "tc-ok"} data-testid="gp-msg">
           {msg.text}

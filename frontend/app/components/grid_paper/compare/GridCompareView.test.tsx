@@ -33,8 +33,8 @@ const type = (id: string, v: string) => fireEvent.change(screen.getByTestId(id),
 const gotoEvidence = vi.fn();
 const onRows = vi.fn();
 
-function view(props: Partial<{ reloadKey: number; locked: string | null; evidenceDays: string[] }> = {}) {
-  return <GridCompareView reloadKey={props.reloadKey ?? 0} locked={props.locked ?? null} evidenceDays={props.evidenceDays ?? []} onGotoEvidence={gotoEvidence} onEvidenceRows={onRows} />;
+function view(props: Partial<{ reloadKey: number; locked: string | null }> = {}) {
+  return <GridCompareView reloadKey={props.reloadKey ?? 0} locked={props.locked ?? null} onGotoEvidence={gotoEvidence} onEvidenceRows={onRows} />;
 }
 
 async function open(state: unknown = fx.state0, props = {}) {
@@ -470,13 +470,12 @@ describe("AC3 · AC4 — 모의 준비 · 앞으로 모의", () => {
     expect(text("gc-plan")).toContain("변경 이유 · 이유 비움");
   });
 
-  it("근거가 없으면 시작 막음 · 조회 종가와 원가격 확인 전을 따로 · [가격 근거 저장]은 공통 패널로", async () => {
-    await open(fx.state0, { evidenceDays: ["2026-12-07", "2026-12-08"] });
+  it("근거가 없으면 시작 막음 · 조회 종가는 '원가격 확인 전'으로 · [가격 근거 저장]은 공통 패널로", async () => {
+    await open(fx.state0);
     fireEvent.click(screen.getByTestId("gc-mode-forward"));
     expect(text("gc-fwd-blocked")).toContain("지금은 시작할 수 없음");
-    expect(text("gc-fwd-blocked")).toContain("2026-12-22 마감 원종가를 확인할 수 없음(가격 근거 필요)");
-    expect(text("gc-fwd-blocked")).toContain("마지막 마감일 12/22(화) · 조회 종가 83,200원 · 원가격 확인 전");
-    expect(text("gc-fwd-blocked")).toContain("장 마감 뒤 받은 시세가 아직 없어 지금 근거를 저장할 수 없는 날: 12/9 · 12/10");
+    expect(text("gc-fwd-blocked")).toContain("12/22(화) 마감 가격을 아직 받지 않음");
+    expect(text("gc-fwd-blocked")).toContain("대조할 12/22(화) 시세 행 · 있음(조회 종가 83,200원 · 원가격 확인 전)");
     expect((screen.getByTestId("gc-start") as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByTestId("gc-goto-evidence"));
     expect(gotoEvidence).toHaveBeenCalledTimes(1);
@@ -486,7 +485,7 @@ describe("AC3 · AC4 — 모의 준비 · 앞으로 모의", () => {
   it("판정 Q2 — 이 화면이 필요한 근거 행을 공통 칸으로 올림(행마다 그 상태의 자료판) · 행을 못 읽으면 안내", async () => {
     await open(fx.state0);
     const ev = fx.state0.evidence_rows;
-    await waitFor(() => expect(onRows).toHaveBeenLastCalledWith(ev.rows.map((r) => ({ ...r, batch: ev.batch }))));
+    await waitFor(() => expect(onRows).toHaveBeenLastCalledWith(ev.rows.map((r) => ({ ...r, batch: ev.batch, why: "" }))));
     expect(onRows.mock.lastCall?.[0].map((r: { day: string }) => r.day)).toEqual(fx.state0.needed_evidence);
     expect(screen.queryByTestId("gc-ev-rows-error")).toBeNull();
     cleanup();
@@ -561,7 +560,7 @@ describe("AC4 — 내 모의 계획 · 결과 보관 · 보관한 비교 열기"
     await waitFor(() => expect(screen.getByTestId("gc-plan-stop")).toBeTruthy());
     expect(within(screen.getByTestId("gc-plan-stop")).getAllByRole("listitem").map((l) => l.textContent)).toEqual([
       "아직 평가한 날 없음",
-      "시작 전 거래일 2026-12-23 가격 근거 필요 — 근거를 저장하면 평가",
+      "시작 전 거래일 12/23(수) 가격 근거 필요 — 근거를 저장하면 평가",
       "가격 근거 저장 뒤 같은 시작점에서 다시 계산",
     ]);
     expect(screen.queryByTestId("gc-plan-running")).toBeNull();

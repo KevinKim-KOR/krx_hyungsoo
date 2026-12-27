@@ -50,7 +50,7 @@ export interface RefreshAllPrevdayStep {
   reason?: string | null;
   id?: string | null;
   expected_date?: string | null;
-  items?: Partial<Record<"kospi" | "flows" | "vix" | "usdkrw" | "wti", PrevdayItem>>;
+  items?: Partial<Record<"kospi" | "flows" | "price" | "vix" | "usdkrw" | "wti", PrevdayItem>>;
 }
 
 // POC6-31 STEP 2(PLAN 판정 Q5 (b) · Q20) — 보유 구성종목: ② 시작 요청 · 해당 ③ 뒤 · 화면에는 번호 없는 별도 줄.

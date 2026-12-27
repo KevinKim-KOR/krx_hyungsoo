@@ -9,7 +9,8 @@ import { useState } from "react";
 import type { GridNeededRow } from "@/lib/api/gridPaper";
 import { md, mdHmKst, won } from "@/lib/gridPaperText";
 
-export type NeedRow = GridNeededRow & { batch: string | null };
+// why = 확인할 이유(POC8-09 · 키움 원가격이 있는데 자동으로 정하지 못한 날 · 분배락 여부를 말하는 근거가 있는 날만) — 한 줄에 하나
+export type NeedRow = GridNeededRow & { batch: string | null; why?: string };
 
 export type EvidenceSave = { rows: NeedRow[]; batch: string | null; source: string; ex_dates: string[]; confirm_price: boolean; confirm_ex: boolean };
 
@@ -41,6 +42,7 @@ export default function GridEvidencePanel({ rows, part, busy, locked, onSave }: 
   const [okPrice, setOkPrice] = useState(false);
   const [okEx, setOkEx] = useState(false);
   if (!rows.length) return null;
+  const whys = rows.some((r) => r.why);
   const toggle = (d: string) => setEx((xs) => (xs.includes(d) ? xs.filter((x) => x !== d) : [...xs, d]));
   // 버튼이 꺼진 이유(AC5 2차) — 갱신 중 · 저장 중이 아닐 때 아직 비어 있는 것만 버튼 옆에
   const missing = [!source.trim() ? "대조한 출처 적기" : null, !okPrice ? "'네 값이 같습니다' 확인" : null, !okEx ? "분배락 확인" : null].filter(
@@ -67,6 +69,7 @@ export default function GridEvidencePanel({ rows, part, busy, locked, onSave }: 
               <th className="n">저가</th>
               <th className="n">종가</th>
               <th>받은 시각</th>
+              {whys ? <th>확인할 이유</th> : null}
               <th>분배락 있던 날</th>
             </tr>
           </thead>
@@ -79,6 +82,7 @@ export default function GridEvidencePanel({ rows, part, busy, locked, onSave }: 
                 <td className="n">{won(r.low)}</td>
                 <td className="n">{won(r.close)}</td>
                 <td>{mdHmKst(r.fetched_at)}</td>
+                {whys ? <td className={r.why ? "tc-warn" : undefined}>{r.why ? r.why.split("\n").map((x) => <div key={x}>{x}</div>) : "—"}</td> : null}
                 <td>
                   <label className="ec-check">
                     <input type="checkbox" checked={ex.includes(r.day)} onChange={() => toggle(r.day)} />

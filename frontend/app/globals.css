@@ -4803,12 +4803,33 @@ details.gp-card:not([open]) { gap: 0; }
 /* align-content: start — A · B 칸 높이가 달라도(배정액 글 줄 수) 남는 높이를 줄마다 나누지 않아 칸 위끝이 나란히(화면 간소화 Q6) */
 .gc-setting { display: grid; gap: 8px; align-content: start; min-width: 0; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 10px; }
 .gc-setting-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 40px; }
-.gc-radios { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; }
+.gc-radios { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; font-size: 16px; }
+/* 형수님 의견(2026-12-26) — 라디오 버튼과 글자가 작아 함께 키움 */
+.gc-radios > .gp-sub { font-size: 16px; }
+.gc-radios > .ec-check { gap: 8px; margin: 0; min-height: 40px; font-size: 16px; color: var(--fg); cursor: pointer; }
+.gc-radios > .ec-check > input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--accent); }
 .gc-err { color: #b3261e; font-style: normal; font-size: 13px; }
 .gc-alloc { margin: 0; color: var(--muted); }
 .gc-out { min-height: 40px; display: flex; align-items: center; font-size: 15px; color: var(--fg); }
 .gc-bullets { margin: 0; padding-left: 20px; display: grid; gap: 3px; font-size: 14px; }
 .gc-strong { font-weight: 700; font-size: 15px; }
+/* POC8-09 가격 근거 상태 칸 — 멈춘 이유를 크게: 한 줄 이유 → 서로 다른 값 → 뜻 → 할 일 */
+.gc-cause { display: grid; gap: 10px; padding: 14px 18px; border-left: 5px solid #f59e0b; background: #fff8eb; border-radius: 8px; }
+.gc-cause p { margin: 0; font-size: 15px; }
+.gc-cause > .gc-bullets { font-size: 15px; }
+.gc-row-note { display: block; margin-top: 2px; font-size: 13px; color: var(--fg); }
+.gc-cause .gc-cause-head, .gp-card > .gc-todo { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 12px; align-items: baseline; font-size: 18px; line-height: 1.45; }
+.gc-cause-head > span, .gc-todo > span { font-size: 15px; font-weight: 700; color: #8a4b00; }
+.gp-card > .gc-todo { padding: 0 18px 0 23px; font-size: 16px; }
+.gc-todo > span { color: var(--accent); }
+.gc-cause-vs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.gc-cause-vs > i { font-style: normal; font-size: 26px; font-weight: 700; color: #8a4b00; }
+.gc-cause-cell { display: grid; gap: 2px; min-width: 240px; max-width: 100%; padding: 10px 16px; border: 1px solid #f3d9a8; border-radius: 10px; background: var(--card); }
+.gc-cause-cell > span { font-size: 14px; font-weight: 600; }
+.gc-cause-cell > b { font-size: 24px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.gc-cause-cell > small { font-size: 13px; color: var(--muted); }
+.gc-stop > b { font-size: 17px; }
+.gc-stop > .gc-bullets { font-size: 16px; }
 .gc-flip { display: grid; gap: 4px; padding: 8px 12px; border-left: 4px solid #f59e0b; background: #fff8eb; border-radius: 6px; font-size: 14px; }
 .gc-choice { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border-soft); }
 .gc-reason { display: grid; gap: 4px; max-width: 720px; }
@@ -4831,3 +4852,4 @@ details.gp-card:not([open]) { gap: 0; }
 .gc-root .gp-form label { align-content: start; }
 .gp-legacy > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
 .gp-ev-zone { display: grid; gap: 12px; min-width: 0; }
+.gp-ev-zone[hidden] { display: none; } /* display: grid 가 숨김 표시를 덮지 않게(POC8-09) */

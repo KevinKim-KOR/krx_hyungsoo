@@ -26,13 +26,16 @@ import {
   type CmpState,
   type CmpSteps,
   type Side,
+  type CmpPrice,
 } from "@/lib/api/gridCompare";
 import { commaInput, copyText, digitsOnly, md, mdHmKst, mdShort, range, reasonLabel, settingText, signedN, trimNum, wonN } from "@/lib/gridCompareText";
+import { needWhy } from "@/lib/gridPriceText";
 import { newSaveId } from "../../holdings_manage/format";
-import { EMPTY_SETTING, PeriodTable, SettingFields, StepsTable, baseOf, segmentOf } from "./CompareInputs";
+import { EMPTY_SETTING, PeriodTable, SaveOr, SettingFields, StepsTable, baseOf, segmentOf } from "./CompareInputs";
 import CompareResult from "./CompareResult";
 import ForwardPanel, { type Draft } from "./ForwardPanel";
 import PlanPanel from "./PlanPanel";
+import PriceStatusCard from "./PriceStatusCard";
 import type { NeedRow } from "../GridEvidencePanel";
 
 type Mode = null | "compare" | "forward" | "plan";
@@ -70,13 +73,14 @@ const draftKey = (d: Draft | null) => (d ? JSON.stringify([plain(d.budget), d.se
 interface Props {
   reloadKey: number;
   locked: string | null;
-  evidenceDays: string[];
   onGotoEvidence: () => void;
   // 판정 Q2 — 이 화면이 필요한 근거 행을 공통 [가격 근거 저장] 칸으로 올린다(저장 묶음 값을 행마다 붙여서)
   onEvidenceRows?: (rows: NeedRow[]) => void;
+  // 받은 키움 원가격 · 공식 종가 — 이전 고정 가격 방식의 저장 칸이 다른 값을 미리 알리는 데 쓴다(POC8-09)
+  onKnownPrices?: (known: CmpPrice["known"]) => void;
 }
 
-export default function GridCompareView({ reloadKey, locked: outerLock, evidenceDays, onGotoEvidence, onEvidenceRows }: Props) {
+export default function GridCompareView({ reloadKey, locked: outerLock, onGotoEvidence, onEvidenceRows, onKnownPrices }: Props) {
   const [st, setSt] = useState<CmpState | null>(null);
   const [stErr, setStErr] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>(null);
@@ -191,8 +195,10 @@ export default function GridCompareView({ reloadKey, locked: outerLock, evidence
 
   useEffect(() => {
     const ev = st?.evidence_rows;
-    onEvidenceRows?.(ev ? ev.rows.map((r) => ({ ...r, batch: ev.batch })) : []);
-  }, [st, onEvidenceRows]);
+    const why = new Map((st?.price?.rows ?? []).map((r) => [r.day, needWhy(r)])); // 확인할 이유(POC8-09)
+    onEvidenceRows?.(ev ? ev.rows.map((r) => ({ ...r, batch: ev.batch, why: why.get(r.day) ?? "" })) : []);
+    if (st?.price?.known) onKnownPrices?.(st.price.known);
+  }, [st, onEvidenceRows, onKnownPrices]);
 
   const locked = outerLock ?? (st?.bundle_running ? LOCK_TEXT : null);
 
@@ -381,7 +387,6 @@ export default function GridCompareView({ reloadKey, locked: outerLock, evidence
   const base = seg ? baseOf(seg, input.first) : null;
   const liveStale = shown && shown.q ? (JSON.stringify(cleanQ(shown.q)) !== JSON.stringify(cleanQ(input)) ? "지금 칸이 그 결과의 조건과 다름" : null) : null;
   const copy = shown ? copyText(shown.cmp, choice, reason) : "";
-  const missing = st.needed_evidence.filter((d) => !evidenceDays.includes(d));
   const storedFlags = {
     save: !!shown && !!choice && stored.current.has(saveKey(shown, choice)),
     A: !!shown && stored.current.has(saveKey(shown, "A")),
@@ -409,6 +414,7 @@ export default function GridCompareView({ reloadKey, locked: outerLock, evidence
 
   return (
     <div className="gc-root" data-testid="gc-root">
+      <PriceStatusCard st={st} onGotoEvidence={onGotoEvidence} />
       <section className="tc-card gp-card" aria-label="무엇을 하시겠어요" data-testid="gc-modes">
         <h2 className="gp-h2">무엇을 하시겠어요?</h2>
         <div className="gc-mode-row">
@@ -605,9 +611,13 @@ export default function GridCompareView({ reloadKey, locked: outerLock, evidence
                 {blocked.needed_evidence?.length ? (
                   <li>
                     근거 필요 · {range(blocked.needed_evidence[0], blocked.needed_evidence[blocked.needed_evidence.length - 1])}{" "}
-                    <button type="button" className="wb-btn btn-md" onClick={onGotoEvidence}>
-                      가격 근거 저장
-                    </button>
+                    <SaveOr
+                      st={st}
+                      from={blocked.needed_evidence[0]}
+                      to={blocked.needed_evidence[blocked.needed_evidence.length - 1]}
+                      onEvidence={onGotoEvidence}
+                      testid="gc-blocked-evidence"
+                    />
                   </li>
                 ) : null}
               </ul>
@@ -642,7 +652,6 @@ export default function GridCompareView({ reloadKey, locked: outerLock, evidence
           stepsStale={!!fwdSteps && fwdStepsFor !== draftKey(draft)}
           busy={saving || loading}
           locked={locked}
-          missingEvidence={missing}
           onDraft={editDraft}
           onSteps={() => void loadFwdSteps()}
           onStart={() => void startPlan()}
@@ -653,6 +662,7 @@ export default function GridCompareView({ reloadKey, locked: outerLock, evidence
         <PlanPanel
           name={st.name}
           v={plan}
+          st={st}
           busy={saving || loading}
           locked={locked}
           onReload={() => void loadState().then(() => openPlan(plan.plan.request_id))}

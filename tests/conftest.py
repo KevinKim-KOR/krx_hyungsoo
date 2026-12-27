@@ -39,6 +39,7 @@ from app import (  # noqa: E402
     pc_quick_quotes,
     store,
 )
+from app.oci_flow_import import PullOutcome  # noqa: E402
 
 # 세션 전후 비교 대상 — POC4-01 사고에서 전체 회귀가 실제로 쓴 라이브 경로 5곳.
 # 하위 프로세스처럼 가드 밖에서 쓰는 경우를 여기서 잡는다.
@@ -201,6 +202,12 @@ def _isolated_store(tmp_path, monkeypatch):
         pc_prevday_fill,
         "PREVDAY_FILE",
         Path(tmp_path) / "market_cache" / "prevday_fill_latest.json",
+    )
+    # POC8-09: ③ 의 '가격 근거' 항목이 시험에서 실제 OCI 가져오기(SSH)를 부르지 않게 한다
+    monkeypatch.setattr(
+        pc_prevday_fill,
+        "run_pull",
+        lambda **_k: PullOutcome("failed", "시험에서는 가져오지 않음"),
     )
     yield
     market_cache.reset_for_test()

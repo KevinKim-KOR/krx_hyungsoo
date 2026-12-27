@@ -12,6 +12,8 @@ from typing import Any, Optional, Sequence
 from app.grid_compare import basis as BS
 from app.grid_compare import schedule as SC
 from app.grid_compare.settings import Setting, SettingError, parse_budget, parse_setting
+from app.grid_price import ledger as LG
+from app.ml_evidence import store
 from app.range_paper import inputs as IN
 from app.range_paper.inputs import RecordError
 
@@ -180,8 +182,8 @@ def ex_dates_all(sources: list[dict[str, Any]], ex_dates: Sequence[str]) -> set[
 
 
 def ex_spans(sources: list[dict[str, Any]]) -> list[tuple[str, str, list[str]]]:
-    """출처 목록의 분배락 확인 기간 — '분배락 확인 범위' 칸 + 가격 근거 기록의 확인 칸."""
-    out = []
+    """출처 목록의 분배락 확인 기간 — '분배락 확인 범위' 칸 + 가격 근거 기록 · 키움 원가격(OCI)의 확인 칸."""
+    out: list[tuple[str, str, list[str]]] = []
     for x in sources:
         if x["name"] == BS.SRC_RANGE:
             got = _span(x, BS.SRC_RANGE)
@@ -189,10 +191,37 @@ def ex_spans(sources: list[dict[str, Any]]) -> list[tuple[str, str, list[str]]]:
             if "ex_check" not in x:
                 raise RecordError("가격 근거 기록 출처에 분배락 확인 칸이 없음")
             got = _span(x["ex_check"], BS.SRC_EV)
+        elif x["name"] == BS.SRC_OCI:
+            out += _oci_spans(x)
+            continue
         else:
             continue
         if got is not None:
             out.append(got)
+    return out
+
+
+def _oci_spans(x: dict[str, Any]) -> list[tuple[str, str, list[str]]]:
+    """키움 원가격(OCI) 출처 칸(POC8-09) — 이력 식별값과 확인 기간(여럿 · 날짜 순 · 겹치지 않음)."""
+    if set(x) != {"name", "schema", "ledger", "rows", "spans"}:
+        raise RecordError("키움 원가격(OCI) 출처 칸이 약속과 다름")
+    if x["schema"] != LG.SCHEMA:
+        raise RecordError("키움 원가격(OCI) 이력 판이 다름")
+    hex_of(x["ledger"], SHA, "키움 원가격(OCI) 이력")
+    int_of(x["rows"], "oci.rows", low=0)
+    if not isinstance(x["spans"], list):
+        raise RecordError("키움 원가격(OCI) 확인 기간이 약속과 다름")
+    out: list[tuple[str, str, list[str]]] = []
+    for y in x["spans"]:
+        got = _span(y, BS.SRC_OCI)
+        if got is None or got[0] < BS.EV_FROM or (out and got[0] <= out[-1][1]):
+            raise RecordError("키움 원가격(OCI) 확인 기간이 약속과 다름")
+        if any(not got[0] <= d <= got[1] for d in got[2]):
+            raise RecordError("키움 원가격(OCI) 분배락일이 확인 기간 밖")
+        guess = y.get("guess")
+        if not isinstance(guess, list) or guess != [d for d in got[2] if d in guess]:
+            raise RecordError("키움 원가격(OCI) 추정한 날이 분배락일 목록과 다름")
+        out.append(got)
     return out
 
 
@@ -222,9 +251,10 @@ def board_ev(v: object, days: Sequence[str]) -> dict[str, Any]:
     need = {
         BS.SRC_P3: any(d <= BS.P3_THROUGH for d in days),
         BS.SRC_KW: any(BS.KW_FROM <= d <= BS.KW_THROUGH for d in days),
-        BS.SRC_EV: any(d >= BS.EV_FROM for d in days),
     }
     if any(want and name not in names for name, want in need.items()):
+        raise RecordError("쓴 날짜의 출처가 가격판 근거에 없음")
+    if any(d >= BS.EV_FROM for d in days) and not names & set(BS.SRC_DAILY):
         raise RecordError("쓴 날짜의 출처가 가격판 근거에 없음")
     kw = v["kiwoom"]
     if not isinstance(kw, dict) or set(kw) != {
@@ -267,10 +297,19 @@ def board_ev(v: object, days: Sequence[str]) -> dict[str, Any]:
 
 
 def base_ev(v: object, base_close: int) -> dict[str, Any]:
-    """기준 종가 근거 — 가격 근거 기록 번호 · 받은 시각 · 그날 네 값(종가 = 기준 종가)."""
-    if not isinstance(v, dict) or set(v) != {"request_id", "fetched_at", "ohlc"}:
+    """기준 종가 근거 — 받은 시각 · 그날 네 값(종가 = 기준 종가) · 근거 번호.
+
+    근거 번호 = 직접 확인이면 가격 근거 기록 번호 · 키움 원가격(OCI · POC8-09)이면 이력 식별값과 수집 묶음 번호."""
+    if not isinstance(v, dict):
         raise RecordError("기준 종가 근거 칸이 약속과 다름")
-    rid_of(v["request_id"], None)
+    if set(v) == {"source", "ledger", "run_id", "fetched_at", "ohlc"}:
+        if v["source"] != BS.SRC_OCI or not store.run_id_ok(v["run_id"]):
+            raise RecordError("기준 종가 근거 칸이 약속과 다름")
+        hex_of(v["ledger"], SHA, "키움 원가격(OCI) 이력")
+    elif set(v) == {"request_id", "fetched_at", "ohlc"}:
+        rid_of(v["request_id"], None)
+    else:
+        raise RecordError("기준 종가 근거 칸이 약속과 다름")
     time_of(v["fetched_at"], "base_evidence.fetched_at")
     x = v["ohlc"]
     if not isinstance(x, list) or len(x) != 4:

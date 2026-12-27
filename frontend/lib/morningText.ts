@@ -6,6 +6,7 @@ import type { QuickQuoteItem } from "./api/quickQuotes";
 import type { QueryState } from "./api/queryCache";
 import type { PrevdayItem, RefreshAllPrevdayStep } from "./api/refreshAll";
 import type { ShortFlowInvestor, ShortFlowsResponse } from "./api/shortFlows";
+import { briefReason } from "./gridPriceText";
 import { kstMdHm, regimeBasisDate, type NowSentence } from "./marketNowText";
 import { josa, md, netWord, wonAbs } from "./todayMarketLines";
 
@@ -267,10 +268,15 @@ export function quoteHeader(items: QuickQuoteItem[] | null): { head: string | nu
 
 // ── ③ 전일 자료 보충 결과 줄(§10-4) ───────────────────────────────────────────
 
-const PREVDAY_ORDER = ["kospi", "flows", "vix", "usdkrw", "wti"] as const;
+const PREVDAY_ORDER = ["kospi", "flows", "price", "vix", "usdkrw", "wti"] as const;
 
 function prevdayPart(key: string, it: PrevdayItem): { text: string; warn: boolean } | null {
   const name = SHORT[key] ?? it.label;
+  if (key === "price" && (it.status === "unchanged" || it.status === "failed")) {
+    // 가격 근거(POC8-09) — 받은 날이 아직 없을 수 있고, 이유는 앞부분만(자세한 글은 「사팔 모의 점검」 상세)
+    const have = it.before ? `${md(it.before)}까지 있음` : "받은 날 없음";
+    return { text: `${name} 받지 못함(${briefReason(it.reason ?? "")}) · ${have}`, warn: true };
+  }
   switch (it.status) {
     case "already":
       return { text: `${name} ${md(it.before)} 이미 있음`, warn: false };
