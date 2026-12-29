@@ -4,10 +4,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from decimal import Decimal as D
 from fractions import Fraction as F
-from pathlib import Path
 
 import pytest
 
@@ -24,9 +22,7 @@ from app.grid_compare.settings import (
     steps,
 )
 from tests import _poc8_08_oracle as OR
-from tests._poc8_08_fixture import DESIGN_BARS, have_real, setting
-
-KST = "+09:00"
+from tests._poc8_08_fixture import DESIGN_BARS, have_real, kst, make_root, setting
 
 
 def S(**kw):
@@ -434,17 +430,20 @@ def test_six_rows_same_conditions_and_fingerprint_changes_with_any_value():
     assert a["fingerprint"] != b["fingerprint"] and a["fingerprint"] == C.fingerprint(a)
 
 
-def test_mockup_values_real_period():
-    """목업 C · 1,000만 원 · 10/30 ~ 12/4 · A 5% · 10회 · 1배 · B 2배 · 첫 시가 참여."""
-    if not have_real():
-        pytest.skip("원천 자료 없음")
+def _board_1223(tmp_path):
+    """12/23 10:00 의 가격판 — 원천 파일만 복사한 임시 저장소에서 만든다.
+
+    이 기기가 그 뒤에 받은 OCI 묶음까지 읽으면 '지금보다 뒤에 만든 묶음'이라 구간이 보류된다."""
     from app.grid_compare import basis as BS
     from app.grid_compare.schedule import Schedule
 
-    repo = Path(__file__).resolve().parents[1]
-    b = BS.build(
-        repo, datetime.fromisoformat("2026-12-23T10:00" + KST), Schedule.load(repo)
-    )
+    root = make_root(tmp_path)
+    return BS.build(root, kst("2026-12-23T10:00"), Schedule.load(root))
+
+
+def test_mockup_values_real_period(tmp_path):
+    """목업 C · 1,000만 원 · 10/30 ~ 12/4 · A 5% · 10회 · 1배 · B 2배 · 첫 시가 참여."""
+    b = _board_1223(tmp_path)
     seg, _ = b.window("2026-10-30", "2026-12-04")
     res = C.compute(
         10_000_000, S(), S(weight="2"), seg.base_close, b.bars(seg.first, seg.last)
@@ -513,14 +512,8 @@ def test_oracle_design_example():
 
 
 @pytest.mark.skipif(not have_real(), reason="원천 자료 없음")
-def test_oracle_every_real_segment_three_setting_pairs():
-    from app.grid_compare import basis as BS
-    from app.grid_compare.schedule import Schedule
-
-    repo = Path(__file__).resolve().parents[1]
-    b = BS.build(
-        repo, datetime.fromisoformat("2026-12-23T10:00" + KST), Schedule.load(repo)
-    )
+def test_oracle_every_real_segment_three_setting_pairs(tmp_path):
+    b = _board_1223(tmp_path)
     segs = b.segments()
     assert len(segs) == 25
     for seg in segs:

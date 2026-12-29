@@ -17,7 +17,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import os
 import stat
 import time
@@ -26,7 +25,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator, Optional
 
+from app import windows_compat  # 윈도우 보충 — fcntl 보다 먼저
 from app import market_timeseries_refresh_state_store as TS
+
+import fcntl
 
 DAILY_PRICES_SCOPE = TS.REFRESH_SCOPE  # 'daily_prices' = refresh_market_timeseries
 KRX_INGEST_SCOPE = "krx_ingest"  # ingest_krx_timeseries(POC7-06 에서 새로 남김)
@@ -53,9 +55,17 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _flock(fd: int, op: int) -> None:
+    """잡기 · 풀기 — 윈도우에서 알 수 없는 잠금 오류도 OSError 로(부르는 쪽은 OSError 를 '읽지 못함'으로 다룬다)."""
+    try:
+        fcntl.flock(fd, op)
+    except windows_compat.LockBroken as e:
+        raise OSError(str(e)) from e
+
+
 def _try_lock(fd: int) -> bool:
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         return False
     return True
@@ -65,6 +75,7 @@ def _open_lock(db_path: Path) -> int:
     """쓰기 잠금 파일을 연다 — 시세 DB 폴더가 아직 없으면 만든다(기존 DB 초기화 `init_db` 와 같음 · 검증 r1 F3)."""
     path = lock_path(db_path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    windows_compat.refuse_link(path)
     fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o644)
     if not stat.S_ISREG(
         os.fstat(fd).st_mode
@@ -79,6 +90,7 @@ def writer_alive(db_path: Path) -> bool:
     path = lock_path(db_path)
     if not os.path.lexists(path):
         return False
+    windows_compat.refuse_link(path)
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
         if not stat.S_ISREG(
@@ -86,7 +98,7 @@ def writer_alive(db_path: Path) -> bool:
         ):  # 정정 검토 — 멈추지 않고 '읽지 못함'(판정 UNKNOWN)
             raise OSError(NOT_FILE)
         if _try_lock(fd):
-            fcntl.flock(fd, fcntl.LOCK_UN)
+            _flock(fd, fcntl.LOCK_UN)
             return False
         return True
     finally:
@@ -175,10 +187,9 @@ def cleanup_dead(db_path: Path, refresh_id: str) -> list[str]:
     """시장 갱신 시작 때 — 살아 있는 수동 명령이 없으면 남은 running 줄을 failed(정리 표식)로 · 정리한 줄 이름."""
     # 리뷰 F3 — 잠금 파일이 없어도 만들어 잡은 뒤에만 정리(확인과 정리 사이에 새 명령이 끼어들지 않게)
     fd = _open_lock(db_path)
-    if not _try_lock(fd):
-        os.close(fd)
-        return []
     try:
+        if not _try_lock(fd):
+            return []
         done = []
         for scope in MANUAL_SCOPES:
             row = TS.read_state(db_path=db_path, scope=scope)

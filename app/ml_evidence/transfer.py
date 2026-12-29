@@ -13,16 +13,20 @@
 
 from __future__ import annotations
 
+import io
 import json
 import re
+import shlex
 import shutil
 import subprocess
+import tarfile
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Optional
 
+from app import windows_compat
 from app.ml_evidence import forward_artifacts, research, store
 
 REMOTE_ROOT = "/home/ubuntu/krx_hyungsoo"
@@ -66,6 +70,8 @@ class Remote:
         return r.returncode, r.stdout
 
     def scp_from(self, remote_paths: list[str], local_dir: Path, timeout: int) -> int:
+        if windows_compat.ON:
+            return self._read_from(remote_paths, local_dir, timeout)
         srcs = [f"{self.target}:{p}" for p in remote_paths]
         r = self.runner(
             ["scp", "-q", *self._opts(), *srcs, str(local_dir) + "/"],
@@ -74,6 +80,34 @@ class Remote:
             check=False,
         )
         return r.returncode
+
+    def _read_from(self, remote_paths: list[str], local_dir: Path, timeout: int) -> int:
+        """윈도우 — ssh 는 내용만 넘기고 파일은 이 프로세스가 쓴다(POC6-17 판정 §2-3 · POC8-09 r9 F1).
+
+        잠금을 쥔 프로세스와 임시 칸에 쓰는 프로세스가 같다. 그래서 어떻게 끝나든 잠금이 풀린 뒤에 쓰는 것이 없다.
+        받는 쪽이 죽은 ssh 는 아주 잠깐 더 살아 있을 수 있지만 PC 의 파일은 모른다
+        (scp 는 스스로 파일을 쓰는 다른 프로세스라, 함께 끝내도 잠금보다 먼저 멈춘다는 보장이 없다).
+        못 받은 것은 scp 처럼 빠진 채로 두고 0 아닌 값을 돌려준다.
+        """
+        names = {p.lstrip("/") for p in remote_paths}
+        rc, raw = self.ssh(
+            "tar -cf - -C / -- " + " ".join(shlex.quote(n) for n in sorted(names)),
+            timeout,
+        )
+        left = set(names)
+        try:
+            with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as tar:
+                for m in tar:
+                    if m.isreg() and m.name in left:
+                        data = tar.extractfile(m).read()
+                        try:
+                            (local_dir / m.name.rsplit("/", 1)[-1]).write_bytes(data)
+                        except OSError:
+                            continue  # 그 파일만 못 받음 — 쓰다 만 것은 부르는 쪽의 해시 검사에 걸린다
+                        left.remove(m.name)
+        except tarfile.TarError:
+            pass  # 중간에 끊긴 내용 — 온전히 온 것까지만 쓰고, 나머지는 아래에서 '못 받음'
+        return rc or int(bool(left))
 
     def scp_to(self, local_paths: list[Path], remote_dir: str, timeout: int) -> int:
         r = self.runner(
@@ -169,6 +203,7 @@ def pull(
     - 다른 pull 이 이 보관소를 쓰는 중이면 기다리지 않고 `BUSY` 로 끝난다(임시 칸 정리 · 전송 · 공개 전부를
       잠금 안에서 · 잠금은 프로세스가 끝나면 풀림 · POC6-17 판정 §2).
     """
+    windows_compat.hold_transfers()
     with store.file_lock(root / PULL_LOCK) as ok:
         if not ok:
             return {
@@ -281,7 +316,7 @@ def _pull_locked(
             }
 
         try:
-            store.publish_copied(root, data, receipt)
+            windows_compat.settle(lambda: store.publish_copied(root, data, receipt))
             pulled.append(r["run_id"])
         except store.EvidenceError as e:
             problems.append(f"{r['run_id']}: {e}")

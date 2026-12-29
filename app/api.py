@@ -33,6 +33,9 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+# 윈도우에 없는 것(fcntl 등)을 채운다 — 잠금을 쓰는 app 모듈보다 먼저(맥북 · OCI 에서는 아무 일도 하지 않음).
+from app import windows_compat  # noqa: F401  # side-effect import
+
 # `app.config` import 자체가 .env 자동 로드를 트리거한다.
 # 환경변수에 의존하는 어떤 모듈보다 먼저 import 되어야 한다.
 from app import config  # noqa: F401  # side-effect import (load_dotenv)

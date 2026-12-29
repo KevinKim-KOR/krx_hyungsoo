@@ -29,6 +29,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
+from app import windows_compat
 from app.market_data_store import log_refresh
 from app.ml_evidence import store
 from app.supply_fx_oil_store import (
@@ -116,7 +117,9 @@ def run_pull(
     *, root: Path, timeout_s: float = PULL_TIMEOUT_S, child: Optional[Callable] = None
 ) -> PullOutcome:
     """기존 05 `pull` CLI 를 자식으로 실행(상한 초과 = 그 그룹 전체 정리 · 잠금은 프로세스와 함께 풀림)."""
-    if child is None:
+    if child is None and windows_compat.ON:
+        from app.windows_child import run_child as child
+    elif child is None:
         from app.forward_auto.runner import run_child as child
     argv = [
         sys.executable,

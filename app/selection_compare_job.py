@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from app import windows_compat  # noqa: F401  # 윈도우 보충 — 잠금을 쓰는 모듈보다 먼저
+
 
 def compute(db: Path, chosen: str) -> dict[str, Any]:
     """잠근 식으로 이번 주 두 범위 · 두 식(POC7-05 current.context + this_week 그대로) + 1개월 기간."""

@@ -30,6 +30,8 @@ from typing import Optional, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+# 윈도우 보충 — 잠금을 쓰는 모듈보다 먼저(맥북 · OCI 에서는 아무 일도 하지 않음)
+from app import windows_compat  # noqa: E402,F401
 from app.ml_evidence import store  # noqa: E402
 
 RC = {
