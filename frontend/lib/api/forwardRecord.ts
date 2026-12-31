@@ -82,8 +82,9 @@ export interface ForwardPostResult {
   status: ForwardStatus;
 }
 
+// 혼자면 약 4초(실측) — 앞 화면의 계산이 서버에 남아 있으면 10초를 넘어 '읽지 못함'이 됐다. 아래 칸들처럼 넉넉히 기다린다.
 export function fetchForwardRecordStatus(): Promise<ForwardStatus> {
-  return request<ForwardStatus>("GET", "/weekly/forward-record");
+  return request<ForwardStatus>("GET", "/weekly/forward-record", undefined, 120000);
 }
 
 // 계산 약 10초(실측) — 넉넉히 기다리고, 응답을 놓치면 화면이 상태를 다시 읽는다(결과 모름 · S11).

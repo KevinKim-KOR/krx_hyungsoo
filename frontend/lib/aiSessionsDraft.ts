@@ -8,6 +8,7 @@
 // draft 는 "전달 중인 임시 컨텍스트" 의미. AI Sessions 의 새 기록 저장 탭에
 // 도착하면 store 호출 후 명시 clear.
 
+import { GRID_REVIEW_SOURCE } from "@/lib/api/gridReview";
 import { WEEKLY_REVIEW_SOURCE } from "@/lib/api/weeklyReview";
 import {
   DECISION_VERDICT_LABEL,
@@ -75,7 +76,13 @@ export function isWeeklyRecord(sourceScreen: string | null | undefined): boolean
   return sourceScreen === WEEKLY_REVIEW_SOURCE;
 }
 
+// POC8-10 — 「사팔 검토 후보 고르기」 기록 출처인가.
+export function isGridReviewRecord(sourceScreen: string | null | undefined): boolean {
+  return sourceScreen === GRID_REVIEW_SOURCE;
+}
+
 // POC6-32 V2(PLAN §4-4 · §9 I-12) — 사용자 판단 표시 글자(저장값은 바꾸지 않음 · 표시만).
+// - 사팔 검토 후보 기록(POC8-10): 기존 판정 칸은 늘 '미기록'이고, 최종 선택(선택 안 함 포함)은 목록의 요약 칸에 보인다.
 // - 주간 기록: 'unrecorded' = '미기록' · 그 밖의 아는 값 = '<이름>(직접 고름)'(주간 저장 화면은 '미기록'에서 시작하므로
 //   다른 값은 사용자가 고른 것).
 // - 주간이 아닌 기록: 'hold' = '보류 · 사용자 판단 미확인'(그 화면 기본값이 '보류'라 직접 고른 것과 구별 불가) ·
@@ -88,6 +95,7 @@ export function verdictText(
   if (!verdict) return "-";
   const label = (DECISION_VERDICT_LABEL as Record<string, string | undefined>)[verdict];
   if (label === undefined) return verdict;
+  if (isGridReviewRecord(sourceScreen) && verdict === UNRECORDED_DECISION_VERDICT) return "요약 칸에 표시";
   if (isWeeklyRecord(sourceScreen)) {
     return verdict === UNRECORDED_DECISION_VERDICT ? label : `${label}(직접 고름)`;
   }

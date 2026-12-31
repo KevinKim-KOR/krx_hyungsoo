@@ -147,13 +147,14 @@ def _unknown_status(now: datetime, why: str) -> dict[str, Any]:
 
 
 def _status(db: Path, cfg: Any) -> dict[str, Any]:
+    from app import trading_day_once as TD
     from app.candidate_scoring import forward as FW
     from app.candidate_scoring import gate as GT
 
     _normalize(db)
     now = _now()
     try:
-        st = FW.status(db, cfg, now, hold=lambda: _bundle_mark())
+        st = FW.status(db, cfg, now, TD.once(), hold=lambda: _bundle_mark())
         if not _jsonable(st):
             raise ValueError("응답으로 보낼 수 없는 값이 듦")
     except Exception as e:  # noqa: BLE001 — 상태를 만들지 못함 = 확인 필요(500 아님)

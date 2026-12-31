@@ -29,13 +29,14 @@ from pathlib import Path
 from typing import Optional
 
 from app.decision_selected_preview import selected_preview_error, selected_target_label
+from app import weekly_grid_review_record as GRID
 
 DEFAULT_DB_PATH = Path("state/decision/decision_evidence.sqlite")
 
 # 사용자 1차 판정 enum (지시문 §9). POC6-32 V2 Q4 — '미기록'(unrecorded)은 주간 기록 출처에서만(빠지면 그 값으로 시작) ·
 # 그 밖 출처의 기본값은 그대로 'hold' · 표 변경 없음.
 UNRECORDED_USER_VERDICT = "unrecorded"
-UNRECORDED_SOURCE_SCREENS = ("today_weekly_review",)
+UNRECORDED_SOURCE_SCREENS = ("today_weekly_review", GRID.SOURCE_SCREEN)
 ALLOWED_USER_VERDICTS = (
     *("useful", "needs_constituents", "needs_market_compare", "hold"),
     UNRECORDED_USER_VERDICT,
@@ -364,22 +365,31 @@ def insert_record(
     _validate_user_verdict(user_verdict, source_screen)
     if not isinstance(next_checks, list):
         raise DecisionValidationError("next_checks must be a list.")
-    # POC5-24 — 선택 근거 모드(「보유와 비교」 미리보기 → AI 세션) 규칙 · 그 밖 기록은 그대로 통과.
-    sp_error = selected_preview_error(
-        asof=asof,
-        source_screen=source_screen,
-        candidate_snapshot=candidate_snapshot,
-        other_snapshots={
-            "market_context_snapshot": market_context_snapshot,
-            "constituent_snapshot": constituent_snapshot,
-            "overlap_snapshot": overlap_snapshot,
-            "short_term_momentum_snapshot": short_term_momentum_snapshot,
-            "data_quality_snapshot": data_quality_snapshot,
-            "ml_baseline_evidence_snapshot": ml_baseline_evidence_snapshot,
-        },
+    snapshots = {
+        "market_context_snapshot": market_context_snapshot,
+        "constituent_snapshot": constituent_snapshot,
+        "overlap_snapshot": overlap_snapshot,
+        "short_term_momentum_snapshot": short_term_momentum_snapshot,
+        "data_quality_snapshot": data_quality_snapshot,
+        "ml_baseline_evidence_snapshot": ml_baseline_evidence_snapshot,
+    }
+    # 출처별 규칙(POC5-24 선택 근거 · POC8-10 사팔 검토 후보) · 그 밖 기록은 그대로 통과.
+    common = {
+        "asof": asof,
+        "source_screen": source_screen,
+        "candidate_snapshot": candidate_snapshot,
+    }
+    error = selected_preview_error(**common, other_snapshots=snapshots) or GRID.error(
+        **common,
+        filters=filters,
+        question_text=question_text,
+        user_verdict=user_verdict,
+        user_memo=user_memo,
+        next_checks=next_checks,
+        snapshots=snapshots,
     )
-    if sp_error:
-        raise DecisionValidationError(sp_error)
+    if error:
+        raise DecisionValidationError(error)
 
     now_iso = _kst_now_iso()
     new_id = _generate_id()
@@ -387,18 +397,23 @@ def insert_record(
     filters_json = json.dumps(filters, ensure_ascii=False, sort_keys=True)
     snapshot_json = json.dumps(candidate_snapshot, ensure_ascii=False)
     next_checks_json = json.dumps(next_checks, ensure_ascii=False)
-    market_context_json = json.dumps(market_context_snapshot or {}, ensure_ascii=False)
-    constituent_json = json.dumps(constituent_snapshot or {}, ensure_ascii=False)
-    overlap_json = json.dumps(overlap_snapshot or {}, ensure_ascii=False)
-    short_term_momentum_json = json.dumps(
-        short_term_momentum_snapshot or {}, ensure_ascii=False
-    )
-    data_quality_json = json.dumps(data_quality_snapshot or {}, ensure_ascii=False)
-    ml_baseline_evidence_json = json.dumps(
-        ml_baseline_evidence_snapshot or {}, ensure_ascii=False
-    )
+    # 아래 INSERT 의 스냅샷 여섯 칸과 같은 순서
+    packed = {
+        f"{k}_json": json.dumps(v or {}, ensure_ascii=False)
+        for k, v in snapshots.items()
+    }
 
     with _connection(db_path) as con:
+        same = {
+            "gpt_answer_text": gpt_answer_text or "",
+            "gemini_answer_text": gemini_answer_text or "",
+            "claude_answer_text": claude_answer_text or "",
+            "user_memo": user_memo or "",
+            "next_checks_json": next_checks_json,
+            "data_quality_snapshot_json": packed["data_quality_snapshot_json"],
+        }
+        if found := GRID.saved_before(con, source_screen, same):
+            return found
         con.execute(
             "INSERT INTO ai_session_records ("
             "id, created_at, updated_at, asof, source_screen, "
@@ -426,12 +441,7 @@ def insert_record(
                 user_verdict,
                 next_checks_json,
                 linked_market_refresh_id,
-                market_context_json,
-                constituent_json,
-                overlap_json,
-                short_term_momentum_json,
-                data_quality_json,
-                ml_baseline_evidence_json,
+                *packed.values(),
             ),
         )
 
@@ -562,15 +572,16 @@ def list_recent_records(
                 "asof": full["asof"],
                 "source_screen": full["source_screen"],
                 "user_verdict": full["user_verdict"],
-                "summary": _summary_text(full),
+                "summary": GRID.summary(full) or _summary_text(full),
                 "candidate_count": len(full["candidate_snapshot"]),
                 "has_gpt_answer": bool(full["gpt_answer_text"].strip()),
                 "has_gemini_answer": bool(full["gemini_answer_text"].strip()),
                 "has_claude_answer": bool(full["claude_answer_text"].strip()),
-                # POC5-24 — 선택 근거 모드 기록만 '이름(티커)' · 그 밖 None(읽을 때 계산 · 저장 구조 변경 없음).
+                # 선택 근거 '이름(티커)' · 사팔 검토 후보의 최종 선택 · 그 밖 None(읽을 때 계산).
                 "target_label": selected_target_label(
                     full["source_screen"], full["candidate_snapshot"]
-                ),
+                )
+                or GRID.label(full["source_screen"], full["data_quality_snapshot"]),
             }
         )
     return out

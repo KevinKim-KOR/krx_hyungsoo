@@ -26,6 +26,7 @@ from fastapi.testclient import TestClient
 from app import api_forward_record as FR
 from app import api_selection_compare as SC
 from app import selection_compare_job as JOB
+from app import trading_day_once as TD
 from app.candidate_scoring import current as CUR
 from app.candidate_scoring import flow as FL
 from app.candidate_scoring import forward as FW
@@ -68,6 +69,7 @@ def env(base, tmp_path, monkeypatch):
     monkeypatch.setattr(FR, "_bundle_mark", lambda: (False, None))
     monkeypatch.setattr(SC, "_now", lambda: SUN)
     monkeypatch.setattr(CUR.CU, "default_is_trading", trading)
+    monkeypatch.setattr(TD, "once", lambda: trading)  # 조회 · 계산의 판정(POC8-10)
     # 계산은 같은 프로세스로(시험 달력 · 아래 별도 프로세스 시험은 따로) — 계산 함수는 같은 것(JOB.compute)
     monkeypatch.setattr(SC, "_run_job", lambda db, chosen: JOB.compute(db, chosen))
     yield {"db": db, "cfg": cfg}

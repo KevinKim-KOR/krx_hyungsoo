@@ -287,7 +287,8 @@ export function weeklyReviewKey(selected: string | null): string {
 
 export function fetchWeeklyReview(selected: string | null): Promise<WeeklyReviewResponse> {
   const qs = selected ? `?selected=${encodeURIComponent(selected)}` : "";
-  return request<WeeklyReviewResponse>("GET", `/weekly/etf-check${qs}`);
+  // 혼자면 1초 안쪽 — 위 칸들의 계산과 겹치면 10초 가까이 걸린다(실측). 같은 시간만큼 기다린다.
+  return request<WeeklyReviewResponse>("GET", `/weekly/etf-check${qs}`, undefined, 120000);
 }
 
 // 저장한 주간 기록 하나의 AI 답 해석(④ · ⑤ 최근 검토 기록과 같은 모양 · 저장 원문을 지금 해석기로 나눔 · PLAN I-14).

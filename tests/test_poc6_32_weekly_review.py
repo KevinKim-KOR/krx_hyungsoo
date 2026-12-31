@@ -1403,4 +1403,8 @@ def test_v2_verdict_api_layer(client, screen, over, code, stored):
 
 def test_v2_unrecorded_source_is_this_screen():
     # 저장소 · 처리 함수 층 시험 = tests/test_decision_evidence_store.py · tests/test_decision_sessions_api.py
-    assert decision_evidence_store.UNRECORDED_SOURCE_SCREENS == (wr.SOURCE_SCREEN,)
+    # POC8-10(PLAN 판정 §3) — 「사팔 검토 후보 고르기」 기록도 기존 판정 칸을 '미기록'으로 둔다
+    assert decision_evidence_store.UNRECORDED_SOURCE_SCREENS == (
+        wr.SOURCE_SCREEN,
+        "weekly_grid_review",
+    )

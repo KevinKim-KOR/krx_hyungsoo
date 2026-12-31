@@ -20,12 +20,14 @@ import {
   type DecisionSessionSummary,
 } from "@/lib/api";
 import {
+  isGridReviewRecord,
   isSelectedPreviewRecord,
   isWeeklyRecord,
   kstDateTimeLabel,
   verdictText,
 } from "@/lib/aiSessionsDraft";
 import { constituentDatesText } from "@/lib/pairExposureText";
+import GridReviewDetail from "./ai_sessions/GridReviewDetail";
 import WeeklyReviewSnapshot from "./ai_sessions/WeeklyReviewSnapshot";
 
 interface Props {
@@ -95,6 +97,8 @@ function DetailCard({
   detail: DecisionSessionDetail;
   onClose: () => void;
 }) {
+  // POC8-10 — 사팔 검토 후보 기록은 저장한 묶음만으로 그린 '당시 검토'.
+  if (isGridReviewRecord(detail.source_screen)) return <GridReviewDetail detail={detail} onClose={onClose} />;
   // POC6-32 V2 — 주간 기록은 '당시 검토' + 접힌 원문(질문 · 저장 칸 · AI 답은 '당시 검토' 안에서 AI 별로 접힘).
   if (isWeeklyRecord(detail.source_screen)) {
     return (
@@ -417,7 +421,7 @@ export default function AISessionsListTab({ reloadTrigger, openId = null }: Prop
                     />
                   </td>
                   <td>
-                    {/* POC5-24 — 선택 근거 기록만 '[이름(티커)]'(Q1 (a)). */}
+                    {/* POC5-24 — 선택 근거 기록 '[이름(티커)]'(Q1 (a)) · POC8-10 — 사팔 검토 후보의 최종 선택. */}
                     {r.target_label ? <strong>[{r.target_label}] </strong> : null}
                     {r.summary || "-"}
                   </td>

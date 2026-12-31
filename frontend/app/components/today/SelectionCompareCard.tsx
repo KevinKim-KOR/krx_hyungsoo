@@ -272,6 +272,7 @@ export default function SelectionCompareCard({
   start = true,
   epoch,
   waiting = false,
+  onLoad,
 }: {
   gen: number;
   refreshBusy: boolean;
@@ -281,6 +282,8 @@ export default function SelectionCompareCard({
   epoch?: { readonly current: number };
   // 전향 기록 카드가 다시 읽거나 확정하는 중(끝나면 부모가 gen 을 올려 비교를 다시 읽음)
   waiting?: boolean;
+  // POC8-10 — 지금 차례의 조회가 시작 · 끝남(성공 · 실패)을 부모에게 알림(아래 「사팔 검토 후보 고르기」는 그 뒤에 읽음)
+  onLoad?: (busy: boolean) => void;
 }) {
   const [load, setLoad] = useState<Load>({ phase: "loading", data: null });
   const alive = useRef(true);
@@ -297,6 +300,7 @@ export default function SelectionCompareCard({
     const ep = epoch?.current; // 요청 뒤 재조회가 시작됐으면(번호가 바뀜) 이 응답도 버린다
     const current = () => alive.current && my === seq.current && epoch?.current === ep;
     setLoad((p) => ({ phase: "loading", data: p.data }));
+    onLoad?.(true);
     try {
       const data = await fetchSelectionCompare();
       if (!current()) return;
@@ -309,8 +313,10 @@ export default function SelectionCompareCard({
       if (current()) {
         setLoad((p) => ({ phase: "failed", data: p.data, error: describeError(e) }));
       }
+    } finally {
+      if (current()) onLoad?.(false);
     }
-  }, [epoch]);
+  }, [epoch, onLoad]);
 
   useEffect(() => {
     if (start) void reload();

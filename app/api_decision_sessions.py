@@ -31,6 +31,7 @@ from app.decision_evidence_store import (
     insert_record,
     list_recent_records,
 )
+from app.weekly_grid_review_record import readable
 
 UserVerdictLiteral = Literal[
     "useful", "needs_constituents", "needs_market_compare", "hold", "unrecorded"
@@ -261,7 +262,7 @@ def get_decision_session_detail(record_id: str) -> GetDecisionSessionResponse:
             short_term_momentum_snapshot=(
                 record.get("short_term_momentum_snapshot") or {}
             ),
-            data_quality_snapshot=record.get("data_quality_snapshot") or {},
+            data_quality_snapshot=readable(record.get("data_quality_snapshot") or {}),
             ml_baseline_evidence_snapshot=(
                 record.get("ml_baseline_evidence_snapshot") or {}
             ),

@@ -138,10 +138,10 @@ def _week_rows(
     wide: Optional[dict[str, Any]], rows: dict[str, Any], now: datetime
 ) -> tuple[dict, dict]:
     """그 판의 기준 주 · 공통 판정(POC7-06 forward.status 와 같은 순서 · 가격으로 주를 못 정하면 주 확인 불가)."""
-    from app.candidate_compare import current as CU
+    from app import trading_day_once as TD
     from app.candidate_scoring import gate as GT
 
-    trading = CU.default_is_trading
+    trading = TD.once()
     week = None
     if wide is not None:
         try:
@@ -281,9 +281,15 @@ def _blocked(code: str, text: str, detail: Optional[str] = None) -> dict[str, An
 
 
 def _current(
-    db: Path, wide: dict[str, Any], lock: tuple, week: dict[str, Any]
+    db: Path,
+    wide: dict[str, Any],
+    lock: tuple,
+    week: dict[str, Any],
+    keep: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
-    """현재 계산(판정 OK 뒤) — 캐시(같은 판 · 같은 잠금)면 다시 쓰고, 아니면 한 번에 하나만 계산."""
+    """현재 계산(판정 OK 뒤) — 캐시(같은 판 · 같은 잠금)면 다시 쓰고, 아니면 한 번에 하나만 계산.
+
+    `keep` = 응답을 만든 계산 결과를 돌려줄 곳(`review_source`)."""
     global _CACHE
     lid, chosen, recipe = lock
     key = (lid, chosen, recipe)
@@ -319,10 +325,14 @@ def _current(
             "시세 자료의 기준 주가 전향 기록의 기준 주와 다릅니다",
             f"자료 {cur['signal']} · 최근 완료 주 {week.get('expected')}",
         )
+    if keep is not None:
+        keep["cur"] = cur
     return {"state": "ok", "code": "OK", "reused": reused, **_view(cur)}
 
 
-def _status(db: Path, cfg: Any) -> dict[str, Any]:
+def _status(
+    db: Path, cfg: Any, keep: Optional[dict[str, Any]] = None
+) -> dict[str, Any]:
     from app.candidate_scoring import forward as FW
     from app.candidate_scoring import gate as GT
     from app.candidate_scoring import snapshot as SN
@@ -371,7 +381,7 @@ def _status(db: Path, cfg: Any) -> dict[str, Any]:
         compare = _blocked("LOCK", "잠근 식을 읽지 못했습니다", lock_why)
     else:
         try:
-            compare = _current(db, wide, lock, week)
+            compare = _current(db, wide, lock, week, keep)
         # 계산 실패 = 비교 칸에만 사유(다른 카드 · 보관 기록 그대로)
         except Exception as e:  # noqa: BLE001
             logger.exception("selection compare: compute failed")
@@ -402,6 +412,13 @@ def _status(db: Path, cfg: Any) -> dict[str, Any]:
             else {"state": "na", "why": None, "cells": []}
         ),
     }
+
+
+def review_source(db: Path, cfg: Any) -> tuple[dict[str, Any], Optional[dict]]:
+    """(비교 응답, 그 응답을 만든 계산 결과) — POC8-10 「사팔 검토 후보 고르기」가 같은 판정 · 같은 순위를 쓴다."""
+    keep: dict[str, Any] = {}
+    status = _status(db, cfg, keep)
+    return status, keep.get("cur")
 
 
 def _minimal(why: str) -> dict[str, Any]:

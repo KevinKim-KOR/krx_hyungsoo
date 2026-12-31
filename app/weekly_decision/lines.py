@@ -64,6 +64,7 @@ SOURCE_LABEL = {
     "market_discovery": "「요즘 잘 오르는 ETF」(당시 화면 이름)",
     "today_weekly_review": "「주간 ETF 점검」",
     "holdings_compare_preview": "「보유와 비교」 판단 근거",
+    "weekly_grid_review": "「주간 ETF 점검」 사팔 검토 후보",
 }
 VERDICT_LABEL = {
     "useful": "쓸 만함",
@@ -243,8 +244,10 @@ def unknown_why(j: Mapping[str, Any]) -> str:
     return CITE_WHY.get(j["why"], "값을 맞춰 보지 못함")
 
 
-def verdict_text(state: str, verdict: str) -> str:
-    """Q4 — 기본값과 같으면 직접 고른 값인지 모름."""
+def verdict_text(state: str, verdict: str, source: str = "") -> str:
+    """Q4 — 기본값과 같으면 직접 고른 값인지 모름 · POC8-10 기록은 최종 선택을 다른 칸에 담아 여기서 '미기록'이라 하지 않음."""
+    if source == "weekly_grid_review":
+        return "최종 선택은 「AI 투자 세션」에서 봄"
     if state == "unrecorded":
         return "사용자 판단 미기록"
     if state == "default":

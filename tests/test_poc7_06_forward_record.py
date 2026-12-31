@@ -18,6 +18,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import api_forward_record as API
+from app import trading_day_once as TD
 from app.candidate_compare.flow import run_lock
 from app.candidate_scoring import current as CUR
 from app.candidate_scoring import flow as FL
@@ -392,6 +393,7 @@ def client(env, monkeypatch):
     )  # 다른 시험이 남긴 묶음 상태와 무관
     monkeypatch.setattr(API, "_now", lambda: SUN)
     monkeypatch.setattr(CUR.CU, "default_is_trading", trading)
+    monkeypatch.setattr(TD, "once", lambda: trading)  # 상태 조회의 판정(POC8-10)
     return TestClient(app, base_url="http://127.0.0.1:8000")
 
 

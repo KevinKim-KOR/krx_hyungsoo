@@ -4853,3 +4853,38 @@ details.gp-card:not([open]) { gap: 0; }
 .gp-legacy > summary { cursor: pointer; font-weight: 700; font-size: 16px; }
 .gp-ev-zone { display: grid; gap: 12px; min-width: 0; }
 .gp-ev-zone[hidden] { display: none; } /* display: grid 가 숨김 표시를 덮지 않게(POC8-09) */
+
+/* POC8-10 — 「사팔 검토 후보 고르기」(주간 ETF 점검 칸 · 카드 안 저장 · AI 투자 세션의 당시 검토) */
+.gr-card { gap: 10px; word-break: keep-all; }
+.gr-card > * { min-width: 0; }
+.gr-h3 { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--border-soft); font-size: 16px; font-weight: 700; color: var(--fg); }
+input.gr-find { margin-left: auto; width: 260px; max-width: 100%; min-height: 40px; background: #fff; }
+.gr-scroll { max-height: 470px; overflow: auto; border: 1px solid var(--border-soft); border-radius: 10px; }
+.gr-scroll thead th { position: sticky; top: 0; background: var(--card); }
+.gr-scroll tr.on td { background: rgba(58, 122, 254, 0.08); }
+.gr-scroll input[type="checkbox"], .gr-tell input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.gr-form { grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); }
+.gr-tell { gap: 8px; margin: 0; min-height: 40px; font-size: 15px; color: var(--fg); cursor: pointer; }
+.gr-cmp { table-layout: fixed; min-width: 760px; }
+.gr-cmp thead td, .gr-cmp tbody th { width: 170px; }
+.gr-cmp td, .gr-cmp th { white-space: normal; vertical-align: top; line-height: 1.55; }
+.gr-cmp thead th { font-size: 15px; color: var(--fg); }
+.gr-card .tc-fold-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.gr-ok { color: #15803d; }
+.gr-pre { margin: 8px 0 0; padding: 10px 12px; border-radius: 6px; background: #f6f7f9; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; font: inherit; font-size: 13px; line-height: 1.6; }
+.gr-kv { display: grid; gap: 6px; margin: 8px 0; font-size: 15px; }
+.gr-kv > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 14px; }
+.gr-kv dt { color: var(--muted); }
+.gr-kv dd { margin: 0; }
+.gr-page { word-break: keep-all; }
+.gr-page .gr-h3 { font-size: 16px; color: var(--fg); }
+.gr-page > .gp-tw { margin-top: 8px; }
+.gr-entry { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.gr-h4 { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--fg); }
+.gr-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 10px 14px; }
+.gr-answers label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.gr-answers textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; line-height: 1.5; color: var(--fg); background: #fff; resize: vertical; }
+.gr-notes { grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+.gc-radios > .gr-lead { min-width: 72px; }
+.gr-saved { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-weight: 700; color: #15803d; }
+.gr-save { margin-top: 12px; align-items: center; }

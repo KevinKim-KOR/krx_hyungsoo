@@ -12,22 +12,71 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Mapping
 
 from app import windows_compat  # noqa: F401  # 윈도우 보충 — 잠금을 쓰는 모듈보다 먼저
 
 
+def _gap(rows: list[Any], days: list[str]) -> Any:
+    """값이 빈 날들의 사유 — 모두 같으면 그 사유, 섞였으면 'mixed'(첫 사유를 다른 날에 붙이지 않음)."""
+    from app.candidate_compare import current as CU
+
+    why = {CU._week_closes(rows, [d])[1] for d in days} - {None}
+    return "mixed" if len(why) > 1 else next(iter(why), None)
+
+
+def review_rows(
+    build: dict[str, Any],
+    cur: dict[str, Any],
+    prices: Mapping[str, list[Any]],
+    is_trading: Callable[[str], bool],
+) -> dict[str, Any]:
+    """POC8-10 「사팔 검토 후보 고르기」용 — 이미 계산한 판에서 두 범위 종목과 KODEX 200 의 값만 꺼낸다(순위 순).
+
+    같은 화면의 두 칸이 같은 주를 두 번 계산하지 않게 비교 결과에 함께 담는다(비교 응답에는 싣지 않음).
+    `days` = 첫 주 마감일 ~ 기준일의 거래일 · `day_closes` = 같은 판(`prices`)의 그날 저장 종가(판정 Q6). 종가로 보는
+    조건은 주 마감값과 같다(마감 뒤 저장한 유효 값만 · 아니면 None 과 사유)."""
+    from app import trading_day_once as TD
+    from app.candidate_compare import current as CU
+
+    keep = {c for r in cur["ranges"].values() for c in r["codes"]}
+    dates = build["weekly"]["dates"]
+    days = TD.between(dates[0], dates[-1], is_trading) if dates else []
+    out: dict[str, Any] = {"dates": dates, "days": days, "base": None, "rows": []}
+    for x in build["items"]:
+        if x["ticker"] != "069500" and x["ticker"] not in keep:
+            continue
+        own = prices.get(x["ticker"], [])
+        row = {
+            "code": x["ticker"],
+            "name": x["name"],
+            "rank": x["rank"],
+            "ret": x["one_month"]["value"],
+            "closes": x["closes"],
+            "week_gap": _gap(own, dates or []) or x["week_gap"],
+            "day_closes": CU._week_closes(own, days)[0],
+            "day_gap": _gap(own, days),
+        }
+        if row["code"] == "069500":
+            out["base"] = row
+        if row["code"] in keep:
+            out["rows"].append(row)
+    return out
+
+
 def compute(db: Path, chosen: str) -> dict[str, Any]:
     """잠근 식으로 이번 주 두 범위 · 두 식(POC7-05 current.context + this_week 그대로) + 1개월 기간."""
+    from app import trading_day_once as TD
     from app.candidate_scoring import current as CUR
 
-    ctx = CUR.context(Path(db), None)
+    ctx = CUR.context(Path(db), None, TD.once())
     try:
         cur = CUR.this_week(ctx, chosen, "official")
         if cur.get("state") == "ok":
             build = CUR.snap(ctx, cur["signal"])["build"]
             one = (build.get("kodex") or {}).get("one_month") or {}
             cur["month"] = {"start": one.get("start"), "end": one.get("end")}
+            cur["review"] = review_rows(build, cur, ctx.market["raw"], ctx.is_trading)
         return cur
     finally:
         CUR._SNAPS.pop(

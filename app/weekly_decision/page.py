@@ -103,7 +103,7 @@ def previous_lines(rv: Mapping[str, Any]) -> Optional[tuple[list[str], str, str]
             lines.append(f"같은 조건인지 확인 못 함 — {L.unknown_why(j)}")
         lines.append(now + ("" if same else f" · 조건: {L.filter_text(rv['filters'])}"))
         tag = "저장 기록 있음 · " + L.verdict_text(
-            prev["verdict_state"], prev["verdict"]
+            prev["verdict_state"], prev["verdict"], prev["source"]
         )
         return lines, "rec", tag
     s = prev["seen"]
@@ -159,12 +159,14 @@ def _record_html(m: Mapping[str, Any]) -> str:
     else:
         main = f"<b>{esc(L.md(rec['asof']))} 기록</b> · 순위 · 1개월 값 없음(또는 읽을 수 없음)"
     state = H.verdict_state(rec)
-    small = L.verdict_text(state, rec["verdict"]) + (
+    small = L.verdict_text(state, rec["verdict"], rec["source"]) + (
         " · 메모 있음" if rec["memo"].strip() else ""
     )
     raw = L.VERDICT_LABEL.get(rec["verdict"], rec["verdict"])
     verdict = f"저장값 '{raw}'"
-    if state == "default":
+    if rec["source"] == "weekly_grid_review":
+        verdict = esc(small.split(" · ")[0])
+    elif state == "default":
         verdict += f"<br>직접 고른 값인지 모름(그 저장 화면의 기본값이 '{esc(raw)}')"
     rows = []
     if H.comparable(e):
